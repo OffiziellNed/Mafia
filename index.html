@@ -1459,10 +1459,10 @@ function damkarGo(b,st){const ds=B.filter(q=>q.kind==='damkar'&&q!==b);if(!ds.le
   const v=damkarTruck(),s=nearestOnEdge(F[0],F[1]),s0=s.e.pts[s.i],tg=nearestOnEdge(b.x,b.z),t0=tg.e.pts[tg.i];let pts=route(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];
   pts=[IN,DOOR,F,...pts];v.position.set(IN[0],.04,IN[1]);v.rotation.y=Math.atan2(DOOR[0]-IN[0],DOOR[1]-IN[1]);v.visible=false;world.add(v);v.userData.wait=1;garage(d0,true,()=>{v.visible=true;v.userData.wait=0});
   const mv0=mover;mover=(o,p,sp,lat,cb)=>{mover=mv0;const go=()=>v.userData.wait?wait(.1,go):mv0(o,p,sp,lat,cb);go()};bubble(v,'Damkar meluncur!',1.8,'',2.1);log('Damkar dari '+d0.name+' meluncur ke '+b.name+'.');
-  mover(v,pts,11,.6,()=>{const ang=Math.atan2(b.x-v.position.x,b.z-v.position.z);v.rotation.y=ang;bubble(v,'Semprot!',1.4,'',2.1);const H=(b.top||3)*.7;
+  mover(v,pts,11,.6,()=>{PARKV.add(v);const ang=Math.atan2(b.x-v.position.x,b.z-v.position.z);v.rotation.y=ang;bubble(v,'Semprot!',1.4,'',2.1);const H=(b.top||3)*.7;
     tween(60,()=>{if(st.done||v.userData.goneSpray)return;const n=[v.position.x+Math.sin(ang)*.9,1.55,v.position.z+Math.cos(ang)*.9],tt=.85;
       for(let i=0;i<5;i++){const tx=b.x+(R()-.5)*b.w*.5,tz=b.z+(R()-.5)*b.d*.5,vy=(H+(R()-.5)*.8-n[1])/tt+4.9*tt;drop(n,[(tx-n[0])/tt+(R()-.5)*.4,vy,(tz-n[2])/tt+(R()-.5)*.4],tt+.05)}st.water+=1/60});
-    const back=()=>{if(!st.done){wait(.5,back);return}v.userData.goneSpray=1;wait(1.5,()=>{bubble(v,st.burnt?'Terlambat…':'Api padam!',1.6,st.burnt?'bad':'ok',2.1);log(st.burnt?'Damkar terlambat. '+b.name+' sudah jadi arang.':'Api di '+b.name+' berhasil dipadamkan.',st.burnt?'hot':'ok');mover(v,pts.slice().reverse(),11,.6,()=>{world.remove(v);garage(d0,false)})})};back()})}
+    const back=()=>{if(!st.done){wait(.5,back);return}v.userData.goneSpray=1;wait(1.5,()=>{bubble(v,st.burnt?'Terlambat…':'Api padam!',1.6,st.burnt?'bad':'ok',2.1);log(st.burnt?'Damkar terlambat. '+b.name+' sudah jadi arang.':'Api di '+b.name+' berhasil dipadamkan.',st.burnt?'hot':'ok');PARKV.delete(v);mover(v,pts.slice().reverse(),11,.6,()=>{world.remove(v);garage(d0,false)})})};back()})}
 function burnDown(b){const old=b.name;if(b.owner==='Kamu')setMarker(b,false);rebuild(b,'puing','Puing '+old,'Legal');b.owner=b.own0='Pemerintah';b.tag=null;b.shops=null;
   log(old+' hangus terbakar, damkar tidak sempat menolong. Pemerintah berhak menentukan bangunan pengganti.','hot');toast('🔥',old+' hangus',S.role==='pemerintah'?'Damkar terlambat. Pilih mau dibangun apa di lahan ini.':'Damkar terlambat. Lahannya kini diurus Pemerintah.',S.role==='pemerintah'?'Pilih':'Lihat',()=>{cam.t.set(b.x,0,b.z);openPanel(b)})}
 function fire(b,sec){const g=new THREE.Group();g.position.set(b.x,.12,b.z);g.rotation.y=b.ry||0;const fl=[],sm=[],em=[],H=b.top||3,FG=CONE(.5,1.4,7);
@@ -1482,7 +1482,7 @@ function crowd(b,sec){const g=[],f=b.ry||0;for(let i=0;i<9;i++){const p=person()
 function callVehicle(type,x,z,fromB,onArrive,onBack){const v=vehicle(type);const st=nearestOnEdge(fromB.x,fromB.z),s0=st.e.pts[st.i];let pts=route(s0[0],s0[1],x,z).slice(0,-1);
   if(pts.length<2)pts=[s0,[x,z]];const cum=cumOf(pts),L=cum[cum.length-1];if(L>45){const i=cum.findIndex(c=>c>L-45);pts=pts.slice(Math.max(0,i))}
   v.position.set(pts[0][0],.04,pts[0][1]);if(pts[1])v.rotation.y=Math.atan2(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]);world.add(v);
-  mover(v,pts,13,.6,()=>{bubble(v,type==='ambulans'?'Ambulans!':'Polisi!',1.6,'',1.7);wait(1.6,()=>{onArrive&&onArrive();wait(.8,()=>mover(v,pts.slice().reverse(),13,.6,()=>{world.remove(v);onBack&&onBack()}))})});return v}
+  mover(v,pts,13,.6,()=>{PARKV.add(v);bubble(v,type==='ambulans'?'Ambulans!':'Polisi!',1.6,'',1.7);wait(1.6,()=>{onArrive&&onArrive();wait(.8,()=>(PARKV.delete(v),mover(v,pts.slice().reverse(),13,.6,()=>{world.remove(v);onBack&&onBack()})))})});return v}
 
 // ---- karakter pemain ----
 const LOOK={preman:{shirt:'#2b2420',pants:'#3d4a3a',type:.65},mafia:{shirt:'#efe9dc',pants:'#efe9dc',type:.65},aparat:{shirt:'#8a6a44',pants:'#4a3b30',type:.55},pemerintah:{shirt:'#b5523b',pants:'#2b2420',type:.35}};
@@ -1845,9 +1845,9 @@ function visLeave(V,q,fast){if(q.st!=='stay')return;q.st='out';rest(q.p);q.p.pos
   mover(q.p,path,fast?2.4:1.2,0,()=>{world.remove(q.p);if(V.c.seats)q.sp.v=0;const i=V.ppl.indexOf(q);if(i>=0)V.ppl.splice(i,1)})}
 // kendaraan berangkat dari garasi, mampir beberapa titik, pulang lagi ke garasi
 function garageTrip(gb,type,stops,done,bx=0){const v=vehicle(type),IN=LW(gb,bx,-.4),DOOR=LW(gb,bx,gb.d/2+.3),F=LW(gb,bx,gb.d/2+2.2);v.position.set(IN[0],.04,IN[1]);v.rotation.y=gb.ry||0;world.add(v);let cur=F;
-  const go=k=>{if(k>=stops.length){const n=nearestOnEdge(F[0],F[1]),r=n.e.pts[n.i];let pts=route(cur[0],cur[1],r[0],r[1]);if(pts.length<2)pts=[cur,r];garage(gb,true);mover(v,[[v.position.x,v.position.z],...pts,F,DOOR,IN],9,.6,()=>{garage(gb,false);world.remove(v);done&&done()});return}
+  const go=k=>{PARKV.delete(v);if(k>=stops.length){const n=nearestOnEdge(F[0],F[1]),r=n.e.pts[n.i];let pts=route(cur[0],cur[1],r[0],r[1]);if(pts.length<2)pts=[cur,r];garage(gb,true);mover(v,[[v.position.x,v.position.z],...pts,F,DOOR,IN],9,.6,()=>{garage(gb,false);world.remove(v);done&&done()});return}
     const sp=stops[k],n=nearestOnEdge(sp.p[0],sp.p[1]),r=n.e.pts[n.i];let pts=route(cur[0],cur[1],r[0],r[1]);if(pts.length<2)pts=[cur,r];if(k===0)pts=[IN,DOOR,F,...pts];else pts=[[v.position.x,v.position.z],...pts];cur=r;
-    mover(v,pts,sp.sp||9,.6,()=>{if(k===0)garage(gb,false);sp.fn&&sp.fn(v);wait(sp.w||3,()=>go(k+1))})};
+    mover(v,pts,sp.sp||9,.6,()=>{PARKV.add(v);if(k===0)garage(gb,false);sp.fn&&sp.fn(v);wait(sp.w||3,()=>go(k+1))})};
   garage(gb,true,()=>go(0));return v}
 function npcDeath(o){const gb=named['Garasi Ambulans RSUD'],rs=named['RSUD Tanjung Sari'],tp=named['TPU Kampung Bawah']||B.find(b=>b.kind==='tpu'),P=[o.position.x,o.position.z];
   if(!gb||!rs){callVehicle('ambulans',P[0],P[1],rs||B[0],()=>world.remove(o));return}log('Ambulans keluar dari garasi RSUD menjemput korban.','hot');
