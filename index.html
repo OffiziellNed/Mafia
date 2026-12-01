@@ -178,8 +178,8 @@ g=.95+.07*tn(uv*14.)+.03*tn(uv*40.);pat=1.-.13*smoothstep(.5,.05,vWP.y)+.06*smoo
 #endif
 diffuseColor.rgb*=g*pat;}`;
 function MT(c,k){const key=c+'|'+k;if(MTX[key])return MTX[key];const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm});m.defines={TEXK:k};
-  m.onBeforeCompile=sh=>{sh.vertexShader=TXV+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
-    sh.fragmentShader=TXF+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+TXC)};m.customProgramCacheKey=()=>'tex'+k;return MTX[key]=m}
+  m.onBeforeCompile=sh=>{sh.vertexShader=TXV+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader=TXF+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+TXC)};m.customProgramCacheKey=()=>'tex'+k;return MTX[key]=m}
 function texify(g,k){g.traverse(o=>{if(!o.isMesh||!o.material||o.material.type!=='MeshToonMaterial')return;const hx='#'+o.material.color.getHexString();if(TXSKIP.has(hx)||MC[hx]!==o.material)return;o.material=MT(hx,k)})}
 const glow=c=>GL[c]||(GL[c]=new THREE.MeshBasicMaterial({color:c}));
 const LM=new THREE.LineBasicMaterial({color:0x2b2420});
