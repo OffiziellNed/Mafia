@@ -1057,7 +1057,9 @@ function goIn(a){a.st='in';a.o.visible=false;a.q=null}
 const clearAt=(x,z,a)=>!VEH||(!VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<5)&&![...MOVV].some(o=>o.parent&&Math.hypot(o.position.x-x,o.position.z-z)<6));
 function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.o.visible=true;a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];
   if(a.kind==='p'){a.o.position.set(a.door[0],.04,a.door[1]);a.st='walk';mover(a.o,[a.door,a.hp],a.sp,0,()=>{a.st='out'})}else{a.st='out'}}
+const ROADX=new Set();
 function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe&&!(a.kind==='p'&&q.e.out));if(!o.length)o=G[node].filter(q=>!(a.kind==='p'&&q.e.out&&q.e!==oe));if(!o.length)o=G[node];
+  if(ROADX.size&&a.kind!=='p'){const f=o.filter(q=>!ROADX.has(q.dir>0?q.e.b:q.e.a));o=f.length?f:G[node].filter(q=>q.e===oe);if(!o.length)o=G[node]}
   if(a.kind==='p'){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&!hasZ(oe,node))&&!(r.nw&&!hasZ(c.e,node))});if(!o.length)return null}
   if(a.goHome&&a.hd){const h=o.find(c=>c.e===a.he);if(h)return h;let best=null,bv=1e9;o.forEach(c=>{const far=c.dir>0?c.e.b:c.e.a,v=a.hd[far]+c.e.len*.5+R()*3;if(v<bv){bv=v;best=c}});return best}
   return o[Math.floor(R()*o.length)]}
@@ -1171,7 +1173,7 @@ function clickAt(x,y){const r=hit(x,y);if(r&&r.a&&!r.a.dead)openPerson(r.a);else
 const ROLES={preman:'Preman',mafia:'Mafia',aparat:'Aparat',pemerintah:'Pemerintah'};
 const PANGKAT=['Bripda','Brigadir','Ipda','Iptu','AKP','Kompol','AKBP (Kapolres)'];
 const S={day:1,role:null,wallet:2,bank:0,heat:8,dendam:0,unemp:14,unempMod:0,appr:58,apprMod:0,kas:120,mafiaRel:60,anak:0,judi:0,beking:0,pangkat:1,prestasi:0,tip:0,hide:0,bansos:0,speed:1,paused:false,used:{},flags:{},queue:[],dead:0};
-const jt=n=>'Rp '+(Math.round(n*10)/10).toLocaleString('id-ID')+' jt';
+const jt=n=>{const v=Math.round(n*1e6);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};const mil=n=>'Rp '+(Math.round(n*10)/10).toLocaleString('id-ID')+' miliar';
 const owned=t=>B.filter(b=>b.owner==='Kamu'&&(!t||b.tag===t));
 const logL=$('#logL');
 function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent='H'+(S.cal||1);li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}
@@ -1205,8 +1207,7 @@ const ACTIONS={
  preman:[
   {id:'palak',l:'Palak Pasar',s:()=>'+'+jt(.6+.3*owned('wilayah').length)+' · Heat +5',go(){S.wallet+=.6+.3*owned('wilayah').length;S.heat+=5;S.apprMod-=.3;log('Kamu narik "uang keamanan" dari pedagang.')}},
   {id:'rekrut',l:'Rekrut Pengangguran',s:()=>'−Rp 0,6 jt · +'+(S.unemp>16?3:2)+' anak buah',can:()=>need(S.wallet>=.6,'Dompet kurang'),go(){S.wallet-=.6;const n=S.unemp>16?3:2;S.anak+=n;S.unempMod-=.15;log(n+' pemuda nganggur gabung jadi anak buahmu.')}},
-  {id:'demo',l:'Demo Bayaran',s:()=>'Butuh 4 anak buah · massa dari pengangguran',can:()=>need(S.anak>=4,'Anak buah < 4'),go(){const k=rp(['oposisi DPRD','pengusaha ruko','Keluarga Wiranata']);const pay=1+S.unemp*.12;S.wallet+=pay;S.apprMod-=3;S.heat+=8;
-   log('Atas pesanan '+k+', kamu kerahkan '+Math.round(S.unemp*3)+' orang demo di depan Kantor Bupati. Dibayar '+jt(pay)+'.','hot')}},
+  {id:'demo',l:'Demo & Coret-coret',s:()=>'Butuh 4 anak buah · massa turun ke Kantor Bupati',can:()=>need(S.anak>=4&&!DEMO,DEMO?'Aksi sedang berjalan':'Anak buah < 4'),go(){aksiMassa(1+S.unemp*.12,rp(['oposisi DPRD','pengusaha ruko','Keluarga Wiranata']))}},
   {id:'naik',lvl:1,l:'Naik Jadi Mafia',s:()=>'10 anak buah · 2 wilayah · 12 jt',can:()=>need(S.anak>=10&&owned('wilayah').length>=2&&S.wallet+S.bank>=12,'Syarat belum cukup'),go(){S.role='mafia';S.judi=0;log('Kamu bukan preman jalanan lagi. Kota mulai menyebut namamu dengan pelan.','ok');roleModal()}}],
  mafia:[
   {id:'judi',l:'Buka Judi Tertutup',s:()=>'−Rp 3 jt · +1,2 jt/hari'+(S.flags.judiBan?' · DILARANG':''),can:()=>need(S.wallet>=3&&S.judi<4,S.judi>=4?'Maks 4 lokasi':'Dompet kurang'),go(){S.wallet-=3;S.judi++;S.heat+=S.flags.judiBan?10:6;log('Lokasi judi ke-'+S.judi+' dibuka di '+rp(['gudang tua','lantai 2 ruko','belakang pasar ikan','rumah kosong'])+'.')}},
@@ -1225,7 +1226,7 @@ const ACTIONS={
  pemerintah:[
   {id:'kebijakan',l:'Keluarkan Kebijakan',s:()=>'Tiap kebijakan ada yang untung & rugi',go(){polModal()}},
   {id:'hire',l:'Angkat Kepala Dinas',s:()=>'Pilih orangnya, terima akibatnya',go(){hireModal()}},
-  {id:'markup',l:'Mark-up Proyek',s:()=>'Kas −10 · Dompet +6 · Heat +15',can:()=>need(S.kas>=10,'Kas kurang'),go(){S.kas-=10;S.wallet+=6;S.heat+=15;S.road=Math.max(0,(S.road??.8)-.25);updPot();log('Proyek jalan di-mark up. Aspalnya tipis, kantongmu tebal. Jalan mulai berlubang.')}},
+  {id:'markup',l:'Mark-up Proyek',s:()=>'Kas −10 · Dompet +6 jt · Heat +15',can:()=>need(S.kas>=10,'Kas kurang'),go(){S.kas-=10;S.wallet+=6;S.heat+=15;S.road=Math.max(0,(S.road??.8)-.25);updPot();log('Proyek jalan di-mark up. Aspalnya tipis, kantongmu tebal. Jalan mulai berlubang.')}},
   {id:'aspal',l:'Aspal Ulang Jalan',s:()=>'Kas −8 · Lubang jalan ditambal · Kepuasan +3',can:()=>need(S.kas>=8,'Kas kurang'),go(){S.kas-=8;S.road=Math.min(1,(S.road??.8)+.5);S.apprMod+=3;updPot();log('Dinas PU mengaspal ulang jalan kota. Lubang-lubang ditambal.','ok')}},
   {id:'buzzer',l:'Bayar Buzzer',s:()=>'−Rp 3 jt · Kepuasan +5',can:()=>need(S.wallet>=3,'Dompet kurang'),go(){S.wallet-=3;S.apprMod+=5;S.heat=Math.max(0,S.heat-5);log('Tagar #TanjungSariMaju trending sehari.')}}]
 };
@@ -1238,13 +1239,13 @@ function desc(e={},a={}){const o=[];
   if(e.w)o.push(sg(e.w)+'Rp '+fmt(e.w)+' jt');if(e.kas)o.push('Kas '+sg(e.kas)+fmt(e.kas));if(e.heat)o.push('Heat '+sg(e.heat)+fmt(e.heat));
   if(e.appr)o.push('Kepuasan '+sg(e.appr)+fmt(e.appr));if(e.anak)o.push('Anak buah '+sg(e.anak)+fmt(e.anak));if(e.prestasi)o.push('Prestasi +'+fmt(e.prestasi));
   if(e.dendam)o.push('Dendam '+sg(e.dendam)+fmt(e.dendam));if(e.unemp)o.push('Pengangguran '+sg(e.unemp)+fmt(e.unemp));if(e.tip)o.push('Info '+e.tip+' hari');
-  if(a.inc)o.push('+'+fmt(a.inc)+' jt/hari');if(a.p)o.push(Math.round(a.p*100)+'% berhasil');if(a.need&&a.need.anak)o.push('butuh '+a.need.anak+' anak buah');return o.join(' · ')}
+  if(a.inc)o.push('+'+fmt(a.inc)+' jt/hari');if(a.note)o.push(a.note);if(a.p)o.push(Math.round(a.p*100)+'% berhasil');if(a.need&&a.need.anak)o.push('butuh '+a.need.anak+' anak buah');return o.join(' · ')}
 function apply(e={}){S.wallet+=e.w||0;S.kas+=e.kas||0;S.heat+=e.heat||0;S.apprMod+=e.appr||0;S.anak=Math.max(0,S.anak+(e.anak||0));S.prestasi+=e.prestasi||0;
   S.dendam=Math.max(0,S.dendam+(e.dendam||0));S.unempMod+=e.unemp||0;if(e.tip)S.tip=Math.max(S.tip,e.tip);S.heat=clamp(S.heat,0,100)}
 function afford(e={},need={}){if(e.w<0&&S.wallet<-e.w)return'Dompet kurang';if(e.kas<0&&S.kas<-e.kas)return'Kas kurang';if(need.anak&&S.anak<need.anak)return'Anak buah kurang';return true}
 const own=(b,inc,msg)=>({own:1,inc,fn(b){b.owner='Kamu';b.inc=inc;setMarker(b,true)}});
 const BA={
- elit:[{r:'P',l:'Bobol rumah',e:{w:3,heat:12},p:.65,fail:{heat:16,anak:-1},need:{anak:2},cd:3,ok:'Kamu bobol {n}. Perhiasannya dijual di Pasar Loak.',no:'Ketahuan satpam kompleks. Satu anak buahmu ditangkap.'},
+ elit:[{r:'P',l:'Bobol rumah',note:'Brankas uang + perhiasan emas',e:{heat:12},p:.65,fail:{heat:16,anak:-1},need:{anak:2},cd:3,fn(b){lootElit(b)},no:'Ketahuan satpam kompleks. Satu anak buahmu ditangkap.'},
   {r:'M',l:'Peras pemiliknya',e:{w:3.5,heat:6,dendam:6},cd:3,ok:'Pemilik {n} setuju bayar "uang keamanan".'},
   {r:'A',l:'Minta "sumbangan"',e:{w:2,heat:8},cd:3,ok:'Pemilik {n} menyumbang untuk "kegiatan Polres".'},
   {r:'G',l:'Temui donatur',e:{w:2,kas:4,heat:4},cd:4,ok:'Penghuni {n} siap danai kampanye berikutnya. Tentu ada imbalannya.'}],
@@ -1257,7 +1258,7 @@ const BA={
   {r:'A',l:'Razia narkoba',e:{prestasi:5,appr:-.5},p:.5,fail:{appr:-1},cd:2,ok:'Razia di {n} menemukan barang bukti.',no:'Razia di {n} nihil. Warga kesal.'},
   {r:'G',l:'Bedah rumah',e:{kas:-3,appr:2.5},cd:3,ok:'Program bedah rumah dimulai di {n}.'}],
  kantor:[{r:'G',l:'Keluarkan kebijakan',fn(){polModal()}},{r:'G',l:'Angkat kepala dinas',fn(){hireModal()}},
-  {r:'P',l:'Demo di depan kantor',e:{w:1.5,appr:-3,heat:8},need:{anak:4},cd:3,ok:'Massamu memblokade {n}. Kliennya puas.'},
+  {r:'P',l:'Demo & coret-coret',note:'Bundaran ditutup selama aksi',need:{anak:4},cd:3,fn(){if(!aksiMassa(1.5,rp(['oposisi DPRD','pengusaha ruko'])))log('Masih ada aksi yang berjalan.')}},
   {r:'M',l:'Lobi Bupati',e:{w:-3,heat:-10},cd:3,ok:'Pertemuan tertutup di {n}. Izinmu dipermudah.',fn(){S.mafiaRel+=15}},
   {r:'A',l:'Rapat koordinasi',e:{prestasi:3},cd:2,ok:'Rapat Forkopimda di {n}. Banyak foto, sedikit hasil.'}],
  dprd:[{r:'G',l:'Ketok palu anggaran',e:{kas:12,w:-3,heat:6},cd:5,ok:'DPRD sahkan tambahan anggaran. Ada "uang ketok" yang mengalir.'},
@@ -1277,7 +1278,7 @@ const BA={
  polres:[{r:'PM',l:'Titip amplop',e:{w:-2,heat:-15},ok:'Amplop dititip di {n}. Untuk sementara kamu "aman".'},{r:'A',l:'Lapor ke atasan',e:{prestasi:4},cd:2,ok:'Laporanmu dipuji Kapolres.'},
   {r:'G',l:'Minta pengamanan',e:{w:-1,dendam:-10},cd:3,ok:'Dua ajudan dari {n} kini mengawalmu.'}],
  pos:[{r:'A',l:'Jaga pos & pungli',e:{w:.8,heat:4},ok:'Shift jaga di {n}. Ada saja yang "titip".'},{r:'PM',l:'Bayar uang damai',e:{w:-.5,heat:-6},ok:'Urusan kecil diselesaikan di {n}.'}],
- rutan:[{r:'P',l:'Rekrut napi',e:{anak:2,heat:4},cd:3,ok:'Dua napi yang baru bebas ikut kamu.'},{r:'A',l:'Jual fasilitas sel',e:{w:2,heat:8},cd:2,ok:'Sel "VIP" laku disewa napi kaya.'},
+ rutan:[{r:'A',l:'Jual fasilitas sel',e:{w:2,heat:8},cd:2,ok:'Sel "VIP" laku disewa napi kaya.'},
   {r:'M',l:'Kendalikan bisnis dari sel',e:{w:2,heat:5},cd:2,ok:'Anak buahmu di {n} tetap mengatur peredaran.'}],
  rs:[{r:'all',l:'Sembunyi di kamar VIP',e:{w:-1.5,dendam:-15,heat:-4},cd:3,ok:'Kamu "dirawat" di {n}. Musuh kehilangan jejak.'},{r:'G',l:'Korupsi alkes',e:{kas:-6,w:4,heat:10},cd:4,ok:'Pengadaan alat kesehatan di-mark up.'},
   {r:'M',l:'Suap dokter',e:{w:-3,heat:5,dendam:15},p:.7,cd:4,ok:'Saingan yang dirawat di {n} "tidak tertolong". Bisnisnya jatuh ke tanganmu.',no:'Dokternya menolak dan melapor.',fail:{heat:12},fn(){S.judi=Math.min(5,S.judi+1)}}],
@@ -1375,7 +1376,7 @@ BA.kandang=[{r:'P',l:'Curi ternak',e:{w:1.5,heat:7},p:.7,fail:{heat:10},cd:3,ok:
 BA.karaoke=BA.club;BA.cafeK=BA.club;BA.rss=BA.rs.filter(a=>a.l!=='Korupsi alkes');BA.gereja=BA.masjid;
 const SUB=b=>b.kind==='deret'&&b.v==='ruko'?'ruko':b.kind!=='gov'?b.kind:/DPRD/.test(b.name)?'dprd':/Dinas/.test(b.name)?'dinasK':/Satpol/.test(b.name)?'satpol':/Kelurahan/.test(b.name)?'kel':/Kejaksaan|Pengadilan/.test(b.name)?'hukum':/Koran/.test(b.name)?'koran':/Serikat/.test(b.name)?'serikat':'kel';
 const bcd={};
-function actsFor(b){const r=RL[S.role];return(BA[SUB(b)]||[]).filter(a=>a.r==='all'||a.r.includes(r)).filter(a=>!(a.owns&&b.owner==='Kamu'))}
+function actsFor(b){const r=RL[S.role];return(BA[SUB(b)]||[]).filter(a=>a.r==='all'||a.r.includes(r)).filter(a=>!(a.owns&&b.owner==='Kamu')&&!(a.buy&&b.owner==='Kamu'))}
 
 /* ---------- PANEL (bangunan & orang) ---------- */
 const panel=$('#panel');let selB=null,selA=null;
@@ -1386,10 +1387,10 @@ const btn=(i,l,s,ok,why)=>`<button type="button" data-i="${i}" ${ok?'':'disabled
 function renderPanel(){
  if(selA)return renderPerson();const b=selB;if(!b)return;const st=b.status==='Abu'?'Abu-abu':b.status;let html='';
  if(!S.role)html='<span class="sub">Pilih peran dulu untuk bertindak.</span>';
- else{const L=actsFor(b);html=L.map((a,i)=>{const k=b.id+':'+a.l,cd=bcd[k]!==undefined&&S.day-bcd[k]<(a.cd||1),c=afford(a.e,a.need);
+ else{const L=actsFor(b);html=L.map((a,i)=>{const k=b.id+':'+a.l,cd=bcd[k]!==undefined&&S.day-bcd[k]<(a.cd||1),c0=a.can?a.can():true,c=c0===true?afford(a.e,a.need):c0;
    return btn(i,a.l,desc(a.e,a),c===true&&!cd,cd?'Besok lagi':c)}).join('')||'<span class="sub">Belum ada aksi untuk peranmu di sini.</span>'}
  panel.innerHTML=`<button class="x" type="button" id="px" aria-label="Tutup">✕</button><h2>${b.name}</h2>
-  <div class="kv"><span>Pemilik</span><b>${b.owner==='Kamu'?'Kamu ★':b.owner}</b><span>Status</span><span><i class="pill st-${b.status}">${st}</i></span>${b.inc&&b.owner==='Kamu'?`<span>Hasil</span><b>+${fmt(b.inc)} jt/hari</b>`:''}${b.tag&&INFO[b.tag]?`<span>Catatan</span><span>${INFO[b.tag]}</span>`:''}</div>
+  <div class="kv"><span>Pemilik</span><b>${b.owner==='Kamu'?'Kamu ★':b.owner}</b><span>Status</span><span><i class="pill st-${b.status}">${st}</i></span>${b.inc&&b.owner==='Kamu'?`<span>Hasil</span><b>+${fmt(b.inc*(b.split||1))} jt/hari${b.partner?' (30% ke '+b.partner+')':''}</b>`:''}${b.tag&&INFO[b.tag]?`<span>Catatan</span><span>${INFO[b.tag]}</span>`:''}</div>
   <div class="acts">${html}</div>`;
  panel.classList.add('show');$('#px').onclick=closePanel;
  panel.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>doBuilding(actsFor(b)[+x.dataset.i],b))}
@@ -1607,7 +1608,7 @@ function doBuilding(a,b){if(!a)return;if(!me.o||me.busy){applyB(a,b);return}me.b
   const f=b.ry||0,dd=b.d/2+1.4,tx=b.x+Math.sin(f)*dd,tz=b.z+Math.cos(f)*dd;
   walkTo(tx,tz,()=>{face(me.o,b.x,b.z);bubble(me.o,a.l,1.4);point(me.o,1);const w0=S.wallet,k0=S.kas;
     const finish=()=>{const ok=applyB(a,b),dw=S.wallet-w0,dk=S.kas-k0;
-      bubble(b.g,ok===false?'Gagal!':dw>.05?'+'+jt(dw):dk>.05?'Kas +'+fmt(dk)+' jt':'Beres',1.8,'float'+(ok===false?' bad':''),b.top+.6);me.busy=0};
+      bubble(b.g,ok===false?'Gagal!':dw>.05?'+'+jt(dw):dk>.05?'Kas +'+mil(dk):'Beres',1.8,'float'+(ok===false?' bad':''),b.top+.6);me.busy=0};
     if(/Bakar/.test(a.l))wait(1,()=>{fire(b,9);finish()});
     else if(/Demo|massa|Provokasi|mogok|sidang/i.test(a.l)){crowd(b,7);wait(1.2,finish)}
     else if(/Gerebek|Geledah|Razia|Rampok/.test(a.l))wait(1,()=>{finish();callVehicle('polisi',tx,tz,named['Polres Tanjung Sari'])});
@@ -2019,6 +2020,107 @@ function grafiti(){GRAF.forEach(([b,m])=>{if(b.g)b.g.remove(m)});GRAF.length=0;c
   B.forEach(b=>{if(!b.g||!b.g.parent||['park','sawah','ladang','kandang','pkl','lapak','billboard','tpu','parkir','futsal','padel','galian','umkmP','cafeP','sewaBoat','puing','kuliner'].includes(b.kind))return;let t=null,c=null;
     if(b.owner==='Kamu'&&me2){t=S.role==='preman'?'GENG PASAR':'KELUARGA BARU';c='#ffd34f'}else if(/Wiranata/.test(b.owner)){t='WRN';c='#ff4f9a'}else if(/Preman|Bang Jali/.test(b.owner)){t='JALI CREW';c='#7fd3ff'}if(!t)return;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(b.d*.8,2.2),.8),new THREE.MeshBasicMaterial({map:grafTex(t,c),transparent:true,depthWrite:false}));m.position.set(b.w/2+.04,.75,0);m.rotation.y=Math.PI/2;m.userData.keep=1;b.g.add(m);GRAF.push([b,m])})}
+/* ---------- r35: emas curian, aksi massa, nego properti ---------- */
+const GOLD=2.412;/* jt per gram, harga buyback emas 24K Pegadaian */
+const KAR={24:1,22:.916,18:.75,16:.666};
+function fmtG(g){g=Math.round(g*10)/10;const o=Math.floor(g/100),r=Math.round((g-o*100)*10)/10;return(o?o+' ons':'')+(o&&r?' ':'')+(r||!o?r.toLocaleString('id-ID')+' gram':'')}
+const lootVal=x=>x.g*KAR[x.k]*GOLD;
+function lootElit(b){const cash=Math.round((1.5+R()*4.5)*10)/10;S.wallet+=cash;
+  const L=[['Kalung emas',22,5,15],['Gelang emas',22,8,25],['Cincin emas',18,2,6],['Anting emas',18,1.5,4],['Liontin emas',16,2,7]],got=[],n=1+Math.floor(R()*3);
+  for(let i=0;i<n;i++){const[k,c,a,z]=L[Math.floor(R()*L.length)];got.push({n:k,k:c,g:Math.round((a+R()*(z-a))*2)/2})}
+  if(R()<.2){const g=[5,10,25,50,100][Math.floor(R()*5)];got.push({n:'Logam mulia',k:24,g})}
+  S.loot=(S.loot||[]).concat(got);const tg=got.reduce((t,x)=>t+x.g,0);
+  log('Kamu bobol '+b.name+'. Brankas berisi '+jt(cash)+', plus '+got.map(x=>x.n+' '+x.k+'K '+fmtG(x.g)).join(', ')+' (total '+fmtG(tg)+'). Jual emasnya di Pegadaian.','hot')}
+function goldModal(b){const L=S.loot||[];if(!L.length){log('Kamu tidak punya emas untuk dijual.');return}const tot=L.reduce((t,x)=>t+lootVal(x),0),tg=L.reduce((t,x)=>t+x.g,0);
+  const row=(a,c,bold)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed rgba(0,0,0,.15)${bold?';font-weight:700':''}"><span>${a}</span><span>${c}</span></div>`;
+  showModal(`<h2>Juru Taksir · ${b.name}</h2><p>Harga buyback emas 24K hari ini <b>${jt(GOLD)}/gram</b>. Perhiasan ditaksir sesuai kadar karatnya.</p><div>${L.map(x=>row(x.n+' '+x.k+'K · '+fmtG(x.g),jt(lootVal(x)))).join('')}${row('Total '+fmtG(tg),jt(tot),1)}</div>
+   <div class="opts"><button class="opt" type="button" id="gsell"><b>Jual semua</b><small>Terima ${jt(tot)} · Heat +4 (barang tanpa surat)</small></button><button type="button" id="cx">Batal</button></div>`,
+  ()=>{$('#gsell').onclick=()=>{hideModal();S.wallet+=tot;S.heat=clamp(S.heat+4,0,100);S.loot=[];log('Emas '+fmtG(tg)+' laku di '+b.name+': '+jt(tot)+'.','ok');bubble(b.g,'+'+jt(tot),1.8,'float',b.top+.6);render()};$('#cx').onclick=hideModal})}
+
+/* aksi massa: demo + coret-coret, bundaran ditutup, polisi jaga persimpangan */
+let DEMO=null;const GRAFD=[];
+function ringNodes(){return Object.keys(ND).filter(k=>{const p=ND[k];return Array.isArray(p)&&Math.hypot(p[0]-RC[0],p[1]-RC[1])<RR+1.3})}
+function sprayFx(tx,ty,tz,col,sec){const G0=new THREE.SphereGeometry(.07,5,4),P=[];let acc=0,lt=T;
+  tween(sec,()=>{const dt=Math.min(.05,T-lt);lt=T;acc+=dt;if(acc>.07){acc=0;const s=new THREE.Mesh(G0,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.65,depthWrite:false}));s.position.set(tx+(R()-.5)*.7,ty+(R()-.5)*.35,tz+(R()-.5)*.7);s.userData.t=0;s.raycast=()=>{};world.add(s);P.push(s)}
+    for(let i=P.length-1;i>=0;i--){const s=P[i];s.userData.t+=dt;s.scale.setScalar(1+s.userData.t*5);s.material.opacity=Math.max(0,.65-s.userData.t*1.1);if(s.userData.t>.6){world.remove(s);P.splice(i,1)}}},()=>P.forEach(s=>world.remove(s)))}
+function sprayDecal(parent,txt,col,w,h,pos,rot){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:grafTex(txt,col),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+  m.position.set(pos[0],pos[1],pos[2]);m.rotation.set(rot[0],rot[1],rot[2]);m.userData.keep=1;m.raycast=()=>{};parent.add(m);GRAFD.push([parent,m]);tween(4,k=>m.material.opacity=k);return m}
+function walkP(p,from,to,sp,done){let pts=route(from[0],from[1],to[0],to[1]);if(pts.length<2)pts=[from];pts=[from,...pts,to];p.position.set(from[0],.04,from[1]);if(!p.parent)world.add(p);const m=mover(p,pts,sp,1.3,done);return m.len/sp}
+function aksiMassa(pay,klien){if(DEMO)return false;const kb=named['Kantor Bupati'];if(!kb)return false;
+  const ps=named['Pasar Sembako Sukamaju']||kb,pol=named['Polres Tanjung Sari']||kb,RN=ringNodes(),D=DEMO={ppl:[],cops:[],ban:null};
+  S.wallet+=pay;S.apprMod-=3;S.heat=clamp(S.heat+10,0,100);
+  log('Atas pesanan '+klien+', massamu bergerak dari pasar ke Kantor Bupati. Dibayar '+jt(pay)+'.','hot');
+  toast('📢','Aksi massa di Kantor Bupati','Bundaran alun-alun ditutup. Polisi berjaga di tiap persimpangan.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1])});
+  RN.forEach(n=>ROADX.add(n));
+  /* polisi dari Polres ke tiap persimpangan bundaran */
+  const P0=frontOf(pol,0,1.2);
+  RN.forEach((n,i)=>{const p0=ND[n],out=(G[n]||[]).find(q=>!ROADX.has(q.dir>0?q.e.b:q.e.a));let ox=p0[0]-RC[0],oz=p0[1]-RC[1];
+    if(out){const f2=ND[out.dir>0?out.e.b:out.e.a];if(f2){ox=f2[0]-p0[0];oz=f2[1]-p0[1]}}const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;
+    const tx=p0[0]+ox*3+oz*1.7,tz=p0[1]+oz*3-ox*1.7,c=person({shirt:'#7a6a45',pants:'#2f2a26'});c.userData.cop=1;D.cops.push(c);
+    wait(i*.5,()=>walkP(c,[P0[0]+(R()-.5),P0[1]+(R()-.5)],[tx,tz],3.4,()=>{if(DEMO!==D)return;face(c,p0[0]+ox*3,p0[1]+oz*3);const L=limbs(c);if(L)L.aR.rotation.x=-1.6;bubble(c,'Jalan ditutup!',3,'',1.4)}))});
+  /* massa dari pasar */
+  const f=kb.ry||0,N=Math.min(16,5+Math.round(S.anak*.7)),S0=frontOf(ps,0,1.5);let tmax=0;
+  for(let i=0;i<N;i++){const p=person(),lx=((i%6)-2.5)*1,dz=1+Math.floor(i/6)*.9+(R()-.5)*.3,tgt=frontOf(kb,lx+(R()-.5)*.3,dz),dl=i*.3,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
+    const t=walkP(p,[S0[0]+(R()-.5)*2,S0[1]+(R()-.5)*2],tgt,sp,()=>{if(DEMO!==D)return;face(p,kb.x,kb.z);armsUp(p)});tmax=Math.max(tmax,dl+t);if(dl)p.visible=false,wait(dl,()=>p.visible=true)}
+  if(me.o&&!me.busy&&S.role==='preman'){const q=frontOf(kb,0,3.4);walkTo(q[0],q[1],()=>{face(me.o,kb.x,kb.z);armsUp(me.o)})}
+  wait(Math.min(tmax+1,40),()=>{if(DEMO!==D)return;
+    /* spanduk & yel-yel */
+    const g=D.ban=new THREE.Group(),T2=['TURUNKAN BUPATI!','USUT KORUPSI!','RAKYAT LAPAR!'];for(let i=0;i<3;i++){const P=frontOf(kb,-2+i*2,3.9);for(const s2 of[-.75,.75])add(CYL(.03,.03,1.6,5),'#6d5a48',g,P[0]+Math.cos(f)*s2,.8,P[1]-Math.sin(f)*s2,{edge:false});
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.45),new THREE.MeshBasicMaterial({map:signTex(T2[i],'#f6f4ef','#c2412f'),side:THREE.DoubleSide}));m.position.set(P[0],1.35,P[1]);m.rotation.y=f;g.add(m)}world.add(g);
+    D.ppl.forEach((p,i)=>{if(i>2&&R()<.35)bubble(p,pick(['Turunkan!','Lawan!','Usut!','Hidup rakyat!']),3,'bad',1.4)});
+    tween(24,()=>D.ppl.forEach((p,i)=>{if(i>2){const L=limbs(p);if(L)L.body.position.y=Math.abs(Math.sin(T*6+i))*.12}}));
+    /* tiga tukang coret: tembok kantor, tugu, jalan */
+    const kf=frontOf(kb,0,0),dx=kf[0]-RC[0],dz=kf[1]-RC[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ang=Math.atan2(ux,uz);
+    const jobs=[
+      {st:frontOf(kb,-1.6,.7),aim:frontOf(kb,-1.6,0),y:.95,col:0xe8312f,mk:()=>sprayDecal(kb.g,'TURUNKAN!','#e8312f',2,.75,[-1.6,.95,kb.d/2+.05],[0,0,0])},
+      {st:[RC[0]+ux*2,RC[1]+uz*2],aim:[RC[0],RC[1]],y:.6,col:0xffd34f,mk:()=>{sprayDecal(world,'ADILI!','#ffd34f',.95,.4,[RC[0]+ux*1.34,.3,RC[1]+uz*1.34],[0,ang,0]);sprayDecal(world,'RAKYAT','#ff4f9a',.55,.4,[RC[0]+ux*.43,1.25,RC[1]+uz*.43],[0,ang,0])}},
+      {st:[RC[0]+ux*(RR+1),RC[1]+uz*(RR+1)],aim:[RC[0]+ux*RR,RC[1]+uz*RR],y:.1,col:0xf6f4ef,mk:()=>sprayDecal(world,'USUT KORUPSI','#f6f4ef',3.2,1,[RC[0]+ux*RR,.075,RC[1]+uz*RR],[-Math.PI/2,0,ang+Math.PI])}];
+    jobs.forEach((J,i)=>{const p=D.ppl[i];if(!p)return;const fr=[p.position.x,p.position.z];wait(i*.8,()=>{const t=walkP(p,fr,J.st,2.4,()=>{if(DEMO!==D)return;face(p,J.aim[0],J.aim[1]);const L=limbs(p);if(L){L.aR.rotation.x=-1.5;L.aL.rotation.x=0}bubble(p,'Sssst…',2,'',1.4);sprayFx(J.aim[0],J.y,J.aim[1],J.col,4.5);J.mk()})})});
+    /* bubar */
+    wait(26,()=>{if(DEMO!==D)return;if(D.ban)world.remove(D.ban);log('Massa bubar. Coretan di Kantor Bupati, tugu, dan jalan bundaran masih tertinggal.','hot');
+      const H0=frontOf(ps,0,1.5);D.ppl.forEach((p,i)=>wait(i*.2,()=>{if(limbs(p))rest(p);walkP(p,[p.position.x,p.position.z],[H0[0]+(R()-.5)*2,H0[1]+(R()-.5)*2],2.8,()=>world.remove(p))}));
+      wait(4,()=>{ROADX.clear();D.cops.forEach((c,i)=>{if(limbs(c))rest(c);wait(i*.3,()=>walkP(c,[c.position.x,c.position.z],[P0[0],P0[1]],3.4,()=>world.remove(c)))});DEMO=null;log('Polisi membuka lagi jalan di bundaran alun-alun.');render()});
+      S.queue.push({d:S.day+2,f(){GRAFD.forEach(([pa,m])=>pa.remove(m));GRAFD.length=0;log('Petugas Pemkot mengecat ulang tembok Kantor Bupati, tugu, dan jalan bundaran.')}})})});
+  render();return true}
+
+/* nego properti untuk Mafia */
+const PROP={futsal:{p:60,inc:1.4},padel:{p:75,inc:1.8},pijat:{p:25,inc:.7}};
+function negoInit(b){if(b.nego)return b.nego;const P=PROP[b.kind]||{p:40,inc:1},k=R();
+  return b.nego={nm:b.kind==='pijat'?'Mbok Sri':b.kind==='padel'?'Koh Liong':'Haji Darmawan',keras:k,p:P.p,inc:P.inc,ask:Math.round(P.p*(1.15+R()*.25)*10)/10,min:P.p*(.85+R()*.2),tries:0,ogah:k>.85}}
+function payOut(v){const a=Math.min(S.wallet,v);S.wallet-=a;S.bank-=v-a}
+function buyProp(b,v,partner){const N=b.nego;if(S.wallet+S.bank<v){log('Uangmu kurang '+jt(v-S.wallet-S.bank)+' untuk mengambil '+b.name+'.','hot');return}
+  payOut(v);b.owner='Kamu';b.inc=N.inc;b.split=partner?.7:1;b.partner=partner||null;setMarker(b,true);N.ogah=false;
+  log(partner?N.nm+' akhirnya menyerah dan melepas '+b.name+' seharga '+jt(v)+'. Hasil usahanya dibagi 70% untukmu, 30% untuk '+partner+'.':N.nm+' setuju. '+b.name+' kini milikmu seharga '+jt(v)+'.',partner?'hot':'ok');
+  bubble(b.g,partner?'Diambil alih':'Deal!',2,partner?'bad':'ok',b.top+.6);render();if(selB===b)renderPanel()}
+function negoModal(b){const N=negoInit(b),cash=S.wallet+S.bank,kk=Math.round(N.keras*3),stars='★'.repeat(1+kk)+'☆'.repeat(3-kk);
+  const offers=N.ogah?[]:[[.8,'Tawar rendah'],[.95,'Tawar wajar'],[N.ask/N.p,'Bayar sesuai permintaan']];
+  showModal(`<h2>Nego · ${b.name}</h2><p>Pemilik: <b>${N.nm}</b> · Keras kepala ${stars}<br>Harga pasar ${jt(N.p)} · Dia minta <b>${jt(N.ask)}</b><br>Pendapatan usaha ${jt(N.inc)}/hari · Uangmu ${jt(cash)}</p>
+   ${N.ogah?`<p><b>${N.nm} ogah melepas propertinya.</b> Mau main lewat orang dalam? Kalau berhasil, kamu dapat properti murah, tapi hasil usahanya dibagi 70% untukmu dan 30% untuk rekananmu.</p>`:''}
+   <div class="opts">${offers.map(([k,l])=>{const v=Math.round(N.p*k*10)/10;return`<button class="opt" type="button" data-o="${v}" ${cash>=v?'':'disabled'}><b>${l}: ${jt(v)}</b><small>${cash>=v?'Ajukan ke '+N.nm:'Uang kurang'}</small></button>`}).join('')}
+   ${N.ogah?`<button class="opt" type="button" data-p="pol"><b>Kerja sama Polres</b><small>Setor ${jt(6)} · razia sampai pemilik menyerah · Heat +10</small></button><button class="opt" type="button" data-p="din"><b>Kerja sama Kepala Dinas</b><small>Setor ${jt(5)} · izin usahanya disegel · Heat +6</small></button>`:''}
+   <button type="button" id="cx">Batal</button></div>`,
+  ()=>{$('#cx').onclick=hideModal;
+    mbox.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const v=+x.dataset.o;hideModal();N.tries++;
+      if(v>=N.min&&!(N.keras>.7&&v<N.ask)){buyProp(b,v,null);return}
+      if(N.keras>.55&&N.tries>=2){N.ogah=true;bubble(b.g,'Nggak dijual!',2,'bad',b.top+.6);log(N.nm+' menolak mentah-mentah: "'+b.name+' bukan barang dagangan!"','hot')}
+      else{N.ask=Math.max(Math.round(N.min*10)/10,Math.round((N.ask+v)/2*10)/10);bubble(b.g,'Kurang, Bos…',2,'',b.top+.6);log(N.nm+' menolak tawaran '+jt(v)+'. Dia turunkan harga jadi '+jt(N.ask)+'.')}
+      render()});
+    mbox.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{const pl=x.dataset.p==='pol',fee=pl?6:5,who=pl?'Polres Tanjung Sari':'Dinas Perizinan';hideModal();
+      if(S.wallet+S.bank<fee){log('Uang setoran kurang.');return}payOut(fee);S.heat=clamp(S.heat+(pl?10:6),0,100);
+      if(pl){const st=named['Polres Tanjung Sari'];if(st)callVehicle('polisi',b.x,b.z,st,()=>bubble(b.g,'RAZIA!',2.5,'bad',b.top+.6))}else bubble(b.g,'DISEGEL',3,'bad',b.top+.6);
+      log(pl?'Polisi "kebetulan" razia di '+b.name+'. '+N.nm+' mulai ketakutan.':'Dinas Perizinan menyegel '+b.name+': izinnya "bermasalah".','hot');
+      S.queue.push({d:S.day+1,f(){if(b.owner==='Kamu')return;if(R()<(pl?.8:.85))buyProp(b,Math.round(N.p*.55*10)/10,who);else{S.dendam+=12;log(N.nm+' membawa kasusnya ke koran. '+who+' cuci tangan, rencanamu bocor.','hot')}}});render()})})}
+BA.futsal.push({r:'M',l:'Beli lapangan futsal (nego)',buy:1,note:'Harga pasar '+jt(60)+' · +'+jt(1.4)+'/hari',cd:-1,fn(b){negoModal(b)}});
+BA.padel.push({r:'M',l:'Beli lapangan padel (nego)',buy:1,note:'Harga pasar '+jt(75)+' · +'+jt(1.8)+'/hari',cd:-1,fn(b){negoModal(b)}});
+BA.pijat.push({r:'M',l:'Beli tempat pijat (nego)',buy:1,note:'Harga pasar '+jt(25)+' · +'+jt(.7)+'/hari',cd:-1,fn(b){negoModal(b)}});
+BA.gadai.unshift({r:'PM',l:'Jual emas curian',note:'Ditaksir sesuai harga emas hari ini',can:()=>(S.loot&&S.loot.length)?true:'Belum punya emas',cd:-1,fn(b){goldModal(b)}});
+
+/* format Rupiah penuh di semua teks */
+function rpFix(t){return t.replace(/([+−-]?)\s?(?:Rp\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s?jt\b/g,(m,sg,n)=>{const v=Math.round(parseFloat(n.replace(/\./g,'').replace(',','.'))*1e6);return(sg||'')+'Rp '+v.toLocaleString('id-ID')})
+  .replace(/Kas( kota)? ([+−-])\s?(\d+(?:,\d+)?)(?![\d.,]*\s?(?:miliar|Rp))/g,(m,k,sg,n)=>'Kas'+(k||'')+' '+sg+'Rp '+n+' miliar')}
+function rpWalk(n){if(n.nodeType===3){const v=rpFix(n.data);if(v!==n.data)n.data=v;return}if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE')return;for(const c of n.childNodes)rpWalk(c)}
+rpWalk(document.body);new MutationObserver(L=>{for(const m of L){if(m.type==='characterData')rpWalk(m.target);else m.addedNodes.forEach(rpWalk)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
 function demoCheck(){const kb=named['Kantor Bupati'];if(!kb)return;const low=S.role&&S.appr<40,high=S.role&&S.appr>75;
   if(low&&!demoG){demoG=new THREE.Group();const T2=['TURUNKAN BUPATI!','HARGA NAIK, GAJI TIDAK','JALAN RUSAK, DANA KEMANA?','USUT KORUPSI!'];for(let i=0;i<3;i++){const P=frontOf(kb,-2+i*2,2.4);for(const s2 of[-.75,.75])add(CYL(.03,.03,1.6,5),'#6d5a48',demoG,P[0]+Math.cos(kb.ry||0)*s2,.8,P[1]-Math.sin(kb.ry||0)*s2,{edge:false});const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.45),new THREE.MeshBasicMaterial({map:signTex(T2[i%4],'#f6f4ef','#c2412f'),side:THREE.DoubleSide}));m.position.set(P[0],1.35,P[1]);m.rotation.y=kb.ry||0;demoG.add(m)}world.add(demoG);crowd(kb,40);log('Warga demo di depan Kantor Bupati. Spanduk-spanduk dibentangkan.','hot')}
   if(!low&&demoG){world.remove(demoG);demoG=null}
@@ -2129,7 +2231,7 @@ const NEWS=[['Harga cabai di Pasar Sembako naik dua kali lipat.',()=>S.apprMod-=
 function tick(){S.day++;try{rukoDay()}catch(e){};try{cityDay()}catch(e){};try{gadaiDay()}catch(e){};const r=S.role;S.used={...S.used};
  S.queue=S.queue.filter(q=>{if(q.d<=S.day){q.f();return false}return true});
  let inc=0;const wil=owned('wilayah').length,hib=owned('hiburan').length;
- if(!S.hide){inc+=owned().reduce((t,b)=>t+(b.inc||.45),0)+(S.passive||0)+S.judi*(S.flags.judiBan?.9:1.2)+S.beking*.9;
+ if(!S.hide){inc+=owned().reduce((t,b)=>t+(b.inc||.45)*(b.split||1),0)+(S.passive||0)+S.judi*(S.flags.judiBan?.9:1.2)+S.beking*.9;
   if(r==='aparat')inc+=.25+.1*S.pangkat;if(r==='pemerintah')inc+=.6;inc-=S.anak*.04}
  S.hide=0;S.wallet=Math.max(0,S.wallet+inc);
  S.heat+=S.judi*(S.flags.judiBan?1.5:.3)+S.beking*.8+(r==='pemerintah'||r==='aparat'?S.judi*1.2:0)-1.6;
@@ -2160,7 +2262,7 @@ function render(){
  if(r==='mafia'||((r==='pemerintah'||r==='aparat')&&S.judi))ex.push(['Judi',S.judi+(S.flags.judiBan?' (dilarang)':'')]);
  if(owned('hiburan').length)ex.push(['Bisnis malam',owned('hiburan').length]);
  if(r==='aparat')ex.push(['Prestasi',S.prestasi],['Beking',S.beking]);
- if(r==='pemerintah')ex.push(['Kas kota',jt(S.kas)],['Hub. mafia',Math.round(S.mafiaRel)]);
+ if(r==='pemerintah')ex.push(['Kas kota',mil(S.kas)],['Hub. mafia',Math.round(S.mafiaRel)]);
  if(S.tip)ex.push(['Pembisik',S.tip+' hari']);
  $('#extra').innerHTML=ex.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
  const acts=r?ACTIONS[r]:[];
@@ -2202,7 +2304,7 @@ function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-la
 render();syncSpeed();log('Selamat datang di Tanjung Sari. Kota kecil, urusan besar.');R=Math.random;fishMarket();sportInit();B.filter(b=>b.parkG&&!b.lane).forEach(b=>{const g=b.parkG,w=b.w,d=b.d,nc=b.nc||3,cols=['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96'],X=i=>-w/2+.2+(i+.5)*(w-.4)/nc;const sl=[];for(let i=0;i<nc;i++)for(const z of[-1,1]){if((b.skipX||[]).some(x=>Math.abs(X(i)-x)<1.6))continue;sl.push([i,z])}sl.sort(()=>Math.random()-.5);const nv=nc<=3?3:Math.round(sl.length*.55);sl.slice(0,nv).forEach(([i,z],k)=>{if(k===nv-1){const m=motorP();m.position.set(X(i),.06,z*d*.25);m.rotation.y=z>0?Math.PI:0;g.add(m);return}VCOL=cols[Math.floor(Math.random()*cols.length)];const v=vehicle(Math.random()<.2?'pickup':'sedan');VCOL=null;v.position.set(X(i),.06,z*d*.25);v.rotation.y=z>0?Math.PI:0;g.add(v)})});B.filter(b=>b.padelG).forEach(b=>{const g=b.padelG,d=b.d;for(const[x,z]of[[-.7,d*.3+.4],[.7,-d*.3-.4]]){const p=person({shirt:pick(['#f6f4ef','#e8692c','#2b9fa3'])});p.position.set(x,.06,z);p.rotation.y=z>0?Math.PI:0;p.scale.setScalar(.95);g.add(p);box(p.userData.limbs.aR,.14,.03,.2,'#2b2420',0,-.42,.06,{edge:false,cs:false});const L=p.userData.limbs;tween(1e6,()=>{L.aR.rotation.x=-1+Math.sin(T*4+x)*.9;p.position.x=x+Math.sin(T*1.3+z)*.6})}});BA.sewaBoat.push({r:'M',l:'Jemput barang di kapal yacht',s:'Barang masuk Gudang Tua · +Rp 5 jt',e:{heat:6},cd:6,ok:'Speedboat meluncur ke kapal yacht di tengah laut.',fn(){yacht(1)}},{r:'P',l:'Jemput titipan di kapal yacht',e:{heat:8},cd:6,ok:'Kamu sewa speedboat, jemput titipan bos di kapal yacht.',fn(){yacht(1)}},{r:'M',l:'Transaksi di pesawat amfibi',s:'Narkotika lewat laut',e:{w:6,heat:12},cd:6,ok:'Perahu sewaan meluncur menemui pesawat amfibi di tengah laut.',fn(){amphib(1)}});r29Init();startModal();requestAnimationFrame(loop);if(location.hash.includes('dbg')){{const rg=new THREE.Mesh(new THREE.RingGeometry(3,3.6,32),new THREE.MeshBasicMaterial({color:0xff0000,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.set(AML[0],.3,AML[1]);world.add(rg)}
   document.addEventListener('dbgcmd',e=>{const c=String(e.detail);try{if(c==='amphib')amphib(0);else if(c==='fire'){const b=B.find(x=>x.kind==='men'&&x.g&&x.g.parent);fire(b,12);document.body.dataset.fire=b.name+'@'+b.x.toFixed(0)+','+b.z.toFixed(0)}
     else if(c==='death'){const a=agents.find(x=>x.kind==='p'&&!x.dead&&x.st==='out'&&x.o.visible);a.keepBody=1;fall(a.o);removeAgent(a);npcDeath(a.o);document.body.dataset.death=a.o.position.x.toFixed(0)+','+a.o.position.z.toFixed(0)}
-    else if(c==='pasar')psT=0;else if(c==='mv'){const D=o=>{const v=VEH&&VEH.find(b=>b.o===o);return(v?'V'+v.kind+(v.e&&v.e.out?'o':''):MOVV.has(o)?'M':PARKV.has(o)?'P':'?')+(o.userData.len||0)+'@'+o.position.x.toFixed(1)+','+o.position.z.toFixed(1)+'h'+o.rotation.y.toFixed(1)};document.body.dataset.mv=JSON.stringify(movers.filter(m=>m.o.userData.wheels&&(m.bw||0)>2).map(m=>{const l=(m.o.userData.len||2)/2,w=vHW(m.o)+.12,all=[...(VEH||[]).filter(b=>!b.dead&&b.o.visible&&b.st==='out'&&b.o!==m.o).map(b=>b.o),...[...MOVV].filter(q=>q!==m.o&&q.parent),...[...PARKV].filter(q=>q!==m.o&&q.parent)];const bl=all.filter(q=>fpGap(m.o,q)<.5||[.5,1.1,1.8,2.6].some(L=>{if(m.s+L>m.len-.8)return false;const P=moverPose(m,m.s+L);P.l=l;P.w=w;return obbOv(P,fpOf(q),.1)}));return{me:D(m.o),s:+m.s.toFixed(1),len:+m.len.toFixed(1),th:m.th,end:m.pts[m.pts.length-1].map(v=>+v.toFixed(1)),bl:bl.map(D)}}))}else if(c==='day')tick();else if(c.startsWith('az:')){cam.az=+c.slice(3)}else if(c.startsWith('hour:')){clk=Math.floor(clk/DAYLEN)*DAYLEN+(+c.slice(5)<18?(+c.slice(5)-5)/13*DAYPART:DAYPART+(+c.slice(5)-18)/11*(DAYLEN-DAYPART));HOUR=hourOf(clk)}else if(c.startsWith('appr:')){S.apprMod+=+c.slice(5);render();demoCheck()}else if(c==='road'){S.road=.1;updPot()}else if(c==='me'){const m=movers.find(x=>me.car&&x.o===me.car.o);document.body.dataset.me=JSON.stringify({par:me.o.parent===world?'world':me.o.parent===(me.car&&me.car.o)?'car':String(me.o.parent&&me.o.parent.type),vis:me.o.visible,pos:[me.o.position.x,me.o.position.y,me.o.position.z].map(v=>+v.toFixed(2)),busy:me.busy,car:me.car?[me.car.o.position.x,me.car.o.position.z].map(v=>+v.toFixed(1)):null,mv:m?{s:+m.s.toFixed(1),len:+m.len.toFixed(1),bw:+(m.bw||0).toFixed(1),cv:+(m.cv||0).toFixed(2),g:+moverGap(m).toFixed(2),sw:+moverSweep(m).toFixed(2)}:null})}else if(c.startsWith('drive:')){const[x,z]=c.slice(6).split(',').map(Number);driveTo(x,z,()=>{})}else if(c.startsWith('look:')){const[x,z,d]=c.slice(5).split(',').map(Number);cam.follow=null;cam.t.set(x,0,z);cam.dist=d||30}
+    else if(c==='pasar')psT=0;else if(c==='demo'){S.anak=Math.max(S.anak,8);aksiMassa(1,'tes');document.body.dataset.demo=JSON.stringify({rx:[...ROADX],cops:DEMO&&DEMO.cops.length,ppl:DEMO&&DEMO.ppl.length})}else if(c==='loot'){lootElit(B.find(b=>b.kind==='elit'));document.body.dataset.loot=JSON.stringify(S.loot)}else if(c==='gold'){goldModal(B.find(b=>b.kind==='gadai'))}else if(c==='nego'){const b=B.find(b=>b.kind==='futsal');S.bank=200;negoModal(b)}else if(c==='rx'){document.body.dataset.rx=JSON.stringify({rx:[...ROADX],onRing:VEH.filter(b=>!b.dead&&b.st==='out'&&ROADX.has(b.e.a)&&ROADX.has(b.e.b)).length,demo:!!DEMO})}else if(c==='mv'){const D=o=>{const v=VEH&&VEH.find(b=>b.o===o);return(v?'V'+v.kind+(v.e&&v.e.out?'o':''):MOVV.has(o)?'M':PARKV.has(o)?'P':'?')+(o.userData.len||0)+'@'+o.position.x.toFixed(1)+','+o.position.z.toFixed(1)+'h'+o.rotation.y.toFixed(1)};document.body.dataset.mv=JSON.stringify(movers.filter(m=>m.o.userData.wheels&&(m.bw||0)>2).map(m=>{const l=(m.o.userData.len||2)/2,w=vHW(m.o)+.12,all=[...(VEH||[]).filter(b=>!b.dead&&b.o.visible&&b.st==='out'&&b.o!==m.o).map(b=>b.o),...[...MOVV].filter(q=>q!==m.o&&q.parent),...[...PARKV].filter(q=>q!==m.o&&q.parent)];const bl=all.filter(q=>fpGap(m.o,q)<.5||[.5,1.1,1.8,2.6].some(L=>{if(m.s+L>m.len-.8)return false;const P=moverPose(m,m.s+L);P.l=l;P.w=w;return obbOv(P,fpOf(q),.1)}));return{me:D(m.o),s:+m.s.toFixed(1),len:+m.len.toFixed(1),th:m.th,end:m.pts[m.pts.length-1].map(v=>+v.toFixed(1)),bl:bl.map(D)}}))}else if(c==='day')tick();else if(c.startsWith('az:')){cam.az=+c.slice(3)}else if(c.startsWith('hour:')){clk=Math.floor(clk/DAYLEN)*DAYLEN+(+c.slice(5)<18?(+c.slice(5)-5)/13*DAYPART:DAYPART+(+c.slice(5)-18)/11*(DAYLEN-DAYPART));HOUR=hourOf(clk)}else if(c.startsWith('appr:')){S.apprMod+=+c.slice(5);render();demoCheck()}else if(c==='road'){S.road=.1;updPot()}else if(c==='me'){const m=movers.find(x=>me.car&&x.o===me.car.o);document.body.dataset.me=JSON.stringify({par:me.o.parent===world?'world':me.o.parent===(me.car&&me.car.o)?'car':String(me.o.parent&&me.o.parent.type),vis:me.o.visible,pos:[me.o.position.x,me.o.position.y,me.o.position.z].map(v=>+v.toFixed(2)),busy:me.busy,car:me.car?[me.car.o.position.x,me.car.o.position.z].map(v=>+v.toFixed(1)):null,mv:m?{s:+m.s.toFixed(1),len:+m.len.toFixed(1),bw:+(m.bw||0).toFixed(1),cv:+(m.cv||0).toFixed(2),g:+moverGap(m).toFixed(2),sw:+moverSweep(m).toFixed(2)}:null})}else if(c.startsWith('drive:')){const[x,z]=c.slice(6).split(',').map(Number);driveTo(x,z,()=>{})}else if(c.startsWith('look:')){const[x,z,d]=c.slice(5).split(',').map(Number);cam.follow=null;cam.t.set(x,0,z);cam.dist=d||30}
     else if(c==='where'){document.body.dataset.where=JSON.stringify(Object.fromEntries(['Kost Putra-Putri Pak Haji','Garasi Truk Pasar','Garasi Ambulans RSUD','Kafe Apung Kali Mati','Parkiran Sport Center','Sentra Pecel Lele Kaki Lima','Pasar Sembako Sukamaju','Gereja Bethel','Deretan Ruko Pecinan','Polres Tanjung Sari','Billboard 3','Pasar Ikan Tanjung','PT Tekstil Sinar Jaya'].map(n=>{const b=B.find(x=>x.name===n);return[n,b?[+b.x.toFixed(1),+b.z.toFixed(1)]:null]})))}}catch(err){document.body.dataset.err=c+': '+err.message}});
 const obb=(o,q)=>{const P=[o,q].map(x=>{const U=x.userData,h=x.rotation.y;return{x:x.position.x,z:x.position.z,l:(U.len||2)/2,w:vHW(x),ax:[[Math.sin(h),Math.cos(h)],[Math.cos(h),-Math.sin(h)]]}});const[A,Bq]=P;const dx=Bq.x-A.x,dz=Bq.z-A.z;for(const ax of[...A.ax,...Bq.ax]){const pr=S=>Math.abs(S.ax[0][0]*ax[0]+S.ax[0][1]*ax[1])*S.l+Math.abs(S.ax[1][0]*ax[0]+S.ax[1][1]*ax[1])*S.w;if(Math.abs(dx*ax[0]+dz*ax[1])>pr(A)+pr(Bq)-.08)return false}return true};
   let ovT=0,ovN=0,smp=0;setInterval(()=>{if(!VEH)return;const L=[...VEH.filter(b=>!b.dead&&b.o.visible&&b.st==='out').map(b=>b.o),...[...MOVV].filter(o=>o.parent)];let n=0;const pr=[];const inf=o=>{const a=VEH.find(b=>b.o===o);return a?(a.kind+(o.userData.len||2)+(a.q&&a.q.length?'Q':'')+(a.pit?'P':'')+(a.hold?'H':'')+(a.qw>0?'W':'')+(a.follow?'F':'')+'g'+(a.gap>1e8?'inf':(a.gap||0).toFixed(1))+'v'+(a.v||0).toFixed(1)+'j'+(a.jam||0).toFixed(0)+'s'+a.s.toFixed(1)+'/'+a.e.len.toFixed(0)):('M'+(o.userData.len||0))};for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(obb(L[i],L[j])){n++;pr.push(inf(L[i])+'|'+inf(L[j])+'@'+L[i].position.x.toFixed(0)+','+L[i].position.z.toFixed(0))}ovN+=n;smp++;if(pr.length)window.__ovl=(window.__ovl||[]).concat(pr).slice(-10);
