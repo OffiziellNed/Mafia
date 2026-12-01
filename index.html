@@ -198,23 +198,30 @@ const door=(p,d,c='#5a4030',x=0)=>{box(p,.78,1.08,.04,'#f4efe4',x,0,d/2+.02,{edg
 const CONE=(r,h,n=7)=>{const k='k'+r+'_'+h+'_'+n;return GC[k]||(GC[k]=new THREE.ConeGeometry(r,h,n))};
 const q2=v=>Math.round(v*20)/20;
 function tree(p,x,z,s=1,kind){const g=new THREE.Group();treeBody(g,Math.round(s*10)/10,kind);mergeGroup(g);g.position.set(x,0,z);g.rotation.y=rnd()*6.28;p.add(g);return g}
-function treeBody(g,s,kind){
-  const k=kind==='palm'?'palm':kind==='a'?'round':kind==='b'?(rnd()<.5?'flower':'tall'):pick(['round','round','round','tall','flower','bush','round','tall']);
-  const G1=pick(['#7fa65a','#6f9e55','#86ad5f','#8bb064']),G2=pick(['#5f8f55','#58884d','#4f7f48','#628c4f']),BR='#7a5a3e';
-  const leaf=(r,col,x,y,z,edge=true)=>add(ICO(q2(r*s)),col,g,x*s,y*s,z*s,{edge});
-  if(k==='round'){add(CYL(q2(.08*s),q2(.15*s),q2(1.1*s),7),BR,g,0,.55*s,0,{edge:false});
-    add(CYL(q2(.04*s),q2(.06*s),q2(.6*s),5),BR,g,.18*s,1.02*s,0,{rz:-.75,edge:false});add(CYL(q2(.04*s),q2(.06*s),q2(.55*s),5),BR,g,-.16*s,1*s,.05*s,{rz:.75,edge:false});
-    leaf(.72,G1,0,1.55,0);leaf(.5,G2,.48,1.3,.15);leaf(.52,G2,-.45,1.32,-.12);leaf(.48,G1,.1,1.28,-.46);leaf(.46,G1,-.06,1.98,.06);leaf(.45,G2,.06,1.22,.46,false);leaf(.3,G1,.52,1.75,-.2,false)}
-  else if(k==='tall'){add(CYL(q2(.07*s),q2(.12*s),q2(1.2*s),6),BR,g,0,.6*s,0,{edge:false});
-    [[.85,1.1,.9],[.68,1,1.55],[.5,.9,2.15],[.3,.7,2.65]].forEach(([r,h,y],i)=>add(CONE(q2(r*s),q2(h*s)),i%2?G1:G2,g,0,y*s,0,{}))}
-  else if(k==='flower'){add(CYL(q2(.07*s),q2(.12*s),q2(.9*s),6),BR,g,0,.45*s,0,{edge:false});
-    leaf(.55,G1,0,1.2,0);leaf(.4,G2,.35,1.05,.1);leaf(.4,G2,-.32,1.08,-.1);leaf(.36,G1,0,1.55,.1,false);
-    const fc=pick(['#f2a7c3','#ffffff','#f6d36b','#e86a8a','#d878c8']);for(let i=0;i<9;i++){const a=i*.7,r=.45+(i%3)*.1;add(SPH0(q2(.08*s)),fc,g,Math.cos(a)*r*s,(1.05+(i%4)*.18)*s,Math.sin(a)*r*s,{edge:false,cs:false})}}
-  else if(k==='bush'){leaf(.42,G2,0,.3,0);leaf(.34,G1,.35,.25,.1);leaf(.32,G1,-.3,.24,-.12,false);if(rnd()<.5)for(let i=0;i<5;i++)add(SPH0(q2(.06*s)),pick(['#e86a8a','#f6d36b','#ffffff']),g,Math.cos(i*1.3)*.35*s,.45*s,Math.sin(i*1.3)*.35*s,{edge:false,cs:false})}
-  else{let tx=0;for(let i=0;i<5;i++){add(CYL(q2(.09*s),q2(.11*s),q2(.56*s),6),'#9a7a58',g,tx,.28*s+i*.52*s,0,{rz:-.07*i,edge:false});tx+=.05*s*i}
-    const ty=2.75*s;for(let j=0;j<8;j++){const f=new THREE.Group();f.position.set(tx,ty,0);f.rotation.y=j*.785+.2;g.add(f);
-      add(BX(q2(1.2*s),.04,q2(.3*s)),j%2?'#5f9a52':'#6fa85c',f,.6*s,0,0,{rz:-.3});add(BX(q2(.8*s),.04,q2(.22*s)),'#78b064',f,1.38*s,-.32*s,0,{rz:-.75,edge:false})}
-    for(let i=0;i<3;i++)add(SPH0(q2(.1*s)),'#7a5a3e',g,tx+Math.cos(i*2.1)*.14*s,ty-.12*s,Math.sin(i*2.1)*.14*s,{edge:false})}}
+const ICO1=r=>{const k='j'+r;return GC[k]||(GC[k]=new THREE.IcosahedronGeometry(r,1))};
+function frondGeo(L,W,D){const k='fr'+[L,W,D];if(GC[k])return GC[k];const N=12,c=[],l=[],r=[];
+  for(let i=0;i<=N;i++){const t=i/N,x=t*L,y=L*(.22*t-.6*t*t)*D,w=W*.5*Math.sin(Math.PI*Math.min(1,t*1.1))*(1-t*.35)*(i%2?.62:1);c.push([x,y+.03,0]);l.push([x,y-.03,w]);r.push([x,y-.03,-w])}
+  const P=[];for(let i=0;i<N;i++)P.push(...c[i],...l[i],...c[i+1],...l[i],...l[i+1],...c[i+1],...c[i],...c[i+1],...r[i],...r[i],...c[i+1],...r[i+1]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return GC[k]=g}
+function treeBody(g,s,kind){const k=kind==='palm'?'palm':kind==='a'?'round':kind==='b'?(rnd()<.5?'flower':'tall'):pick(['round','round','round','tall','flower','bush','round','tall']);
+  const PAL=pick([['#4f7f48','#6a9a55','#8bb468'],['#557f45','#71a04f','#98c06a'],['#4a7350','#62915e','#86b47a'],['#5d7f3f','#7a9e4a','#a3c060']]),BR=pick(['#7a5a3e','#6d4f37','#856445']);
+  const blob=(r,ci,x,y,z,sy=.85,edge=true)=>{const m=add(ICO1(q2(r*s)),PAL[ci],g,x*s,y*s,z*s,{edge});m.scale.y=sy;m.rotation.y=rnd()*6.28;return m};
+  const trunk=(h,r0,r1,lean=0)=>{add(CYL(q2(r1*s),q2(r0*s),q2(h*s),7),BR,g,lean*s*.5,h*s/2,0,{rz:-lean*.35,edge:false});for(let i=0;i<3;i++){const a=i*2.1+rnd();add(CONE(q2(.1*s),q2(.25*s),4),BR,g,Math.cos(a)*r0*s*.9,.08*s,Math.sin(a)*r0*s*.9,{rz:Math.cos(a)*.9,rx:-Math.sin(a)*.9,edge:false})}};
+  if(k==='round'){const lean=(rnd()-.5)*.3;trunk(1.25,.16,.09,lean);for(let i=0;i<3;i++){const a=i*2.1+rnd(),L=.55;add(CYL(q2(.035*s),q2(.055*s),q2(L*s),5),BR,g,(lean*.6+Math.cos(a)*.18)*s,1.15*s,Math.sin(a)*.18*s,{rz:-Math.cos(a)*.8,rx:Math.sin(a)*.8,edge:false})}
+    blob(.62,1,lean*.6,1.65,0,.8);for(let i=0;i<6;i++){const a=i/6*6.283+rnd()*.4,r=.5+rnd()*.12;blob(.4+rnd()*.12,i%2?0:1,lean*.6+Math.cos(a)*r,1.42+rnd()*.25,Math.sin(a)*r,.8,i<3)}
+    for(let i=0;i<3;i++){const a=i*2.1+rnd();blob(.3+rnd()*.08,2,lean*.6+Math.cos(a)*.25,2.05+rnd()*.12,Math.sin(a)*.25,.75,false)}}
+  else if(k==='tall'){trunk(1,.12,.07);const n=6;for(let i=0;i<n;i++){const t=i/(n-1),r=(.95-.7*t)*s,h=(.85-.25*t)*s;add(CONE(q2(r),q2(h),8),PAL[i%2?0:1],g,0,(.75+i*.42)*s,0,{ry:i*.4})}
+    add(CONE(q2(.12*s),q2(.4*s),6),PAL[2],g,0,(.75+n*.42+.05)*s,0,{edge:false})}
+  else if(k==='flower'){trunk(.95,.12,.08);blob(.5,1,0,1.3,0,.8);for(let i=0;i<4;i++){const a=i*1.57+rnd()*.4;blob(.36,i%2?0:2,Math.cos(a)*.38,1.18+rnd()*.15,Math.sin(a)*.38,.8,false)}
+    const fc=pick(['#f2a7c3','#ffffff','#f6d36b','#e86a8a','#d878c8','#ff8a5a']);for(let i=0;i<18;i++){const a=i*2.4,u=(i%6)/6,r=(.35+.3*Math.sin(u*3))*s;add(SPH0(q2(.07*s)),fc,g,Math.cos(a)*r,(1.05+u*.65)*s,Math.sin(a)*r,{edge:false,cs:false})}}
+  else if(k==='bush'){blob(.38,1,0,.3,0,.75);blob(.3,0,.33,.24,.12,.75,false);blob(.3,2,-.3,.26,-.1,.75,false);blob(.26,1,.05,.5,-.2,.75,false);
+    if(rnd()<.5){const fc=pick(['#e86a8a','#f6d36b','#ffffff','#ff8a5a']);for(let i=0;i<8;i++)add(SPH0(q2(.05*s)),fc,g,Math.cos(i*.8)*.38*s,(.35+(i%3)*.1)*s,Math.sin(i*.8)*.38*s,{edge:false,cs:false})}}
+  else{let tx=0,ty=0;const bend=.04+rnd()*.05;for(let i=0;i<7;i++){const h=.46*s;add(CYL(q2(.09*s),q2(.115*s),q2(h),7),'#9a7a58',g,tx,ty+h/2,0,{rz:-bend*i*1.2,edge:false});
+      add(CYL(q2(.12*s),q2(.12*s),q2(.04*s),7),'#7d6145',g,tx,ty+h*.05,0,{rz:-bend*i*1.2,edge:false,cs:false});tx+=Math.sin(bend*i*1.2)*h;ty+=Math.cos(bend*i*1.2)*h}
+    const fs=['#4f8a45','#5f9a52','#6fa85c','#78b064'];for(let j=0;j<11;j++){const f=new THREE.Group();f.position.set(tx,ty,0);f.rotation.y=j*.571+rnd()*.2;f.rotation.z=(j%3?.15:-.25)+rnd()*.15;g.add(f);
+      add(frondGeo(q2((1.35+rnd()*.35)*s),q2(.5*s),1+rnd()*.5),M2(fs[j%4]),f,0,0,0,{edge:false})}
+    for(let j=0;j<4;j++){const f=new THREE.Group();f.position.set(tx,ty,0);f.rotation.y=j*1.57;f.rotation.z=.9;g.add(f);add(frondGeo(q2(.7*s),q2(.3*s),.4),M2('#8bc070'),f,0,0,0,{edge:false})}
+    for(let i=0;i<4;i++)add(SPH0(q2(.11*s)),'#6d5a2e',g,tx+Math.cos(i*1.6)*.14*s,ty-.14*s,Math.sin(i*1.6)*.14*s,{edge:false})}}
 const SPH0=r=>{const k='o'+r;return GC[k]||(GC[k]=new THREE.SphereGeometry(r,7,5))};
 
 function concatGeo(geos,norm){let n=0;geos.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=norm?new Float32Array(n*3):null;let o=0;
