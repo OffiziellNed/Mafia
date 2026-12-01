@@ -275,14 +275,14 @@ const RIV=crSample([[-30,34],[-6,35],[6,36],[14,40],[20,46],[30,48],[40,50],[56,
 {const gm2=new THREE.MeshToonMaterial({color:'#98b465',gradientMap:gm,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
   gm2.side=THREE.DoubleSide;const gnd=new THREE.Mesh(new THREE.PlaneGeometry(255,420),gm2);gnd.rotation.x=-Math.PI/2;gnd.position.set(-82.5,-.05,0);gnd.receiveShadow=true;gnd.raycast=()=>{};world.add(gnd);var GROUNDM=gm2;
   const mm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp,side:THREE.DoubleSide});
-  const[ML,MR]=sides(RIV,5.6),mpos=[],midx=[];for(let i=0;i<ML.length;i++){mpos.push(ML[i][0],-.04,ML[i][1],MR[i][0],-.04,MR[i][1]);if(i){const k=(i-1)*2;midx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+  const[ML,MR]=sides(RIV.filter(p=>p[0]<51.5),5.6),mpos=[],midx=[];for(let i=0;i<ML.length;i++){mpos.push(ML[i][0],-.04,ML[i][1],MR[i][0],-.04,MR[i][1]);if(i){const k=(i-1)*2;midx.push(k,k+1,k+2,k+1,k+3,k+2)}}
   const mask=new THREE.Mesh(flatGeo(mpos,midx),mm);mask.renderOrder=-1;mask.raycast=()=>{};world.add(mask);
-  const col=o=>o>0?sides(RIV,2*o)[0]:sides(RIV,-2*o)[1];const C0=col(-2.8),C1=col(-1.6),C2=col(1.6),C3=col(2.8);
+  const RIVT=RIV.filter(p=>p[0]<51.5);const col=o=>o>0?sides(RIVT,2*o)[0]:sides(RIVT,-2*o)[1];const C0=col(-2.8),C1=col(-1.6),C2=col(1.6),C3=col(2.8);
   function wall(A,ya,Bp,yb,c){const pos=[],idx=[];for(let i=0;i<A.length;i++){pos.push(A[i][0],ya,A[i][1],Bp[i][0],yb,Bp[i][1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,M2(c));m.receiveShadow=true;m.raycast=()=>{};world.add(m)}
   wall(C0,-.05,C1,-.85,'#a08660');wall(C1,-.85,C2,-.85,'#7d6a4f');wall(C2,-.85,C3,-.05,'#a08660');
-  const wtr=ribbon(RIV,4.5,-.48,'#5f9ea8');wtr.raycast=()=>{};
-  for(let i=8;i<RIV.length-8;i+=9){const p=RIV[i];if(p[0]>50)continue;add(ICO(.22),'#8c8c86',world,p[0]+(R()-.5)*2.4,-.55,p[1]+(R()-.5)*2.4,{edge:false})}}
+  const wtr=ribbon(RIVT,4.5,-.48,'#5f9ea8');wtr.raycast=()=>{};
+  for(let i=8;i<RIV.length-8;i+=9){const p=RIV[i];if(p[0]>48)continue;add(ICO(.22),'#8c8c86',world,p[0]+(R()-.5)*2.4,-.55,p[1]+(R()-.5)*2.4,{edge:false})}}
 // pantai & laut
 const COAST=[];EDGES.slice(0,5).forEach(e=>COAST.push(...e.pts));
   {const C=[[COAST[0][0],-215],...COAST,[COAST[COAST.length-1][0],215]],pos=[],idx=[];C.forEach((p,i)=>{pos.push(45,-.05,p[1],p[0]+1.75,-.05,p[1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});
