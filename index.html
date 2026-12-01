@@ -928,7 +928,8 @@ function setHome(a){const pool=a.kind==='p'?B.filter(b=>HOMEK.has(b.kind)):B.fil
   const D1=dijkstra(n.e.a).dist,D2=dijkstra(n.e.b).dist;a.hd={};for(const k in D1)a.hd[k]=Math.min(D1[k],D2[k])}
 const OUTC={n:0};const atHome=a=>{const hp=(HOUR-5+24)%24;return hp>=a.leave-5||hp<a.back-5};
 function goIn(a){a.st='in';a.o.visible=false;a.q=null}
-function comeOut(a){a.o.visible=true;a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];
+const clearAt=(x,z,a)=>!VEH||(!VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<5)&&![...MOVV].some(o=>o.parent&&Math.hypot(o.position.x-x,o.position.z-z)<6));
+function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.o.visible=true;a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];
   if(a.kind==='p'){a.o.position.set(a.door[0],.04,a.door[1]);a.st='walk';mover(a.o,[a.door,a.hp],a.sp,0,()=>{a.st='out'})}else{a.st='out'}}
 function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe&&!(a.kind==='p'&&q.e.out));if(!o.length)o=G[node].filter(q=>!(a.kind==='p'&&q.e.out&&q.e!==oe));if(!o.length)o=G[node];
   if(a.kind==='p'){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&!hasZ(oe,node))&&!(r.nw&&!hasZ(c.e,node))});if(!o.length)return null}
@@ -978,7 +979,7 @@ function posOn(a){if(a.kind!=='p'){const rem=a.e.len-a.s;if(a.next&&rem<TRN)retu
   return posAt(a.e,a.dir,a.s,a.lat)}
 function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math.floor(T*4)%2;
  if(!VEH)VEH=agents.filter(a=>a.kind!=='p');
- for(const a of agents){if(a.dead)continue;if(a.outT>0){a.outT-=dt;if(a.outT<=0){a.o.visible=true;a.init=0;a.oc=T+12}continue}
+ for(const a of agents){if(a.dead)continue;if(a.outT>0){a.outT-=dt;if(a.outT<=0){const P=posAt(a.e,a.dir,Math.min(a.s,a.e.len),a.lat);if(a.kind!=='p'&&!clearAt(P[0],P[1],a)){a.outT=.6;continue}a.o.visible=true;a.init=0;a.oc=T+12}continue}
   if(a.home&&a.hp&&S.role&&!a.hold&&!a.follow){const want=atHome(a)||(RAIN.storm&&RAIN.k>.6);
    if(a.st==='in'){if(!want)comeOut(a);continue}
    if(a.st==='walk')continue;
@@ -1322,7 +1323,7 @@ function moverSweep(m){const o=m.o,U=o.userData,l=(U.len||2)/2,w=vHW(o)+.12,oth=
   for(const q of MOVV)if(q!==o&&q.parent&&q.position.distanceTo(o.position)<l+9)oth.push(fpOf(q));for(const q of PARKV)if(q!==o&&q.parent&&q.position.distanceTo(o.position)<l+9)oth.push(fpOf(q));if(!oth.length)return 1e9;
   for(const L of[.5,1.1,1.8,2.6]){if(m.s+L>m.len-.8)break;const P=moverPose(m,m.s+L);P.l=l;P.w=w;if(oth.some(B=>obbOv(P,B,.1)))return L-.55}return 1e9}
 function moverBlocked(m){return moverGap(m)<.35}
-function stepMovers(dt){const blink=Math.floor(T*4)%2;for(let j=movers.length-1;j>=0;j--){const m=movers[j];if(m.o.userData.wheels){MOVV.add(m.o);m.bw=(m.bw||0);const g=m.s>.3&&m.len-m.s>1&&m.bw<25?Math.min(moverGap(m),moverSweep(m)):1e9,blk=g<.35;if(blk)m.bw+=dt;else m.bw=0;if(m.cv===undefined)m.cv=m.o.userData.cv||0;const tv=Math.min(m.sp,Math.max(1.2,(m.len-m.s)*1.6),Math.max(0,(g-.3)*2.4));m.cv+=Math.max(-14*dt,Math.min(4*dt,tv-m.cv));m.s=Math.min(m.len,m.s+dt*m.cv);if(m.cv<.01&&blk)continue}else m.s=Math.min(m.len,m.s+dt*m.sp);
+function stepMovers(dt){const blink=Math.floor(T*4)%2;for(let j=movers.length-1;j>=0;j--){const m=movers[j];if(m.o.userData.wheels){MOVV.add(m.o);m.bw=(m.bw||0);const g=m.s>.08&&m.len-m.s>.4&&m.bw<25?Math.min(moverGap(m),moverSweep(m)):1e9,blk=g<.35;if(blk)m.bw+=dt;else m.bw=0;if(m.cv===undefined)m.cv=m.o.userData.cv||0;const tv=Math.min(m.sp,Math.max(1.2,(m.len-m.s)*1.6),Math.max(0,(g-.3)*2.4));m.cv+=Math.max(-14*dt,Math.min(4*dt,tv-m.cv));m.s=Math.min(m.len,m.s+dt*m.cv);if(m.cv<.01&&blk)continue}else m.s=Math.min(m.len,m.s+dt*m.sp);
   let lo=0,hi=m.cum.length-1;while(hi-lo>1){const c=(lo+hi)>>1;if(m.cum[c]<=m.s)lo=c;else hi=c}
   const p=m.pts[lo],q=m.pts[hi]||p,t=(m.s-m.cum[lo])/((m.cum[hi]-m.cum[lo])||1);let tx=q[0]-p[0],tz=q[1]-p[1];const l=Math.hypot(tx,tz);
   const f=l>1e-3?Math.max(0,Math.min(1,m.s/2,(m.len-m.s)/2))*m.lat:0;const nx=l?tz/l:0,nz=l?-tx/l:0;
