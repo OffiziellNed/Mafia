@@ -283,12 +283,12 @@ function dashes(pts,cum,w,y,c){const[L,Rr]=sides(pts,w);const pos=[],idx=[];let 
 const RC=[24,26],RR=5.5,H=Math.PI/2;const arcPt=a=>[RC[0]+RR*Math.cos(a),RC[1]+RR*Math.sin(a)];
 const arc=(a0,a1)=>{const o=[];for(let i=1;i<6;i++)o.push(arcPt(a0+(a1-a0)*i/6));return o};
 const ND={C0:[46,-8],C1:[48.5,8],C2:[46.5,20],C3:[48,33],C4:[45.5,45],C5:[47.5,62],RN:arcPt(-H),RE:arcPt(0),RS:arcPt(H),RW:arcPt(2*H),
-  M1:[37,23.5],MK:[37,37],N1:[24,12],N2:[21,-8],E1:[9,9],W1:[11,27],W2:[-8,29],K1:[12,45],K2:[-7.3,52],S1:[23.5,40.2],S2:[22,62],X1:[-160,25]};delete ND.E1;delete ND.C0;delete ND.C5;
+  M1:[37,23.5],MK:[37,37],N1:[24,12],N2:[21,-8],E1:[9,9],W1:[11,27],W2:[-8,29],K1:[12,42.9],K2:[-7.3,52],S1:[23.5,40.2],S2:[22,62],X1:[-160,25]};delete ND.E1;delete ND.C0;delete ND.C5;
 const ED=[['N2','C1',[[33,-10],[41.5,-9.7],[46.2,-5.6],[47.6,0]],1],['C1','C2',[[47,14]],1],['C2','C3',[[48.6,26]],1],['C3','C4',[[47,39]],1],['C4','S2',[[46,53],[46.3,58.6],[43.6,63.2],[35,64.6]],1],
   ['RN','RE',arc(-H,0)],['RE','RS',arc(0,H)],['RS','RW',arc(H,2*H)],['RW','RN',arc(2*H,3*H)],
-  ['RE','M1',[[33,24.6]],1],['M1','C2',[[42,21.5]],1],['M1','MK',[[38.6,30]]],['MK','C3',[[42.5,35.5]]],['MK','S1',[[31.5,38.5],[27.6,39.3]]],
+  ['RE','M1',[[33,24.6]],1],['M1','C2',[[42,21.5]],1],['M1','MK',[[38.6,30]]],['MK','C3',[[42.5,35.5]]],['MK','S1',[]],
   ['RN','N1',[[24.6,16]],1],['N1','N2',[[22,2]],1],['N1','C1',[[30,9],[38,9.6],[44,8]],1],['N1','W1',[[17,9.6],[12,10.1],[8.9,11.9],[7.4,15],[8.2,21]]],
-  ['RW','W1',[[15,26.4]],1],['W1','W2',[[2,29]]],['W1','K1',[[11,36]]],['RS','S1',[[23.8,36]],1],['S1','S2',[[23.1,47],[22.7,54]],1],['S1','K1',[[19.5,41.1],[16,43.1]]],['K1','K2',[[2,48]]],
+  ['RW','W1',[[15,26.4]],1],['W1','W2',[[2,29]]],['W1','K1',[[11,36]]],['RS','S1',[[23.8,36]],1],['S1','S2',[[23.1,47],[22.7,54]],1],['S1','K1',[]],['K1','K2',[[2,48]]],
   ['W2','N2',[[-9.5,12],[-1,-5]],1],['W2','K2',[[-10,40],[-9.7,46.6]],1],['K2','S2',[[-3.2,57.6],[5,62.8]],1],['W2','X1',[[-16,29.3],[-26,28.6],[-45,27.5],[-80,26.5],[-120,25.5]],1]];
 const NZP=new Set(['RN-RE','RE-RS','RS-RW','RW-RN','RE-M1','RN-N1','RW-W1','RS-S1','N2-C1','C1-C2','C2-C3','C3-C4','C4-S2','W2-N2','W2-K2','K2-S2','W2-X1']),NOZ=new Set(['M1','MK','K1']);
 const hasZ=(e,n)=>!e.nz&&!NOZ.has(n);
@@ -318,7 +318,7 @@ const SEAG=new THREE.PlaneGeometry(250,330,94,120),SEA=new THREE.Mesh(SEAG,new T
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(22,28);return t})();SEA.material.needsUpdate=true;SEAG.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(SEAG.attributes.position.count*3),3));
 SEA.rotation.x=-Math.PI/2;SEA.position.set(169,-.3,25);SEA.receiveShadow=true;SEA.raycast=()=>{};world.add(SEA);
 {let bi=0,bd=1e9;RIV.forEach((p,i)=>{const d=Math.abs(p[0]-coastX(p[1]));if(d<bd){bd=d;bi=i}});const a=RIV[Math.max(0,bi-3)],b=RIV[Math.min(RIV.length-1,bi+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l,c=RIV[bi];
-  for(let t=-1.5;t<10;t+=.7)for(const sd of[-1,1]){const o=3.1+R()*.7,x=c[0]+tx*t-tz*sd*o,z=c[1]+tz*t+tx*sd*o,s2=.28+R()*.4;add(new THREE.DodecahedronGeometry(s2,0),pick(['#8c8c86','#7a776f','#9b978d','#6d6a63']),world,x,-.15-Math.max(0,t-4)*.07,z,{ry:R()*6,rx:R(),edge:false});
+  for(let t=3.4;t<11;t+=.65)for(const sd of[-1,1]){const o=3.1+R()*.7,x=c[0]+tx*t-tz*sd*o,z=c[1]+tz*t+tx*sd*o,s2=.22+R()*.3;if(EDGES.some(e=>e.pts.some(p=>(p[0]-x)**2+(p[1]-z)**2<7.3)))continue;add(new THREE.DodecahedronGeometry(s2,0),pick(['#8c8c86','#7a776f','#9b978d','#6d6a63']),world,x,-.15-Math.max(0,t-4)*.07,z,{ry:R()*6,rx:R(),edge:false});
     if(R()<.5)add(new THREE.DodecahedronGeometry(s2*.6,0),'#a8a49a',world,x+(R()-.5)*.6,-.05,z+(R()-.5)*.6,{ry:R()*6,edge:false})}}
 const SEAP=SEAG.attributes.position,SEAX=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getX(i)),SEAY=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getY(i));let TIDE=0;const SEAC=SEAG.attributes.color;const SHOREW=[0,.33,.66].map(ph=>{const pos=[],idx=[];COAST.forEach((p,i)=>{pos.push(p[0],0,p[1]-.0,p[0]+.5,0,p[1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});const m=new THREE.Mesh(flatGeo(pos,idx),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.raycast=()=>{};world.add(m);return{m,ph}});
 function stepSea(){TIDE=.24*Math.sin(HOUR/12.4*Math.PI*2);SEA.position.y=-.32+TIDE;for(let i=0;i<SEAP.count;i++){const x=SEAX[i]+169,z=-SEAY[i]+25,near=clamp((x-50)/30,0,1);
