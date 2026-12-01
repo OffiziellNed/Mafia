@@ -2024,7 +2024,7 @@ function grafiti(){GRAF.forEach(([b,m])=>{if(b.g)b.g.remove(m)});GRAF.length=0;c
 const GOLD=2.412;/* jt per gram, harga buyback emas 24K Pegadaian */
 const KAR={24:1,22:.916,18:.75,16:.666};
 function fmtG(g){g=Math.round(g*10)/10;const o=Math.floor(g/100),r=Math.round((g-o*100)*10)/10;return(o?o+' ons':'')+(o&&r?' ':'')+(r||!o?r.toLocaleString('id-ID')+' gram':'')}
-const lootVal=x=>x.g*KAR[x.k]*GOLD;
+const lootVal=x=>Math.round(x.g*KAR[x.k]*GOLD*1000)/1000;
 function lootElit(b){const cash=Math.round((1.5+R()*4.5)*10)/10;S.wallet+=cash;
   const L=[['Kalung emas',22,5,15],['Gelang emas',22,8,25],['Cincin emas',18,2,6],['Anting emas',18,1.5,4],['Liontin emas',16,2,7]],got=[],n=1+Math.floor(R()*3);
   for(let i=0;i<n;i++){const[k,c,a,z]=L[Math.floor(R()*L.length)];got.push({n:k,k:c,g:Math.round((a+R()*(z-a))*2)/2})}
