@@ -118,7 +118,7 @@ button.on{background:#2b2420;color:#fbf7ee}
     <span class="row">
       <button id="bPause" type="button" aria-label="Jeda">❚❚</button>
       <button id="b1" type="button" class="on">1×</button>
-      <button id="b3" type="button">3×</button><button id="bMe" type="button">Karakterku</button>
+      <button id="b3" type="button">3×</button><button id="b10" type="button">10×</button><button id="bMe" type="button">Karakterku</button>
     </span>
   </div>
   <div id="help">Geser untuk pindah · klik kanan/Shift untuk putar · scroll untuk zoom · klik bangunan</div>
@@ -228,7 +228,7 @@ function mergeGroup(g){try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4
   kill.forEach(o=>o.parent&&o.parent.remove(o));g.children.slice().forEach(c=>{if(!c.isMesh&&!c.isLine&&!c.userData.keep&&!c.children.length)g.remove(c)});
   byMat.forEach(({mat,geos,cs})=>{const m=new THREE.Mesh(concatGeo(geos,true),mat);m.castShadow=cs;m.receiveShadow=true;g.add(m)});
   if(lines.length)g.add(new THREE.LineSegments(concatGeo(lines,false),LM))}catch(e){}}
-const DISHG=new THREE.SphereGeometry(.22,8,4,0,Math.PI*2,0,Math.PI/2),TOR=new THREE.TorusGeometry(.16,.06,6,10);
+const SPHL=new THREE.SphereGeometry(.08,8,6);const DISHG=new THREE.SphereGeometry(.22,8,4,0,Math.PI*2,0,Math.PI/2),TOR=new THREE.TorusGeometry(.16,.06,6,10);
 function tandon(p,x,y,z){box(p,.42,.25,.42,'#8c8c86',x,y,z,{edge:false});add(CYL(.24,.24,.5,10),rnd()<.7?'#3f7fb5':'#e9e4d8',p,x,y+.5,z,{})}
 function ac(p,x,y,z){box(p,.4,.28,.22,'#ecebe6',x,y,z,{});add(CYL(.09,.09,.02,8),'#9a958c',p,x+.06,y+.14,z+.12,{rx:Math.PI/2,edge:false,cs:false})}
 function dish(p,x,y,z){add(CYL(.02,.02,.3,4),'#999999',p,x,y,z,{edge:false});add(DISHG,'#efebe3',p,x,y+.25,z+.05,{rx:-1,edge:false})}
@@ -269,7 +269,7 @@ const ED=[['C0','C1',[[47.5,0]],1],['C1','C2',[[47,14]],1],['C2','C3',[[48.6,26]
   ['RW','W1',[[15,26.4]],1],['W1','W2',[[2,29]]],['W1','K1',[[11,36]]],['RS','S1',[[24.6,36]],1],['S1','S2',[[24,51]],1],['S1','K1',[[18,42.6]]],['K1','K2',[[2,48]]],
   ['N2','C0',[[33,-10]],1],['W2','N2',[[-9.5,12],[-1,-5]],1],['W2','K2',[[-10,40]],1],['K2','S2',[[5,63]],1],['S2','C5',[[35,64.5]],1]];
 const EDGES=ED.map(([a,b,mid,main])=>{const pts=crSample([ND[a],...mid,ND[b]],.5);return{a,b,pts,cum:cumOf(pts),len:0,main}});
-EDGES.forEach(e=>e.len=e.cum[e.cum.length-1]);
+EDGES.forEach((e,i)=>{e.len=e.cum[e.cum.length-1];e.nz=i<=8||i>=ED.length-5});
 // sungai
 const RIV=crSample([[-30,34],[-6,35],[6,36],[14,40],[20,46],[30,48],[40,50],[56,53],[80,55]],.6);
 {const gm2=new THREE.MeshToonMaterial({color:'#98b465',gradientMap:gm,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
@@ -301,19 +301,23 @@ EDGES.forEach(e=>{const[L,Rr]=sides(e.pts,3);e.pts.forEach((p,i)=>{if(i%2||md(p[
 const ZD=2.7;
 function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir>0?p[0]:p[L];b=dir>0?p[1]:p[L-1]}else{a=dir>0?p[L-1]:p[1];b=dir>0?p[L]:p[0]}
   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[dx/l,dz/l]}
-{const zg=new THREE.Group();EDGES.forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);
+{const zg=new THREE.Group();EDGES.filter(e=>!e.nz).forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);
   for(let k=-3;k<=3;k++)add(BX(.17,.02,.95),'#f4efe4',zg,cx+tz*k*.33,.045,cz-tx*k*.33,{ry,edge:false,cs:false});
   add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);world.add(zg)}
+// lampu merah di simpang-simpang utama
+const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ffcc33','#4a3d14'],g:['#3ddc6a','#163d22']};
+['N1','M1','MK','S1','W1','K1'].forEach(nk=>{const nd=ND[nk],app=[];EDGES.forEach(e=>{for(const[n2,dir]of[[e.a,1],[e.b,-1]])if(n2===nk){const[tx,tz]=dirFrom(e,dir,true);
+  const px=nd[0]+tx*(ZD+1.3)-tz*1.95,pz=nd[1]+tz*(ZD+1.3)+tx*1.95,g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=Math.atan2(tx,tz);
+  add(CYL(.06,.07,2.4,6),'#3a3532',g,0,1.2,0,{edge:false});box(g,.28,.78,.2,'#2b2420',0,2.15,0);const mats={};
+  ['r','y','g'].forEach((c,j)=>{const m=new THREE.MeshBasicMaterial({color:TLC[c][1]});mats[c]=m;const s=new THREE.Mesh(SPHL,m);s.position.set(0,2.75-j*.24,.11);g.add(s)});
+  world.add(g);app.push({e,mats})}});TL[nk]={app,g:Math.floor(R()*app.length),t:R()*6,yellow:false}});
+function stepLights(dt){for(const k in TL){const L=TL[k];L.t+=dt*S.speed;if(!L.yellow&&L.t>7){L.yellow=true;L.t=0}else if(L.yellow&&L.t>2){L.yellow=false;L.t=0;L.g=(L.g+1)%L.app.length}
+  L.app.forEach((a,i)=>{const on=i===L.g?(L.yellow?'y':'g'):'r';['r','y','g'].forEach(c=>a.mats[c].color.set(TLC[c][c===on?0:1]))})}}
 // gelagar jembatan di bawah jalan yang melintasi sungai
 EDGES.forEach(e=>{let run=[];const flush=()=>{if(run.length>1){const a=e.pts[run[0]],b=e.pts[run[run.length-1]],len=Math.hypot(b[0]-a[0],b[1]-a[1])+1.4;
     box(world,3.5,.42,len,'#cfc6b6',(a[0]+b[0])/2,-.4,(a[1]+b[1])/2,{ry:Math.atan2(b[0]-a[0],b[1]-a[1])})}run=[]};
   e.pts.forEach((p,i)=>{if(md(p[0],p[1],RIV)<3)run.push(i);else flush()});flush()});
-// tiang listrik + kabel di jalan utama
-const WM=new THREE.LineBasicMaterial({color:0x2b2420});const POOLG=new THREE.CircleGeometry(1.6,20),POOLM=new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0,depthWrite:false});
-EDGES.filter(e=>e.main).forEach(e=>{const[L]=sides(e.pts,4);let prev=null;for(let i=4;i<e.pts.length-4;i+=14){const[x,z]=L[i];if(md(x,z,RIV)<2.6){prev=null;continue}
-  add(CYL(.07,.09,3.4,6),'#5d5a55',world,x,1.7,z,{edge:false});box(world,.9,.08,.08,'#5d5a55',x,3.15,z,{edge:false});box(world,.22,.12,.3,'#fff1b8',x,3.3,z,{edge:false,cs:false});{const pl=new THREE.Mesh(POOLG,POOLM);pl.rotation.x=-Math.PI/2;pl.position.set(x,.05,z);pl.raycast=()=>{};world.add(pl)}
-  const top=new THREE.Vector3(x,3.25,z);if(prev){const mid=prev.clone().add(top).multiplyScalar(.5);mid.y-=.35;
-    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([prev,mid,top]),WM))}prev=top}});
+
 // dermaga & perahu
 box(world,12,.35,2.2,'#9b6b43',56,.05,24);
 for(let i=0;i<6;i++){add(CYL(.12,.12,1,6),'#6d4a2f',world,51+i*2.2,-.2,22.9,{});add(CYL(.12,.12,1,6),'#6d4a2f',world,51+i*2.2,-.2,25.1,{})}
@@ -503,6 +507,22 @@ g.traverse(o=>{if(o.isMesh)o.userData.bid=b.id});b.top=top;b.g=g;world.add(g)}
   for(let z=-3;z<=58&&made<10;z+=3.5)for(let x=-4;x<=44&&made<10;x+=3.5){if(Math.hypot(x-RC[0],z-RC[1])<15)continue;const k=ord[made],w=k==='kandang'?5:6,d=k==='kandang'?4.5:4.6;
     if(!valid(x,z,(w+d)/4*1.08+.35))continue;mk(k,FN[k][cnt[k]++%FN[k].length],x,z,w,d);made++}}
 B.forEach(build);
+// tiang listrik/lampu di tepi luar trotoar; kabel menyambung antar tiang
+const WM=new THREE.LineBasicMaterial({color:0x2b2420}),LAMPS=[];
+{const cv=document.createElement('canvas');cv.width=cv.height=128;const c2=cv.getContext('2d'),gr=c2.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,225,160,1)');gr.addColorStop(.35,'rgba(255,205,130,.55)');gr.addColorStop(1,'rgba(255,190,110,0)');c2.fillStyle=gr;c2.fillRect(0,0,128,128);
+  var GLOWT=new THREE.CanvasTexture(cv)}
+const POOLG=new THREE.PlaneGeometry(1,1),POOLM=new THREE.MeshBasicMaterial({map:GLOWT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+{const pg=new THREE.Group();EDGES.forEach((e,ei)=>{if(!e.main)return;const[Lf]=sides(e.pts,4.4),others=[];EDGES.forEach((o,oi)=>{if(oi!==ei)for(let i=0;i<o.pts.length;i+=2)others.push(o.pts[i])});
+  let prev=null,prevI=-99;for(let i=6;i<e.pts.length-6;i+=12){const[x,z]=Lf[i];
+    if(md(x,z,RIVP)<3.2||md(x,z,others)<2.4||Object.values(ND).some(n=>Math.hypot(n[0]-x,n[1]-z)<3.8)||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]*.85)){continue}
+    const nx=e.pts[i][0]-x,nz=e.pts[i][1]-z,nl=Math.hypot(nx,nz)||1,ux=nx/nl,uz=nz/nl,ry=Math.atan2(ux,uz);
+    add(CYL(.07,.09,3.6,6),'#5d5a55',pg,x,1.8,z,{edge:false});add(BX(.06,.06,1.1),'#5d5a55',pg,x+ux*.55,3.25,z+uz*.55,{ry,edge:false});
+    add(BX(.7,.06,.08),'#5d5a55',pg,x,3.55,z,{ry,edge:false});const lx=x+ux*1.05,lz=z+uz*1.05;box(pg,.3,.1,.36,'#fff1b8',lx,3.08,lz,{ry,edge:false,cs:false});
+    LAMPS.push([lx,lz]);placed.push([x,z,.3]);
+    const top=new THREE.Vector3(x,3.55,z);if(prev&&i-prevI<40){const mid=prev.clone().add(top).multiplyScalar(.5);mid.y-=.4;pg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([prev,mid,top]),WM))}prev=top;prevI=i}});
+  mergeGroup(pg);world.add(pg);
+  LAMPS.forEach(([x,z])=>{const pl=new THREE.Mesh(POOLG,POOLM);pl.rotation.x=-Math.PI/2;pl.scale.set(5.5,5.5,1);pl.position.set(x,.06,z);pl.renderOrder=2;pl.raycast=()=>{};world.add(pl)})}
 // pohon di sela-sela kota & di luar kota
 for(let i=0;i<220;i++){const x=-4+rnd()*50,z=-5+rnd()*65;if(valid(x,z,.55)){placed.push([x,z,.55]);tree(world,x,z,.8+rnd()*.6)}}
 for(let i=0;i<160;i++){let x,z;const s=rnd();if(s<.35){x=-6-rnd()*30;z=-15+rnd()*85}else if(s<.6){x=-10+rnd()*60;z=-7-rnd()*25}else if(s<.85){x=-10+rnd()*58;z=61+rnd()*25}else{x=50+rnd()*4.5;z=-8+rnd()*66;if(Math.abs(z-24)<3)continue}
@@ -574,9 +594,31 @@ const agents=[];const hbM=new THREE.MeshBasicMaterial();
 const KINDS={p:[person,[1,1.6],()=>R()<.5?1.5:-1.5],m:[motor,[5,7],()=>.75],c:[()=>vehicle(rp(['sedan','sedan','angkot','angkot','pickup','truk','polisi'])),[4,5.5],()=>.6]};
 function spawnOne(kind){const[make,sp,lat]=KINDS[kind];const o=make(),e=EDGES[Math.floor(R()*EDGES.length)];
   const hb=new THREE.Mesh(kind==='c'?CYL(1,1,1.3,8):CYL(.45,.45,1.4,6),hbM);hb.position.y=.7;hb.visible=false;o.add(hb);
-  const a={o,kind,home:R()<(kind==='p'?.65:.5),e,dir:R()<.5?1:-1,s:R()*e.len,sp:sp[0]+R()*(sp[1]-sp[0]),lat:lat()};a.id=identity(kind,o);const aid=agents.length;o.traverse(m=>{m.userData.aid=aid});agents.push(a);world.add(o);return a}
-function advance(a,dt){a.s+=dt*a.sp;let guard=0;while(a.s>=a.e.len&&guard++<5){a.s-=a.e.len;const oe=a.e,od=a.dir,node=a.dir>0?a.e.b:a.e.a;let o=G[node].filter(q=>q.e!==a.e);if(!o.length)o=G[node];const n=o[Math.floor(R()*o.length)];a.e=n.e;a.dir=n.dir;
-  if(a.kind==='p'){a.s=0;planCross(a,oe,od,ND[node]);break}}}
+  const a={o,kind,home:R()<(kind==='p'?.65:.5),leave:17.3+R()*2.2,back:5.2+R()*2.8,st:'out',v:0,wt:0,e,dir:R()<.5?1:-1,s:R()*e.len,sp:sp[0]+R()*(sp[1]-sp[0]),lat:lat()};a.id=identity(kind,o);const aid=agents.length;o.traverse(m=>{m.userData.aid=aid});agents.push(a);world.add(o);if(a.home)setHome(a);return a}
+const HOMEK=new Set(['elit','men','kum','dinas','mess']);
+function setHome(a){const pool=a.kind==='p'?B.filter(b=>HOMEK.has(b.kind)):B.filter(b=>!['lapak','park','tpu','sawah','ladang','kandang'].includes(b.kind));const b=pool[Math.floor(R()*pool.length)];if(!b)return;
+  const f=b.ry||0;a.door=[b.x+Math.sin(f)*(b.d/2+.9),b.z+Math.cos(f)*(b.d/2+.9)];const n=nearestOnEdge(a.door[0],a.door[1]);a.he=n.e;a.hp=n.e.pts[n.i];
+  const D1=dijkstra(n.e.a).dist,D2=dijkstra(n.e.b).dist;a.hd={};for(const k in D1)a.hd[k]=Math.min(D1[k],D2[k])}
+const atHome=a=>{const hp=(HOUR-5+24)%24;return hp>=a.leave-5||hp<a.back-5};
+function goIn(a){a.st='in';a.o.visible=false;a.q=null}
+function comeOut(a){a.o.visible=true;a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];
+  if(a.kind==='p'){a.o.position.set(a.door[0],.04,a.door[1]);a.st='walk';mover(a.o,[a.door,a.hp],a.sp,0,()=>{a.st='out'})}else{a.st='out'}}
+function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe);if(!o.length)o=G[node];
+  if(a.kind==='p'){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&oe.nz)&&!(r.nw&&c.e.nz)});if(!o.length)return null}
+  if(a.goHome&&a.hd){const h=o.find(c=>c.e===a.he);if(h)return h;let best=null,bv=1e9;o.forEach(c=>{const far=c.dir>0?c.e.b:c.e.a,v=a.hd[far]+c.e.len*.5+R()*3;if(v<bv){bv=v;best=c}});return best}
+  return o[Math.floor(R()*o.length)]}
+function advance(a,dt,spd){a.s+=dt*spd;let guard=0;while(a.s>=a.e.len&&guard++<5){a.s-=a.e.len;const oe=a.e,od=a.dir,node=a.dir>0?a.e.b:a.e.a,n=pickNext(a,node,oe,od);
+  if(!n){a.dir=-a.dir;a.lat=-a.lat;a.s=0;break}a.e=n.e;a.dir=n.dir;if(a.kind==='p'){a.s=0;planCross(a,oe,od,ND[node]);break}}}
+function crossNeed(a,oe,od,ne,nd2,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz]=dirFrom(ne,nd2,true),no=[tz,-tx],nn=[uz,-ux];
+  const side=(P,n)=>Math.sign((P[0]-nd[0])*n[0]+(P[1]-nd[1])*n[1])||1;const Po=[nd[0]+no[0]*L,nd[1]+no[1]*L],Pn=[nd[0]+nn[0]*L,nd[1]+nn[1]*L];
+  const old=side(Pn,no)!==side(Po,no),cur=old?[nd[0]-tx*ZD-no[0]*L,nd[1]-tz*ZD-no[1]*L]:Po;return{old,nw:side(cur,nn)!==side(Pn,nn)}}
+let VEH=null;
+function vBlocked(a){const e=a.e,rem=e.len-a.s,node=a.dir>0?e.b:e.a,tl=TL[node];
+  if(tl&&rem<ZD+3.4&&rem>ZD+.5){const ai=tl.app.findIndex(p=>p.e===e);if(ai>=0&&(ai!==tl.g||tl.yellow))return 2}
+  if(a.wt>6)return 0;
+  for(const b of VEH){if(b===a||b.dead||b.st!=='out'||!b.o.visible)continue;if(b.e===e&&b.dir===a.dir&&b.s>a.s&&b.s-a.s<(b.kind==='c'?2.6:1.8))return 1}
+  if(!tl&&rem<3.6&&rem>1.3){const P=ND[node];for(const b of VEH){if(b===a||b.dead||b.st!=='out'||!b.o.visible)continue;const q=b.o.position;if((q.x-P[0])**2+(q.z-P[1])**2<5&&!(b.e===e&&b.dir===a.dir))return 1}}
+  return 0}
 function planCross(a,oe,od,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz]=dirFrom(a.e,a.dir,true),no=[tz,-tx],nn=[uz,-ux];
   const side=(P,n)=>Math.sign((P[0]-nd[0])*n[0]+(P[1]-nd[1])*n[1])||1;const Po=[nd[0]+no[0]*L,nd[1]+no[1]*L],Pn=[nd[0]+nn[0]*L,nd[1]+nn[1]*L],q=[];let cur=Po;
   if(side(Pn,no)!==side(Po,no)){const zx=nd[0]-tx*ZD,zz=nd[1]-tz*ZD;q.push([zx+no[0]*L,zz+no[1]*L],[zx-no[0]*L,zz-no[1]*L]);cur=q[q.length-1]}
@@ -586,18 +628,25 @@ function posOn(a){const e=a.e,d=a.dir>0?a.s:e.len-a.s;let lo=0,hi=e.cum.length-1
   const p=e.pts[lo],q=e.pts[hi],t=(d-e.cum[lo])/((e.cum[hi]-e.cum[lo])||1);let tx=(q[0]-p[0])*a.dir,tz=(q[1]-p[1])*a.dir;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
   return[p[0]+(q[0]-p[0])*t+tz*a.lat,p[1]+(q[1]-p[1])*t-tx*a.lat,tx,tz]}
 function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math.floor(T*4)%2;
- for(const a of agents){if(a.dead)continue;const vis=!(NIGHT&&a.home&&!a.hold&&!a.follow);if(a.o.visible!==vis)a.o.visible=vis;if(!vis)continue;
+ if(!VEH)VEH=agents.filter(a=>a.kind!=='p');
+ for(const a of agents){if(a.dead)continue;
+  if(a.home&&a.hp&&S.role&&!a.hold&&!a.follow){const want=atHome(a);
+   if(a.st==='in'){if(!want)comeOut(a);continue}
+   if(a.st==='walk')continue;
+   a.goHome=want;if(want&&a.st==='out'&&a.e===a.he&&Math.hypot(a.o.position.x-a.hp[0],a.o.position.z-a.hp[1])<3){
+     if(a.kind==='p'){a.st='walk';mover(a.o,[[a.o.position.x,a.o.position.z],a.door],a.sp,0,()=>goIn(a))}else goIn(a);continue}}
   if(a.q&&a.q.length){const p=a.o.position,tg=a.q[0],dx=tg[0]-p.x,dz=tg[1]-p.z,dd=Math.hypot(dx,dz),st=Math.min(dd,a.sp*dt);if(dd>1e-3){p.x+=dx/dd*st;p.z+=dz/dd*st;a.o.rotation.y=Math.atan2(dx,dz)}
    if(dd<.06)a.q.shift();const L=a.o.userData.limbs;if(L){a.ph=(a.ph||0)+dt*a.sp*7.5;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}continue}
   if(a.follow&&me.o){const fl=followers(),i=fl.indexOf(a),y=me.o.rotation.y,bk=1.1+.8*(i>>1),sd=i%2?.7:-.7,p=a.o.position;
    const tx=me.o.position.x-Math.sin(y)*bk+Math.cos(y)*sd,tz=me.o.position.z-Math.cos(y)*bk-Math.sin(y)*sd,q=Math.min(1,dt*3),mx=(tx-p.x)*q,mz=(tz-p.z)*q;p.x+=mx;p.z+=mz;
    const mv=Math.hypot(mx,mz)/dt;if(mv>.3){let d=Math.atan2(mx,mz)-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr}
    const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=(a.ph||0)+dt*mv*7;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}else rest(a.o)}continue}
-  if(!a.hold)advance(a,dt);const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
+  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const bl=vBlocked(a);a.wt=bl===1?a.wt+dt:0;a.v+=((bl?0:a.sp)-a.v)*Math.min(1,dt*(bl?6:2));spd=Math.max(0,a.v)}advance(a,dt,spd);a.cs=spd}
+  const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
   if(!a.init){p.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1}
   const mx=(tx-p.x)*k,mz=(tz-p.z)*k;p.x+=mx;p.z+=mz;
   const want=Math.hypot(mx,mz)>1e-4?Math.atan2(mx,mz):Math.atan2(dx,dz);let d=want-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr;
-  const U=a.o.userData;if(U.wheels)for(const w of U.wheels)w.rotation.x-=dt*a.sp/.17;
+  const U=a.o.userData;if(U.wheels)for(const w of U.wheels)w.rotation.x-=dt*(a.cs||0)/.17;
   if(U.siren){U.siren[0].visible=!!blink;U.siren[1].visible=!blink}
   const L=U.limbs;if(L&&!a.hold){a.ph=(a.ph||R()*6)+dt*a.sp*7.5;const s=Math.sin(a.ph)*.55;
    L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8;L.body.position.y=Math.abs(Math.cos(a.ph))*.025}}}
@@ -646,7 +695,7 @@ const S={day:1,role:null,wallet:2,bank:0,heat:8,dendam:0,unemp:14,unempMod:0,app
 const jt=n=>'Rp '+(Math.round(n*10)/10).toLocaleString('id-ID')+' jt';
 const owned=t=>B.filter(b=>b.owner==='Kamu'&&(!t||b.tag===t));
 const logL=$('#logL');
-function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent='H'+S.day;li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}
+function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent='H'+(S.cal||1);li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}
 const usedToday=id=>S.used[id]!==undefined&&S.day-S.used[id]<(ACD[id]||1);
 const ACD={demo:3,gerebek:2,singkir:3,markup:2,buzzer:2};
 
@@ -1021,7 +1070,7 @@ function hideModal(){modal.classList.remove('show');S.paused=false;syncSpeed()}
 function startModal(){showModal(`<h2>Pilih jalanmu</h2><p>Kota Tanjung Sari tetap hidup apa pun pilihanmu. Kalau mati, kamu bangun lagi sebagai preman. Tabungan di bank tetap aman.</p><div class="opts roles">
  ${[['preman','Preman','Mulai dari bawah. Kuasai pasar, rekrut pengangguran, jual jasa demo. Bisa naik jadi mafia.'],['mafia','Mafia','Judi, setoran, cuci uang. Bisa naik ke kursi Bupati atau Kapolres.'],['aparat','Aparat','Jalur bersih atau amplop. Patroli, gerebek, beking, naik pangkat.'],['pemerintah','Pemerintah','Kebijakan, anggaran, kepala dinas. Kota maju atau kantong penuh?']].map(([k,n,d])=>`<button class="opt" type="button" data-r="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`,
  ()=>mbox.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{setRole(x.dataset.r);hideModal()}))}
-function setRole(r){S.role=r;if(r==='mafia'){S.wallet=8;S.anak=6;S.judi=1;S.heat=20}if(r==='aparat'){S.wallet=3;S.pangkat=1}if(r==='pemerintah'){S.wallet=5;S.kas=120}if(r==='preman'){S.wallet=2}log('Kamu memulai sebagai '+ROLES[r]+'.','ok');makeMe(true);cam.follow=me.o;cam.dist=Math.min(cam.dist,50);render()}
+function setRole(r){S.role=r;if(location.hash==='#sore')clk=DAYPART-160;HOUR=hourOf(clk);agents.forEach(a=>{if(a.home&&a.hp&&atHome(a)){goIn(a)}});if(r==='mafia'){S.wallet=8;S.anak=6;S.judi=1;S.heat=20}if(r==='aparat'){S.wallet=3;S.pangkat=1}if(r==='pemerintah'){S.wallet=5;S.kas=120}if(r==='preman'){S.wallet=2}log('Kamu memulai sebagai '+ROLES[r]+'.','ok');makeMe(true);cam.follow=me.o;cam.dist=Math.min(cam.dist,50);render()}
 function roleModal(){makeMe();showModal(`<h2>Naik level: ${ROLES[S.role]}</h2><p>Aksi barumu ada di bar bawah. Jejak lama tetap tersimpan di Arsip Hitam, jadi Heat tidak hilang.</p><button class="main" type="button" id="ok">Lanjut</button>`,()=>$('#ok').onclick=hideModal)}
 function polModal(){showModal(`<h2>Keluarkan Kebijakan</h2><p>Prediksi dari staf ahli. Bisa meleset.</p><div class="opts">${Object.entries(POL).map(([k,p])=>{const c=p.can?p.can():true;const dis=done.has(k)||c!==true;
   return`<button class="opt" type="button" data-p="${k}" ${dis?'disabled':''}><b>${p.n}${done.has(k)?' · sudah berlaku':c!==true?' · '+c:''}</b><div class="eff">${p.u.map(x=>`<span class="u">${x}</span>`).join('')}${p.r.map(x=>`<span class="r">${x}</span>`).join('')}${p.t.map(x=>`<span class="t">${x}</span>`).join('')}</div></button>`}).join('')}
@@ -1081,7 +1130,7 @@ function tick(){S.day++;const r=S.role;S.used={...S.used};
 /* ---------- RENDER UI ---------- */
 function meter(l,v,c,suf='%'){return`<div class="meter"><div class="lbl"><span>${l}</span><b>${Math.round(v)}${suf}</b></div><div class="trk"><div class="fil" style="width:${clamp(v,0,100)}%;background:${c}"></div></div></div>`}
 function render(){
- $('#day').textContent='Hari '+S.day;$('#roleB').textContent=S.role?ROLES[S.role]+(S.role==='aparat'?' · '+PANGKAT[S.pangkat]:''):'Belum pilih peran';
+ $('#day').textContent='Hari '+(S.cal||1);$('#roleB').textContent=S.role?ROLES[S.role]+(S.role==='aparat'?' · '+PANGKAT[S.pangkat]:''):'Belum pilih peran';
  $('#vW').textContent=jt(S.wallet);$('#vB').textContent=jt(S.bank);
  $('#meters').innerHTML=meter('Pengangguran',S.unemp,'#c2412f')+meter('Kepuasan rakyat',S.appr,'#3f8a5e')+meter('Heat (jejak)',S.heat,'#d2693f')+meter('Ancaman ke kamu',Math.min(100,S.dendam+S.heat*.4),'#2b2420');
  const r=S.role,ex=[];
@@ -1099,22 +1148,27 @@ function render(){
  if(selB||selA)renderPanel()}
 
 /* ---------- WAKTU ---------- */
-function syncSpeed(){$('#bPause').classList.toggle('on',S.paused);$('#b1').classList.toggle('on',!S.paused&&S.speed===1);$('#b3').classList.toggle('on',!S.paused&&S.speed===3);$('#bPause').textContent=S.paused?'▶':'❚❚'}
+function syncSpeed(){$('#bPause').classList.toggle('on',S.paused);$('#b1').classList.toggle('on',!S.paused&&S.speed===1);$('#b3').classList.toggle('on',!S.paused&&S.speed===3);$('#b10').classList.toggle('on',!S.paused&&S.speed===10);$('#bPause').textContent=S.paused?'▶':'❚❚'}
 $('#bPause').onclick=()=>{if(modal.classList.contains('show'))return;S.paused=!S.paused;syncSpeed()};
-$('#b1').onclick=()=>{S.speed=1;S.paused=false;syncSpeed()};$('#b3').onclick=()=>{S.speed=3;S.paused=false;syncSpeed()};
+$('#b1').onclick=()=>{S.speed=1;S.paused=false;syncSpeed()};$('#b3').onclick=()=>{S.speed=3;S.paused=false;syncSpeed()};$('#b10').onclick=()=>{S.speed=10;S.paused=false;syncSpeed()};
 $('#bMe').onclick=()=>{if(me.o){cam.follow=me.o;cam.dist=Math.min(cam.dist,40)}};
 $('#logT').onclick=()=>$('#log').classList.toggle('open');
 
-let last=performance.now(),acc=0,T=0;const DAY=20;
+let last=performance.now(),acc=0,T=0;const DAYLEN=3600,DAYPART=2700,ECON=30;let clk=DAYPART/13,HOUR=9;S.cal=1;
 let NIGHT=false,clockT=0;const CDAY=new THREE.Color(0xEFE6D2),CNIGHT=new THREE.Color(0x2c3854),CDUSK=new THREE.Color(0xf0a070),SKY=new THREE.Color();
-function dayNight(dt){const tod=S.role?(.25+acc/DAY)%1:.42,sh=Math.sin((tod-.25)*Math.PI*2),k=clamp(sh*2.2+.35,0,1),dusk=Math.max(0,1-Math.abs(k-.5)*2.5);
-  SKY.copy(CNIGHT).lerp(CDAY,k).lerp(CDUSK,dusk*.35);scene.background.copy(SKY);scene.fog.color.copy(SKY);
-  sun.intensity=.2+.66*k;hemi.intensity=.4+.24*k;hemi.color.setRGB(.55+.45*k,.6+.36*k,.8+.1*k);
-  const an=(tod-.25)*Math.PI*2;sun.position.set(sun.target.position.x+Math.cos(an)*70,10+Math.max(0,sh)*75,sun.target.position.z+20);
-  const nk=1-k;NIGHT=k<.3;const g=M('#566e7c');g.emissive.setHex(0xffc56a);g.emissiveIntensity=nk*1.15;const l=M('#fff1b8');l.emissive.setHex(0xffe6a0);l.emissiveIntensity=nk*1.4;POOLM.opacity=nk*.2;
-  clockT-=dt;if(clockT<=0&&S.role){clockT=.5;const hh=Math.floor(tod*24),mm=Math.floor((tod*24-hh)*60/15)*15;$('#day').textContent='Hari '+S.day+' · '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(NIGHT?' · malam':'')}}
+const hourOf=c=>{c=((c%DAYLEN)+DAYLEN)%DAYLEN;return c<DAYPART?5+13*c/DAYPART:(18+11*(c-DAYPART)/(DAYLEN-DAYPART))%24};
+const sst=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+function dayNight(dt){const h=S.role?hourOf(clk):9;HOUR=h;S.cal=1+Math.floor(clk/DAYLEN);
+  const k=h>=5&&h<7?.14+.86*sst(5,7,h):h>=7&&h<16.5?1:h>=16.5&&h<19?1-.86*sst(16.5,19,h):.14;
+  const dusk=Math.min(1,Math.max(0,1-Math.abs(h-17.9)/1.3)+Math.max(0,1-Math.abs(h-5.9)/.9)*.8);
+  SKY.copy(CNIGHT).lerp(CDAY,k).lerp(CDUSK,dusk*.4);scene.background.copy(SKY);scene.fog.color.copy(SKY);
+  sun.intensity=.2+.66*k;sun.color.setRGB(1,.94-.25*dusk,.84-.4*dusk);hemi.intensity=.4+.24*k;hemi.color.setRGB(.55+.45*k,.6+.36*k,.8+.1*k);
+  const an=clamp((h-5.5)/13,0,1)*Math.PI;sun.position.set(sun.target.position.x+Math.cos(an)*70,8+Math.sin(an)*78,sun.target.position.z+20);
+  const nk=1-k;NIGHT=k<.3;const g=M('#566e7c');g.emissive.setHex(0xffc56a);g.emissiveIntensity=nk*1.15;const l=M('#fff1b8');l.emissive.setHex(0xffe6a0);l.emissiveIntensity=nk*1.4;POOLM.opacity=Math.max(0,nk-.15)*.75;
+  clockT-=dt;if(clockT<=0&&S.role){clockT=.5;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/5)*5;const ph=h<5?'dini hari':h<10?'pagi':h<15?'siang':h<18.5?'sore':'malam';
+    $('#day').textContent='Hari '+S.cal+' · '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+ph}}
 function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
- dayNight(dt);moveAgents(dt);stepFarm(dt);stepMovers(dt);stepTweens(dt);stepBubs(dt);
+ dayNight(dt);stepLights(dt);moveAgents(dt);stepFarm(dt);stepMovers(dt);stepTweens(dt);stepBubs(dt);
  if(me.o&&me.o.userData.star)me.o.userData.star.rotation.y+=dt*2;
  if(cam.follow){const q=Math.min(1,dt*3);cam.t.x+=(cam.follow.position.x-cam.t.x)*q;cam.t.z+=(cam.follow.position.z-cam.t.z)*q}
  boats.forEach((b,i)=>{const o=b.userData.orb;if(o){o.a+=dt*o.w;b.position.x=o.cx+Math.cos(o.a)*o.r;b.position.z=o.cz+Math.sin(o.a)*o.r;b.rotation.y=Math.atan2(-Math.sin(o.a)*o.w,Math.cos(o.a)*o.w)}
@@ -1123,7 +1177,7 @@ function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-la
  for(const [id,m] of markers)m.position.y=B[id].top+1.5+Math.sin(T*3)*.2;
  if(selA&&!selA.dead)ring.position.set(selA.o.position.x,.2,selA.o.position.z);
  if(ring.visible)ring.material.opacity=.6+Math.sin(T*4)*.3;
- if(S.role&&!S.paused){acc+=dt*S.speed;if(acc>=DAY){acc=0;tick()}}
+ if(S.role&&!S.paused){const d=dt*S.speed;clk+=d;acc+=d;if(acc>=ECON){acc=0;tick()}}
  placeCam();renderer.render(scene,camera)}catch(err){console.error(err)}}
 render();syncSpeed();log('Selamat datang di Tanjung Sari. Kota kecil, urusan besar.');startModal();requestAnimationFrame(loop);
 }
