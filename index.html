@@ -944,7 +944,7 @@ function unjam(a){const c=cam.t;for(let k=0;k<40;k++){const e=EDGES[Math.floor(R
   a.e=e;a.dir=1;a.lat=Math.abs(a.lat);a.s=s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
 function inJ(b,node){if(b.dead||b.st!=='out'||!b.o.visible)return false;const bn=b.dir>0?b.e.b:b.e.a;if(bn===node&&b.e.len-b.s<1.9)return true;return!!(b.prev&&b.prev.node===node&&b.s<TRN+.6)}
 const vHW=o=>{const U=o.userData,l=U.len||2;return U.hw||(l<1.5?.24:l>2.6?.52:.45)};
-function fpGap(o,q,P,h){const U=o.userData,hl=(U.len||2)/2,hw=vHW(o)+.18;if(h===undefined)h=o.rotation.y;const fx=Math.sin(h),fz=Math.cos(h),p=P||o.position,V=q.userData,ql=(V.len||2)/2,qw=vHW(q),cx=q.position.x-p.x,cz=q.position.z-p.z;
+function fpGap(o,q,P,h){const U=o.userData,hl=(U.len||2)/2,hw=vHW(o)+.26;if(h===undefined)h=o.rotation.y;const fx=Math.sin(h),fz=Math.cos(h),p=P||o.position,V=q.userData,ql=(V.len||2)/2,qw=vHW(q),cx=q.position.x-p.x,cz=q.position.z-p.z;
   if(cx*cx+cz*cz>(hl+ql+5)**2)return 1e9;const qh=q.rotation.y,qx=Math.sin(qh),qz=Math.cos(qh),n=Math.max(2,Math.ceil(ql/.4));let g=1e9;
   for(let i=-n;i<=n;i++){const s2=i/n*ql;for(const t of[-qw,0,qw]){const dx=cx+qx*s2+qz*t,dz=cz+qz*s2-qx*t,fd=dx*fx+dz*fz;if(fd<=-hl*.35)continue;if(Math.abs(dx*fz-dz*fx)<hw){const v=fd-hl;if(v<g)g=v}}}return g}
 function aheadGap(a){const o=a.o;let g=1e9;if(!VEH)return g;const lag=a.lag||0,TP=a.tp&&lag>.03?{x:a.tp[0],z:a.tp[1]}:null;const G=q=>{let v=fpGap(o,q)-lag;if(TP){const v2=fpGap(o,q,TP,a.th);if(v2<v)v=v2}if(v<g)g=v};
@@ -953,10 +953,10 @@ function aheadGap(a){const o=a.o;let g=1e9;if(!VEH)return g;const lag=a.lag||0,T
 const MOVV=new Set();function vLimit(a){const e=a.e,rem=e.len-a.s,node=a.dir>0?e.b:e.a,tl=TL[node],hl=(a.o.userData.len||(a.kind==='c'?2.1:1.15))/2;let lim=a.sp;const stopAt=d=>{lim=Math.min(lim,Math.max(0,d)*2.4)};if(a.kind==='m'&&!a.o.userData.len){a.o.userData.len=1.15;a.o.userData.hw=.24}
   const inside=rem<1.9||(a.prev&&a.s<TRN+.6);
   if(tl&&rem>ZD+.55){const ai=tl.app.findIndex(p=>p.e===e);if(ai>=0&&(ai!==tl.g||(tl.yellow&&rem>ZD+3)))stopAt(rem-(ZD+.95+hl))}
-  {const g=aheadGap(a);a.gap=g;if(g<1e8)stopAt(g-.4)}
+  {const g=aheadGap(a);a.gap=g;if(g<1e8)stopAt(g-.55)}
   if(a.force>0||inside)return lim;
   for(const b of VEH){if(b===a||b.dead||b.pit||b.st!=='out'||!b.o.visible)continue;if(b.e===e&&b.dir===a.dir&&b.s>a.s){const gap=b.s-a.s-hl-(b.o.userData.len||(b.kind==='c'?2.1:1.15))/2-.5;if(gap<5)stopAt(gap)}}
-  if(!tl&&rem<5)for(const b of VEH){if(b!==a&&inJ(b,node)){stopAt(rem-2.3-hl);break}}
+  if(rem<6)for(const b of VEH){if(b!==a&&inJ(b,node)&&!(b.e===a.e&&b.dir===a.dir)){stopAt(rem-2.3-hl);break}}
   return lim}
 function planCross(a,oe,od,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz]=dirFrom(a.e,a.dir,true),no=[tz,-tx],nn=[uz,-ux];
   const side=(P,n)=>Math.sign((P[0]-nd[0])*n[0]+(P[1]-nd[1])*n[1])||1;const Po=[nd[0]+no[0]*L,nd[1]+no[1]*L],Pn=[nd[0]+nn[0]*L,nd[1]+nn[1]*L],q=[];let cur=Po;
@@ -982,13 +982,13 @@ function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math
    a.goHome=want;if(want&&a.st==='out'&&a.e===a.he&&Math.hypot(a.o.position.x-a.hp[0],a.o.position.z-a.hp[1])<3){
      if(a.kind==='p'){a.st='walk';mover(a.o,[[a.o.position.x,a.o.position.z],a.door],a.sp,0,()=>goIn(a))}else goIn(a);continue}}
   if(a.qw>0){a.qw-=dt;continue}
-  if(a.q&&a.q.length){const p=a.o.position,tg=a.q[0],dx=tg[0]-p.x,dz=tg[1]-p.z,dd=Math.hypot(dx,dz);let qs=a.pit?Math.min(a.sp,3):a.sp;if(a.kind!=='p'){a.lag=0;const g=aheadGap(a);a.gap=g;qs=Math.min(qs,Math.max(0,(g-.4)*2.4));a.jam=qs<.1?(a.jam||0)+dt:0;if(a.jam>8&&unjam(a))continue}const st=Math.min(dd,qs*dt);if(dd>1e-3){p.x+=dx/dd*st;p.z+=dz/dd*st;if(dd>.08)a.o.rotation.y=tg[3]?Math.atan2(-dx,-dz):Math.atan2(dx,dz)}
+  if(a.q&&a.q.length){const p=a.o.position,tg=a.q[0],dx=tg[0]-p.x,dz=tg[1]-p.z,dd=Math.hypot(dx,dz);let qs=a.pit?Math.min(a.sp,3):a.sp;if(a.kind!=='p'){a.lag=0;const g=aheadGap(a);a.gap=g;qs=Math.min(qs,Math.max(0,(g-.55)*2.4));a.jam=qs<.1?(a.jam||0)+dt:0;if(a.jam>8&&unjam(a))continue}const st=Math.min(dd,qs*dt);if(dd>1e-3){p.x+=dx/dd*st;p.z+=dz/dd*st;if(dd>.08)a.o.rotation.y=tg[3]?Math.atan2(-dx,-dz):Math.atan2(dx,dz)}
    if(dd<.06){const w=a.q.shift();if(w[2])a.qw=w[2];if(w[4])w[4]();if(!a.q.length&&a.qdone){const f=a.qdone;a.qdone=null;f()}}const L=a.o.userData.limbs;if(L){a.ph=(a.ph||0)+dt*a.sp*7.5;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}continue}
   if(a.follow&&me.o){const fl=followers(),i=fl.indexOf(a),y=me.o.rotation.y,bk=1.1+.8*(i>>1),sd=i%2?.7:-.7,p=a.o.position;
    const tx=me.o.position.x-Math.sin(y)*bk+Math.cos(y)*sd,tz=me.o.position.z-Math.cos(y)*bk-Math.sin(y)*sd,q=Math.min(1,dt*3),mx=(tx-p.x)*q,mz=(tz-p.z)*q;p.x+=mx;p.z+=mz;
    const mv=Math.hypot(mx,mz)/dt;if(mv>.3){let d=Math.atan2(mx,mz)-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr}
    const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=(a.ph||0)+dt*mv*7;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}else rest(a.o)}continue}
-  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;a.jam=a.gap<.6&&a.v<.2?(a.jam||0)+dt:0;if(a.jam>8&&unjam(a))continue;a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<4){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
+  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;a.jam=a.gap<.75&&a.v<.2?(a.jam||0)+dt:0;if(a.jam>8&&unjam(a))continue;a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<4){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
   const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
   if(!a.init){p.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1}
   const mx=(tx-p.x)*k,mz=(tz-p.z)*k;p.x+=mx;p.z+=mz;if(a.kind!=='p'){a.lag=Math.hypot(tx-p.x,tz-p.z);a.tp=[tx,tz];a.th=Math.atan2(dx,dz)}
