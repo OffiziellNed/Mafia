@@ -23,11 +23,13 @@ if not exist ".git" (
   git remote add origin https://github.com/OffiziellNed/Mafia.git
   git fetch origin main
   git reset origin/main
+  git checkout origin/main -- .github
   git branch --set-upstream-to=origin/main main
 )
 git config user.name >nul 2>nul || git config user.name "OffiziellNed"
 git config user.email >nul 2>nul || git config user.email "OffiziellNed@users.noreply.github.com"
 echo Memasang paket (sekali saja, butuh internet, bisa beberapa menit) ...
+if not exist ".github\workflows\build-exe.yml" git checkout origin/main -- .github
 call npm install
 echo.
 echo Selesai! Klik dua kali 2-main.bat untuk main.
