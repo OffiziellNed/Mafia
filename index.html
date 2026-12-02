@@ -246,8 +246,10 @@ const SPH0=r=>{const k='o'+r;return GC[k]||(GC[k]=new THREE.SphereGeometry(r,7,5
 function concatGeo(geos,norm){let n=0;geos.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=norm?new Float32Array(n*3):null,hasUV=norm&&geos.every(q=>q.attributes.uv),U=hasUV?new Float32Array(n*2):null;let o=0;
   geos.forEach(q=>{P.set(q.attributes.position.array,o*3);if(norm)N.set(q.attributes.normal.array,o*3);if(hasUV)U.set(q.attributes.uv.array,o*2);o+=q.attributes.position.count;q.dispose()});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));if(norm)g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(hasUV)g.setAttribute('uv',new THREE.BufferAttribute(U,2));return g}
+const MERGEB=!/nomerge/.test(location.search);
 function mergeGroup(g){try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),byMat=new Map(),lines=[],kill=[];
-  g.traverse(o=>{if(o===g||o.userData.keep)return;const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+  const skip=o=>{for(let p=o;p&&p!==g;p=p.parent)if(p.userData.limbs||p.userData.wheels||p.userData.keepTree||(p!==o&&p.userData.keep))return true;return false};
+  g.traverse(o=>{if(o===g||o.userData.keep||skip(o))return;const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
     if(o.isMesh){const geo=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());geo.applyMatrix4(m);const k=o.material.uuid;
       if(!byMat.has(k))byMat.set(k,{mat:o.material,geos:[],cs:false});const e=byMat.get(k);e.geos.push(geo);e.cs=e.cs||o.castShadow;kill.push(o)}
     else if(o.isLineSegments){const geo=o.geometry.clone();geo.applyMatrix4(m);lines.push(geo);kill.push(o)}});
@@ -785,7 +787,7 @@ case'deret':{const uw=b.uw,ud=b.ud,roofs=['#a9503a','#8c5a43','#b8673f','#9a4a36
     box(s2,uw-.1,.07,.6,pick(roofs),0,h-.15,ud/2+.3,{});if(rnd()<.5)pot(s2,.5,ud/2+.45);if(rnd()<.4)tandon(s2,0,h+.3,-ud/4)}}top=3.6;break}
 default:box(g,w,2,d,'#ddd',0,0,0)}
 texify(g,1);if(b.doors)b.doors.forEach(m=>m.children.forEach(c=>c.userData.keep=1));mergeGroup(g);g.position.set(b.x,.12,b.z);if(b.ry)g.rotation.y=b.ry;
-g.traverse(o=>{if(o.isMesh)o.userData.bid=b.id});b.top=top;b.g=g;world.add(g)}
+if(MERGEB){for(const k in b){const v=b[k];if(v&&v.isObject3D&&v!==g&&v!==b.g)v.userData.keep=1}mergeGroup(g)}g.traverse(o=>{if(o.isMesh)o.userData.bid=b.id});b.top=top;b.g=g;world.add(g)}
 
 
 // lahan pertanian & peternakan berderet mengikuti jalan
@@ -999,6 +1001,7 @@ function person(spec={}){const g=new THREE.Group(),body=new THREE.Group();g.add(
   else if(type<.6){add(SPH(.125,10,.5),'#2b2420',body,0,.93,-.01,{edge:false,cs:false});box(body,.24,.025,.14,rp(['#c2412f','#3f7fb5','#2b2420']),0,1.02,.09,{edge:false,cs:false})} // topi
   else add(SPH(.12,10,.5),rp(['#2b2420','#3a2a20','#5a4030']),body,0,.93,-.012,{edge:false,cs:false}); // rambut
   if(!spec.shirt&&R()<.25)box(body,.2,.24,.08,rp(['#3f7fb5','#2b2420','#d2693f']),0,.52,-.13,{edge:false,cs:false}); // tas
+  if(MERGEB){for(const L of[lL,lR,aL,aR]){mergeGroup(L);L.userData.keep=1}mergeGroup(body);for(const L of[lL,lR,aL,aR])delete L.userData.keep}
   g.scale.setScalar(1.05);g.userData.limbs={lL,lR,aL,aR,body};g.userData.female=type<.28||(type>=.6&&R()<.45);return g}
 /* ---------- KENDARAAN ---------- */
 function taper(w,h,d1,d2,off){const k='t'+[w,h,d1,d2,off];if(GC[k])return GC[k];const g=new THREE.BoxGeometry(w,h,d1),p=g.attributes.position;
