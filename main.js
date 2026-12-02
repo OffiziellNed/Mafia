@@ -29,6 +29,13 @@ function createWindow() {
   win.removeMenu();
   win.maximize();
   win.loadFile('index.html');
+  // Mode pengembangan (2-main.bat): game otomatis dimuat ulang begitu file kode berubah
+  if (!app.isPackaged) {
+    let t = null;
+    const reload = () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 400); };
+    for (const d of ['src', 'css']) { try { fs.watch(path.join(__dirname, d), { recursive: true }, reload); } catch (e) {} }
+    try { fs.watch(path.join(__dirname, 'index.html'), reload); } catch (e) {}
+  }
   // F11 = layar penuh, F12 = alat developer, F5 = muat ulang
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
