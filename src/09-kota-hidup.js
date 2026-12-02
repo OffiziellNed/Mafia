@@ -40,7 +40,7 @@ function stepFarm(dt){for(const a of animals){const o=a.o,dx=a.tx-o.position.x,d
   let d=Math.atan2(dx,dz)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*5);a.ph=(a.ph||0)+dt*a.sp*14;L.forEach((l,i)=>l.rotation.x=Math.sin(a.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.5)}
   for(const f of farmers){f.ph+=dt*3;const L=f.o.userData.limbs;if(f.idle){L.aR.rotation.x=-.4+Math.sin(f.ph*.7)*.3;L.body.position.y=Math.abs(Math.sin(f.ph*.3))*.02;continue}L.aL.rotation.x=L.aR.rotation.x=-1+Math.sin(f.ph)*.6;L.body.rotation.x=.25+Math.sin(f.ph)*.08}}
 const SPEED=[];
-function speedboat(){const g=new THREE.Group(),c=pick(['#e8692c','#2b9fa3','#c2412f','#3f7fb5']);add(hullGeo(2.6,.95,.42),M2('#f6f4ef'),g,0,0,0);add(deckGeo(2.6,.95,.4),M2('#d9d1c2'),g,0,0,0,{edge:false});
+function speedboat0(){const g=new THREE.Group(),c=pick(['#e8692c','#2b9fa3','#c2412f','#3f7fb5']);add(hullGeo(2.6,.95,.42),M2('#f6f4ef'),g,0,0,0);add(deckGeo(2.6,.95,.4),M2('#d9d1c2'),g,0,0,0,{edge:false});
   box(g,.97,.1,1.6,c,0,.3,-.2,{edge:false});add(BX(.8,.32,.06),'#9cc9d9',g,0,.48,.35,{rx:-.5,edge:false});box(g,.5,.2,.4,'#3a3532',0,.4,-.25);box(g,.3,.55,.3,'#2b2420',0,.05,-1.35);
   g.userData.wake={visible:false};return g}
 const FOAMG=new THREE.CircleGeometry(.5,14),FOAM=[];
@@ -61,9 +61,9 @@ function stepBoats(dt){stepFoam(dt);stepWater(dt);for(const sp of SPEED){const o
   if(v>2&&dt>0){sp.ft=(sp.ft||0)-dt;if(sp.ft<=0){sp.ft=.045;const fx=vx/v,fz=vz/v,sx=-fz,sz=fx;
     for(const sd of[-1,1])foam(P.x-fx*1.2+sx*sd*.45,P.z-fz*1.2+sz*sd*.45,sx*sd*1.6-fx*.6,sz*sd*1.6-fz*.6,.55,1.8);
     foam(P.x-fx*1.5,P.z-fz*1.5,-fx*.3,-fz*.3,.7,1.2);foam(P.x+fx*1.1+sx*(R()-.5)*.6,P.z+fz*1.1+sz*(R()-.5)*.6,sx*(R()<.5?1:-1)*1.2,sz*(R()<.5?1:-1)*1.2,.25,.5)}}}if(!S.role)return;npcBoatT-=dt*S.speed;
-  if(npcBoatT<=0){npcBoatT=30+R()*30;const sp=SPEED.find(q=>!q.busy);if(sp){const p=person();p.scale.setScalar(.9);p.position.set(0,.15,-.2);sp.o.add(p);const p2=person();p2.scale.setScalar(.9);p2.position.set(0,.15,.25);sp.o.add(p2);tour(sp,()=>{sp.o.remove(p);sp.o.remove(p2)})}}}
+  if(npcBoatT<=0){npcBoatT=30+R()*30;const sp=SPEED.find(q=>!q.busy);if(sp){const p=person();seatJet(p,true);sp.o.add(p);let p2=null;if(R()<.55){p2=person();seatJet(p2,false);sp.o.add(p2)}tour(sp,()=>{sp.o.remove(p);if(p2)sp.o.remove(p2)})}}}
 function rideBoat(b){const sp=SPEED.find(q=>!q.busy);if(!sp){log('Semua speed boat sedang dipakai. Coba lagi nanti.');return}wait(.05,()=>{me.busy=1});me.o.visible=false;
-  const rd=person(LOOK[S.role]||LOOK.preman);rd.position.set(0,.15,-.2);sp.o.add(rd);cam.follow=sp.o;bubble(sp.o,'Wuuush!',1.6,'',1.4);
+  const rd=person(LOOK[S.role]||LOOK.preman);seatJet(rd,true);sp.o.add(rd);cam.follow=sp.o;bubble(sp.o,'Wuuush!',1.6,'',1.4);
   tour(sp,()=>{sp.o.remove(rd);const f=b.ry||0;me.o.position.set(b.x+Math.sin(f)*(b.d/2+1.3),.04,b.z+Math.cos(f)*(b.d/2+1.3));me.o.visible=true;me.busy=0;cam.follow=me.o;log('Kamu kembali ke dermaga setelah keliling laut.','ok')})}
 // ---- cuaca ----
 const RAIN={on:false,k:0,t:150+R()*200},RN=1600,RPOS=new Float32Array(RN*6),RG2=new THREE.BufferGeometry();
@@ -129,12 +129,12 @@ function stepCats(dt){for(const q of CATS){const C=q.o.userData.cat;if(!q.mv){q.
   else{C.L.forEach((p,i)=>p.rotation.x=Math.sin(T*10+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.6);C.tl.rotation.z=Math.sin(T*4)*.25;C.h.rotation.y=0}}}
 // ---- kapal penjaring ikan ----
 const NET=(()=>{const fb=boat('motor');fb.position.set(76,fb.userData.y0,38);fb.rotation.y=.5;world.add(fb);boats.push(fb);
-  const f1=person({shirt:'#c2412f',type:.55}),f2=person({shirt:'#3f7fb5',type:.45});f1.position.set(.2,.32,.3);f2.position.set(-.15,.32,-.5);f1.rotation.y=Math.PI/2;f2.rotation.y=Math.PI/2;fb.add(f1,f2);
+  const f1=person({shirt:'#c2412f',type:.55}),f2=person({shirt:'#3f7fb5',type:.45});f1.position.set(.25,-.17,.35);f2.position.set(0,-5,0);f2.visible=false;crouch(f1);f1.rotation.y=Math.PI/2;f2.rotation.y=Math.PI/2;fb.add(f1,f2);
   const ng=new THREE.Group(),mesh=new THREE.Mesh(new THREE.CircleGeometry(1,18,0),new THREE.MeshBasicMaterial({color:0xf4efe4,wireframe:true,transparent:true,opacity:.85}));mesh.rotation.x=-Math.PI/2;ng.add(mesh);
   const flo=[];for(let i=0;i<14;i++){const a=i/14*6.283,s=add(SPH(.07,6),'#e8692c',ng,Math.cos(a),0,Math.sin(a),{edge:false,cs:false});flo.push(s)}
   const fish=[];for(let i=0;i<5;i++){const f=new THREE.Group();box(f,.06,.08,.24,pick(['#c9d6dd','#e3b23c','#d8a07a']),0,0,0,{edge:false,cs:false});box(f,.02,.1,.07,'#9fb0b8',0,0,-.14,{edge:false,cs:false});f.visible=false;ng.add(f);fish.push(f)}
   world.add(ng);return{fb,f1,f2,ng,mesh,flo,fish,t:R()*12}})();
-function stepNet(dt){const N=NET,b=N.fb,t=(N.t+=dt)%13,f=b.rotation.y,side=[Math.cos(f),-Math.sin(f)],B0=[b.position.x+side[0]*.6,b.position.z+side[1]*.6],B1=[b.position.x+side[0]*3.4,b.position.z+side[1]*3.4],wy=-.28+TIDE;
+function stepNet(dt){if(!NET.fb.visible||!NET.fb.parent){NET.ng.visible=false;return}const N=NET,b=N.fb,t=(N.t+=dt)%13,f=b.rotation.y,side=[Math.cos(f),-Math.sin(f)],B0=[b.position.x+side[0]*.6,b.position.z+side[1]*.6],B1=[b.position.x+side[0]*3.4,b.position.z+side[1]*3.4],wy=-.28+TIDE;
   const L1=N.f1.userData.limbs,L2=N.f2.userData.limbs;let r=.3,p=0,y=wy,show=true,lift=0;
   if(t<1.4){const k=t/1.4;r=.3+k*2.1;p=k;y=wy+Math.sin(k*Math.PI)*1.6+.4*(1-k);L1.aL.rotation.x=L1.aR.rotation.x=-2.6+k*2.2;N.splash=1}
   else if(t<5.5){r=2.4;p=1;y=wy-.04-Math.min(.1,(t-1.4)*.05);L1.aL.rotation.x=L1.aR.rotation.x=-.4;if(N.splash){N.splash=0;for(let i=0;i<18;i++){const a=i/18*6.283;foam(B1[0]+Math.cos(a)*2.3,B1[1]+Math.sin(a)*2.3,Math.cos(a)*.6,Math.sin(a)*.6,.4,1.4)}}}
@@ -154,7 +154,8 @@ function voyage(kind){const k=boats.find(b=>b.userData.kargo);if(!k)return;if(SH
     log(msg,kind==='selundup'?'hot':'ok');if(kind==='ekspor')S.kas+=2;if(kind==='impor')S.apprMod+=1;bubble(k,'Bongkar muat!',2,'',3)})})})}
 // ---- bus antar kota, truk pabrik ----
 function traveler(){const p=person(),Lm=p.userData.limbs;if(Math.random()<.6){box(Lm.aR,.2,.26,.09,['#2b2420','#c2412f','#3f7fb5','#5d5a55'][Math.floor(Math.random()*4)],0,-.62,0,{edge:false,cs:false});box(Lm.aR,.03,.08,.02,'#1d1b1a',0,-.36,0,{edge:false,cs:false})}else box(Lm.body,.22,.28,.12,['#3f8a5e','#2b2420','#e3b23c'][Math.floor(Math.random()*3)],0,.5,-.14,{edge:false,cs:false});return p}
-function busV(){const g=new THREE.Group();g.userData.wheels=[];const big=Math.random()<.5,L=big?5.2:3.2,W=big?1.25:1.05,H=big?1.5:1.1,c=(big?['#2f6b6e','#c2412f','#3f7fb5','#7b5ea7']:['#e3b23c','#f6f4ef','#3f8a5e','#e8692c'])[Math.floor(Math.random()*4)];
+function busV(){return busV2()}
+function busV0(){const g=new THREE.Group();g.userData.wheels=[];const big=Math.random()<.5,L=big?5.2:3.2,W=big?1.25:1.05,H=big?1.5:1.1,c=(big?['#2f6b6e','#c2412f','#3f7fb5','#7b5ea7']:['#e3b23c','#f6f4ef','#3f8a5e','#e8692c'])[Math.floor(Math.random()*4)];
   box(g,W,H,L,c,0,.25,0);box(g,W+.02,H*.36,L-.5,'#3c4a52',0,.25+H*.5,-.1,{edge:false});box(g,W+.02,.1,L+.02,'#f6f4ef',0,.25+H*.38,0,{edge:false});box(g,W-.05,H*.4,.06,'#3c4a52',0,.25+H*.5,L/2,{edge:false});
   if(big){box(g,W*.8,.12,1.4,'#5d5a55',0,.25+H,-.6,{edge:false});box(g,.5,.3,.06,'#e3b23c',0,.25+H*.85,L/2+.01,{edge:false,cs:false})}lights(g,W,.45,L/2+.01,-L/2-.01);
   const wz=big?[1.8,-1.6,-.9]:[1,-1];for(const z of wz)for(const x of[-W/2+.05,W/2-.05])wheel(g,x,z,big?.26:.2,.16);g.userData.len=L;texify(g,3);return g}
@@ -193,7 +194,7 @@ function stepShop(dt){if(!S.role||!agents)return;shopT-=dt;if(shopT>0)return;sho
   for(let tries=0;tries<6;tries++){const a=agents[Math.floor(Math.random()*agents.length)];if(!a||a.kind!=='p'||a.dead||a.st!=='out'||a.follow||(a.q&&a.q.length)||a.qw>0)continue;const P=a.o.position,s0=SH.find(b=>Math.hypot(b.x-P.x,b.z-P.z)<7);if(!s0)continue;
     const F=frontOf(s0,(Math.random()-.5)*.8,.75),nm=s0.name;a.q=[F,[F[0],F[1],3+Math.random()*3,0,()=>bubble(a.o,pick(['Beli satu, Bang','Berapa?','Yang ini ya','Bungkus!','Kembaliannya ambil aja']),1.6)],[P.x,P.z,0]];break}}
 // ---- pesawat amfibi ----
-function amphibPlane(){const g=new THREE.Group(),w='#f6f4ef';const f=add(CYL(.38,.3,3.6,10),w,g,0,0,0,{rx:Math.PI/2});add(CONE(.38,.6,10),w,g,0,0,2.1,{rx:Math.PI/2});add(CONE(.3,1.2,8),w,g,0,.05,-2.35,{rx:-Math.PI/2});
+function amphibPlane0(){const g=new THREE.Group(),w='#f6f4ef';const f=add(CYL(.38,.3,3.6,10),w,g,0,0,0,{rx:Math.PI/2});add(CONE(.38,.6,10),w,g,0,0,2.1,{rx:Math.PI/2});add(CONE(.3,1.2,8),w,g,0,.05,-2.35,{rx:-Math.PI/2});
   box(g,.78,.06,3.4,'#2f5d7a',0,-.02,0,{edge:false});box(g,.6,.3,.9,'#9cc9d9',0,.3,.9,{edge:false});box(g,6.4,.08,.95,w,0,.42,.4);box(g,6.4,.09,.2,'#c2412f',0,.43,.05,{edge:false});
   box(g,.08,.9,.7,w,0,.2,-2.6);box(g,2,.06,.55,w,0,.15,-2.7);for(const sx of[-1,1]){box(g,.32,.28,3.1,'#e3b23c',sx*1.15,-1.05,.1);for(const sz of[-.7,.9])box(g,.06,.85,.06,'#5d5a55',sx*1.1,-.7,sz,{edge:false})}
   const pr=new THREE.Group();pr.position.set(0,0,2.42);g.add(pr);box(pr,1.6,.12,.04,'#2b2420',0,-.06,0,{edge:false});box(pr,.12,1.6,.04,'#2b2420',0,-.8,0,{edge:false});g.userData.prop=pr;return g}
@@ -347,11 +348,11 @@ function scheduleInit(){const N=n=>B.filter(b=>b.name===n||b.kind===n);
   N('masjid').forEach(b=>visLoop(b,{spots:doorSpots(8),every:[.5,1.4],max:()=>isJumat()&&inH(11.9,12.8)?22:10,when:sholat,until:()=>!sholat(),inside:1,R:22,say:()=>['Assalamualaikum','Ayo sholat dulu','Jumatan, jangan telat!']}));
   N('sekolah').forEach(b=>visLoop(b,{spots:doorSpots(10,.5),every:[.4,1.1],max:16,when:()=>inH(6,7.4),until:()=>!inH(6,13),inside:1,spawn:()=>{const p=person({shirt:'#f6f4ef',pants:Math.random()<.5?'#7a8c96':'#34548a',type:.75});p.scale.setScalar(.85);box(p.userData.limbs.body,.24,.3,.12,pick(['#c2412f','#3f7fb5','#2b2420']),0,.45,-.15,{edge:false,cs:false});return p},say:()=>['Pagi, Bu Guru!','PR matematika udah?','Telat nih!','Upacara hari ini?']}));
   [...N('puskes'),...N('rs'),...N('rss')].forEach(b=>visLoop(b,{spots:doorSpots(4),every:[5,11],max:4,when:()=>b.kind==='puskes'?inH(7,16):true,stay:[25,55],inside:1,R:18,say:()=>['Batuk terus, Dok','Antre nomor berapa?','Kontrol tensi','Anak saya demam']}));
-  N('bank').forEach(b=>visLoop(b,{spots:b=>[0,1,2,3,4].map(i=>({x:-1.2+i*.55,z:b.d/2+.7,ry:Math.PI})),every:[3,6],max:5,when:()=>inH(8,15),stay:[10,20],R:18,say:()=>['Antre lama banget','Mau setor tunai','Transfer ke kampung','Ambil gaji bulanan']}));
+  N('bank').forEach(b=>visLoop(b,{spots:b=>[0,1,2].map(i=>({x:(i-1)*.3,z:b.d/2+.35,ry:Math.PI})),every:[3,6],max:5,when:()=>inH(8,15),stay:[10,20],inside:1,R:18,say:()=>['Antre lama banget','Mau setor tunai','Transfer ke kampung','Ambil gaji bulanan']}));
   N('hotel').forEach(b=>{visLoop(b,{spots:doorSpots(3),every:[10,20],max:3,when:()=>inH(13,22),inside:1,vanish:1,spawn:traveler,say:()=>['Check-in atas nama Budi','Kamar yang lihat laut ya','Dari terminal langsung ke sini']});
     let ht=8;VIS.push({b,c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){if(!S.role||!inH(6,11))return;ht-=dt;if(ht>0)return;ht=12+Math.random()*14;const F=frontOf(b,0,.5),p=traveler(),S0=visRoad(F);p.position.set(F[0],.04,F[1]);world.add(p);say(p,['Check-out, makasih!','Lanjut ke terminal'],'ht'+b.id,3);mover(p,[F,S0],1.2,0,()=>{if(ADOPTN<30)adoptAgent(p,'p');else world.remove(p)})}})});
   [...N('club'),...N('karaoke')].forEach(b=>visLoop(b,{spots:doorSpots(5),every:[3,8],max:8,when:()=>inH(20,3),until:()=>!inH(20,3.2),inside:1,R:20,say:()=>['Malam ini pesta!','Room VIP masih ada?','Ladies night, Bro','Satu botol lagi']}));
-  const mm=named['Minimarket 24 Jam'];if(mm)visLoop(mm,{spots:b=>[-2,-1,0,1,2].map(i=>({x:i*.9,z:b.d/2+.6,ry:Math.PI})),every:[3,7],max:()=>inH(22,5)?2:5,stay:[8,16],inside:0,R:15,say:()=>['Kopi sachet sepuluh','Pulsa dua puluh ribu','Ada promo?','Rokoknya satu bungkus','Mi instan lima']})}
+  const mm=named['Minimarket 24 Jam'];if(mm)visLoop(mm,{spots:b=>[-1,0,1].map(i=>({x:i*.25,z:b.d/2+.32,ry:Math.PI})),every:[3,7],max:()=>inH(22,5)?2:5,stay:[8,16],inside:1,R:15,say:()=>['Kopi sachet sepuluh','Pulsa dua puluh ribu','Ada promo?','Rokoknya satu bungkus','Mi instan lima']})}
 // ---- pedagang kaki lima buka pagi, bubar saat hujan atau jam 9 malam ----
 let pklT=3;function stepPKL(dt){if(!S.role)return;pklT-=dt;if(pklT>0)return;pklT=2;const rain=RAIN.on&&RAIN.k>.4;
   B.filter(b=>(b.kind==='pkl'||b.kind==='lapak')&&b.g&&b.g.parent&&!b.gone).forEach((b,i)=>{if(b.ofs===undefined)b.ofs=Math.random()*.8;const open=!rain&&inH(6+b.ofs,21-b.ofs*.5);const st=b.pst||'on';

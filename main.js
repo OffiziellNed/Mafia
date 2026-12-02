@@ -28,9 +28,18 @@ function createWindow() {
   });
   win.removeMenu();
   win.maximize();
-  win.loadFile('index.html');
-  // Mode pengembangan (2-main.bat): game otomatis dimuat ulang begitu file kode berubah
-  if (!app.isPackaged) {
+  // Catatan masalah ke file log.txt di folder kode (membantu diagnosa layar kosong)
+  const logf = path.join(__dirname, 'log.txt');
+  const L = (...a) => { try { fs.appendFileSync(logf, new Date().toISOString() + ' ' + a.join(' ') + '\n'); } catch (e) {} };
+  try { fs.writeFileSync(logf, ''); } catch (e) {}
+  L('mulai', __dirname, 'electron', process.versions.electron);
+  win.webContents.on('did-fail-load', (e, code, desc, url) => L('GAGAL MUAT', code, desc, url));
+  win.webContents.on('console-message', (e, level, msg, line, src) => { if (level >= 2) L('KONSOL', level, msg, src + ':' + line); });
+  win.webContents.on('render-process-gone', (e, d) => L('RENDERER MATI', JSON.stringify(d)));
+  win.webContents.on('did-finish-load', () => L('selesai dimuat'));
+  win.loadFile(path.join(__dirname, 'index.html'));
+  // Kalau kode dimuat dari folder biasa (bukan app.asar), game dimuat ulang otomatis begitu file kode berubah
+  if (!__dirname.includes('.asar')) {
     let t = null;
     const reload = () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 400); };
     for (const d of ['src', 'css']) { try { fs.watch(path.join(__dirname, d), { recursive: true }, reload); } catch (e) {} }

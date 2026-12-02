@@ -2,7 +2,7 @@
 /* ---------- PETA ORGANIK ---------- */
 const world=new THREE.Group();scene.add(world);
 
-const M2C={};const M2=c=>M2C[c]||(M2C[c]=new THREE.MeshToonMaterial({color:c,gradientMap:gm,side:THREE.DoubleSide}));
+const M2C={};const M2=c=>M2C[c]||(M2C[c]=Object.assign(new THREE.MeshToonMaterial({color:c,gradientMap:gm,side:THREE.DoubleSide}),{userData:{shared:1}}));
 function crSample(P,step){const out=[];
   for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||P[i+1];const n=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/step));
     for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;out.push([0,1].map(k=>.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3)))}}
@@ -62,9 +62,56 @@ MZ=0;const RIV=crSample([[-160,37],[-120,36.8],[-80,36.4],[-50,36],[-30,34],[-6,
 
   {const C=[[COAST[0][0],-215],...COAST,[COAST[COAST.length-1][0],215]],pos=[],idx=[];C.forEach((p,i)=>{pos.push(45,-.05,p[1],p[0]+(p[1]<-5||p[1]>MZ+2.5?1.1:1.75),-.05,p[1]);if(i){const k=(i-1)*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}});
    const cg=new THREE.Mesh(flatGeo(pos,idx),GROUNDM);cg.receiveShadow=true;cg.raycast=()=>{};world.add(cg)}
-const SEAG=new THREE.PlaneGeometry(250,330,94,120),SEA=new THREE.Mesh(SEAG,new THREE.MeshToonMaterial({color:'#5fa9b3',gradientMap:gm,flatShading:true}));SEA.material.vertexColors=true;SEA.material.color.set('#ffffff');const SEAMAPX=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#e9f1f0';c.fillRect(0,0,256,256);
+/* ---------- LAUT CEL (shader GPU): gelombang, dangkal→dalam, busa putih tegas, busa pantai, kilau matahari ---------- */
+const SEAMAT=(()=>{const sd=new THREE.Vector3(44,80,-21).normalize();
+  const WAVE=`float wv(vec2 p){float near=smoothstep(40.,95.,p.x);return(sin(p.x*.42-uT*1.6)*.13+sin(p.y*.37-uT*1.05)*.08+sin((p.x*.6+p.y)*.9+uT*2.2)*.04+sin(p.x*.11-uT*.7)*.09)*(.45+near);}`;
+  return new THREE.ShaderMaterial({transparent:true,fog:true,
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0},uMZ:{value:99},uSun:{value:sd},uCoast:{value:null}}]),
+    vertexShader:`uniform float uT;varying vec3 vW;varying vec3 vN;varying float vH;
+${WAVE}
+#include <common>
+#include <fog_pars_vertex>
+void main(){vec4 w=modelMatrix*vec4(position,1.);float h=wv(w.xz);float hx=wv(w.xz+vec2(.25,0.)),hz=wv(w.xz+vec2(0.,.25));
+  w.y+=h;vH=h;vN=normalize(vec3(-(hx-h)/.25,1.,-(hz-h)/.25));vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader:`uniform float uT;uniform float uMZ;uniform vec3 uSun;uniform sampler2D uCoast;varying vec3 vW;varying vec3 vN;varying float vH;
+#include <common>
+#include <fog_pars_fragment>
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float ground(float o,float tp){tp=max(tp,.02);
+  float o1=1.7,o2=1.7+2.8*tp,o3=1.7+5.9*tp,o4=1.7+8.8*tp,o5=1.7+12.3*tp;float y1=-.02*tp-.02*(1.-tp),y2=-.03*tp-.02*(1.-tp),y3=-.12*tp-.02*(1.-tp),y4=-.5*tp-.02*(1.-tp),y5=-1.05*tp-.02*(1.-tp);
+  if(o<o1)return .2;if(o<o2)return mix(y1,y2,(o-o1)/(o2-o1));if(o<o3)return mix(y2,y3,(o-o2)/(o3-o2));if(o<o4)return mix(y3,y4,(o-o3)/(o4-o3));if(o<o5)return mix(y4,y5,(o-o4)/(o5-o4));return y5-(o-o5)*.25;}
+void main(){
+  float cx=texture2D(uCoast,vec2((vW.z+140.)/330.,.5)).r,off=vW.x-cx;
+  float tp=pow(clamp(min((vW.z+5.)/3.,(uMZ-2.6-vW.z)/4.5),0.,1.),.6);float tpF=smoothstep(0.,1.,clamp(min((vW.z+9.)/16.,(uMZ-1.-vW.z)/16.),0.,1.));tp=mix(tp,tpF,smoothstep(5.,13.,off));
+  float depth=vW.y-mix(-1.05-(off-13.7)*.25,ground(off,tp),smoothstep(30.,14.,off)),far=smoothstep(8.,95.,off);
+  /* warna: pirus dangkal → biru laut → biru tua */
+  vec3 col=mix(vec3(.42,.80,.76),vec3(.16,.58,.70),smoothstep(.08,.8,depth));
+  col=mix(col,vec3(.07,.33,.52),clamp(smoothstep(.9,3.5,depth)*.55+far*.6,0.,1.));
+  vec3 N=normalize(vN);
+  /* riak halus (garis-garis tipis seperti foto batu) + normal kecil untuk kilau */
+  float r1=sin(dot(vW.xz,vec2(.9,.35))*5.+uT*2.1+vn(vW.xz*.6)*4.),r2=sin(dot(vW.xz,vec2(-.3,1.))*6.3-uT*1.7+vn(vW.xz*.5+7.)*4.);
+  vec3 Nd=normalize(N+vec3(r1*.07+r2*.05,0.,r2*.07-r1*.03));
+  /* bayangan cel 2 nada di lereng gelombang */
+  col*=mix(.94,1.04,smoothstep(.3,.9,dot(Nd,uSun)));
+  col*=1.+.05*smoothstep(.6,.85,r1*.5+.5)*(1.-far*.5);
+  /* busa bibir pantai: pinggiran putih bergerigi + garis ombak yang maju-mundur */
+  vec2 rq=mat2(.8,-.6,.6,.8)*vW.xz;float nz=fbm(rq*1.9+vec2(0.,uT*.2))*.9;
+  float shore=step(depth,.035+nz*.09);
+  float wl=fract(uT*.11),band=.12+wl*.5,nb=vn(vW.xz*1.8+vec2(uT*.1,0.));float wave=step(abs(depth-band-nb*.06),.012+nb*.02)*(1.-wl)*step(.3,nb);
+  float shoreF=max(shore,wave)*step(off,16.);
+  col=mix(col,vec3(.97,.99,1.),shoreF);
+  float a=mix(.5,1.,smoothstep(.0,.6,depth));a=max(a,shoreF);
+  gl_FragColor=vec4(col,a);
+#include <fog_fragment>
+}`});})();
+SEAMAT.uniforms.uCoast.value=(()=>{const N=2048,Z0=-140,ZL=330,d=new Float32Array(N*4);for(let i=0;i<N;i++)d[i*4]=coastX(Z0+(i+.5)/N*ZL);const ct=new THREE.DataTexture(d,N,1,THREE.RGBAFormat,THREE.FloatType);ct.minFilter=ct.magFilter=THREE.NearestFilter;ct.generateMipmaps=false;ct.needsUpdate=true;return ct})();
+const SEAG=new THREE.PlaneGeometry(250,330,94,120),SEA=new THREE.Mesh(SEAG,SEAMAT);SEA.renderOrder=-1;const SEAMAPX=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#e9f1f0';c.fillRect(0,0,256,256);
   for(let i=0;i<900;i++){const x=R()*256,y=R()*256,w=6+R()*26;c.strokeStyle=R()<.5?'rgba(255,255,255,'+(.35+R()*.5)+')':'rgba(150,185,195,'+(.25+R()*.3)+')';c.lineWidth=1+R()*2.2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+w/2,y-2-R()*3,x+w,y);c.stroke()}
-  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(22,28);return t})();SEA.material.needsUpdate=true;SEAG.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(SEAG.attributes.position.count*3),3));
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(22,28);return t})();SEAG.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(SEAG.attributes.position.count*3),3));
 SEA.rotation.x=-Math.PI/2;SEA.position.set(169,-.3,25);SEA.receiveShadow=true;SEA.raycast=()=>{};world.add(SEA);
 const DUMG=new THREE.Group();{let bi=0,bd=1e9;RIV.forEach((p,i)=>{const d=Math.abs(p[0]-coastX(p[1]));if(d<bd){bd=d;bi=i}});const a=RIV[Math.max(0,bi-3)],b=RIV[Math.min(RIV.length-1,bi+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l,c=RIV[bi];
   for(let t=3.4;t<7.5;t+=.75)for(const sd of[-1,1]){const o=3.3+R()*1.2,x=c[0]+tx*t-tz*sd*o,z=c[1]+tz*t+tx*sd*o,s2=.22+R()*.3;if(EDGES.some(e=>e.pts.some(p=>(p[0]-x)**2+(p[1]-z)**2<7.3)))continue;add(new THREE.DodecahedronGeometry(s2,0),pick(['#8c8c86','#7a776f','#9b978d','#6d6a63']),DUMG,x,-.15-Math.max(0,t-4)*.07,z,{ry:R()*6,rx:R(),edge:false});
@@ -73,10 +120,7 @@ const ROCKW=new THREE.Group();world.add(ROCKW);const ROCKX=new THREE.Group();for
   if(R()<.35)add(new THREE.DodecahedronGeometry(.12+R()*.15,0),'#9b978d',tgt,cx-.6-R()*1.4,-.02,z,{ry:R()*6,edge:false})}
 {const MRr=Math.random;for(let z=MZ+3.2;z<95;z+=.85){const cx=z>62?COAST[COAST.length-1][0]:coastX(z),n=MRr()<.6?2:1;for(let k=0;k<n;k++){const s2=.18+MRr()*.4,rx=cx+.2+MRr()*1.6;if(EDGES.some(e=>e.pts.some(p=>(p[0]-rx)**2+(p[1]-z)**2<8.4)))continue;add(new THREE.DodecahedronGeometry(s2,0),['#8c8c86','#7a776f','#9b978d','#6d6a63','#a8a49a'][Math.floor(MRr()*5)],ROCKW,rx,-.06+s2*.25,z+(MRr()-.5)*.8,{ry:MRr()*6,rx:MRr(),edge:false})}}}
 const SEAP=SEAG.attributes.position,SEAX=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getX(i)),SEAY=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getY(i));let TIDE=0;const SEAC=SEAG.attributes.color;const SHOREW=[0,.33,.66].map(ph=>{const pos=[],idx=[];COAST.forEach((p,i)=>{pos.push(p[0],0,p[1]-.0,p[0]+.5,0,p[1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});const m=new THREE.Mesh(flatGeo(pos,idx),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.raycast=()=>{};world.add(m);return{m,ph}});
-function stepSea(){{const tw=Math.sin(HOUR/12.4*Math.PI*2);TIDE=tw>0?tw*.04:tw*.24}SEA.position.y=-.32+TIDE;for(let i=0;i<SEAP.count;i++){const x=SEAX[i]+169,z=-SEAY[i]+25,near=clamp((x-50)/30,0,1);
-  const h=(Math.sin(x*.42-T*1.6)*.13+Math.sin(z*.37-T*1.05)*.08+Math.sin((x*.6+z)*.9+T*2.2)*.04+Math.sin(x*.11-T*.7)*.09)*(.45+near);SEAP.setZ(i,h);
-  const f=clamp((h-.24)/.12,0,1)*.6,g2=clamp((h+.1)/.4,0,1)*.06,dp=clamp((x-46)/60,0,1);SEAC.setXYZ(i,(.35-.08*dp)+g2+f*.5,(.64-.08*dp)+g2+f*.3,(.69-.04*dp)+g2+f*.26)}SEAP.needsUpdate=true;SEAC.needsUpdate=true;
-  for(const w of SHOREW){const k=((T*.12+w.ph)%1);w.m.position.x=9-k*6.5;w.m.position.y=-.3+TIDE+.03;w.m.material.opacity=Math.sin(k*Math.PI)*.7}}
+function stepSea(){{const tw=Math.sin(HOUR/12.4*Math.PI*2);TIDE=tw>0?tw*.04:tw*.24}SEA.position.y=-.32+TIDE;SEAMAT.uniforms.uT.value=T;SEAMAT.uniforms.uMZ.value=MZ;for(const w of SHOREW)w.m.visible=false}
 {const Ls=COAST.map(p=>[p[0]+1.7,p[1]]),pos=[],idx=[];const cols=[[1.7,-.02],[4.5,-.03],[7.6,-.12],[10.5,-.5],[14,-1.05]];
   const inRiv=i=>{const x=COAST[i][0]+4,z=COAST[i][1];return RIV.some(p=>(p[0]-x)**2+(p[1]-z)**2<10.9)};Ls.forEach((p,i)=>{const tp=Math.min(1,Math.max(0,(p[1]+5)/3),Math.max(0,(MZ-2.6-p[1])/4.5))**.6;cols.forEach(([o,y])=>{pos.push(COAST[i][0]+1.7+(o-1.7)*tp,y*tp-.02*(1-tp),p[1])});if(i&&COAST[i-1][1]>=-5&&COAST[i][1]<MZ-.5&&!inRiv(i)&&!inRiv(i-1)){const k=(i-1)*5;for(let c=0;c<4;c++)idx.push(k+c,k+c+1,k+5+c,k+c+1,k+6+c,k+5+c)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));{const uv=[];for(let i=0;i<pos.length;i+=3)uv.push(pos[i]/3,pos[i+2]/3);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))}g.setIndex(idx);g.computeVertexNormals();
@@ -88,13 +132,16 @@ function stepSea(){{const tw=Math.sin(HOUR/12.4*Math.PI*2);TIDE=tw>0?tw*.04:tw*.
 {const oe=EDGES.find(q=>q.out);if(oe){OUTX=ND[oe.a][0]-2.5;for(const p of oe.pts)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)OUTG.add((Math.round(p[0])+dx)+','+(Math.round(p[1])+dz))}}
 const ROADP=[],RIVP=RIV.filter((_,i)=>i%2===0);
 EDGES.forEach(e=>{if(e.out){e.wide=1;ribbon(e.pts,6.8,.012,'#d9cfbb');ribbon(e.pts,5.5,.03,'#7b766f');const Lm=e.pts,mg=new THREE.Group();let acc=0;for(let i=0;i+3<Lm.length;i+=3){const a=Lm[i],b=Lm[i+3],c0=e.cum[i],c1=e.cum[i+3];if(c0<10||c1>e.len-4)continue;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(b[0]-a[0],b[1]-a[1]),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
-    add(BX(.34,.32,len+.02),(i/3|0)%2?'#c2412f':'#f6f4ef',mg,mx,.16,mz,{ry,edge:false});add(BX(.36,.04,len+.03),'#8c8c86',mg,mx,.34,mz,{ry,edge:false,cs:false});acc+=len;if(acc>3){acc=0;add(ICO(.24),'#5f9a55',mg,mx,.5,mz,{edge:false})}}mergeGroup(mg);world.add(mg)}else{ribbon(e.pts,3.7,.012,'#d9cfbb');ribbon(e.pts,2.5,.03,'#7b766f');dashes(e.pts,e.cum,.12,.045,'#efe6d2')}e.pts.forEach((p,i)=>{if(i%2===0)ROADP.push(p)})});
+    add(BX(.34,.32,len+.02),(i/3|0)%2?'#c2412f':'#f6f4ef',mg,mx,.16,mz,{ry,edge:false});add(BX(.36,.04,len+.03),'#8c8c86',mg,mx,.34,mz,{ry,edge:false,cs:false});acc+=len;if(acc>3){acc=0;add(ICO(.24),'#5f9a55',mg,mx,.5,mz,{edge:false})}}mergeGroup(mg);world.add(mg)}else{ribbon(e.pts,3.7,.012,'#d9cfbb');ribbon(e.pts,2.5,.03,'#7b766f');if(!(/^R[NESW]$/.test(e.a)&&/^R[NESW]$/.test(e.b)))dashes(e.pts,e.cum,.12,.045,'#efe6d2')}e.pts.forEach((p,i)=>{if(i%2===0)ROADP.push(p)})});
 add(new THREE.CylinderGeometry(RR+1.85,RR+1.85,.02,48),'#d9cfbb',world,RC[0],0,RC[1],{edge:false,cs:false});
 Object.values(ND).forEach(([x,z])=>{add(CYL(1.85,1.85,.02,20),'#d9cfbb',world,x,.003,z,{edge:false,cs:false});add(CYL(1.25,1.25,.02,20),'#7b766f',world,x,.024,z,{edge:false,cs:false})});
+/* garis tengah bundaran alun-alun: lingkaran putih utuh */
+{const rm=new THREE.Mesh(new THREE.RingGeometry(RR-.06,RR+.06,120),M2('#efe6d2'));rm.rotation.x=-Math.PI/2;rm.position.set(RC[0],.047,RC[1]);rm.raycast=()=>{};world.add(rm)}
 const md=(x,z,arr)=>{let m=1e9;for(const p of arr){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m)m=d}return Math.sqrt(m)};
 // jembatan: pagar di ruas yang melintasi sungai
+const BRP=[];
 EDGES.forEach(e=>{const[L,Rr]=sides(e.pts,3);e.pts.forEach((p,i)=>{if(i%2||md(p[0],p[1],RIV)>2.4)return;
-  box(world,.16,.5,.16,'#ece6da',L[i][0],.03,L[i][1],{edge:false});box(world,.16,.5,.16,'#ece6da',Rr[i][0],.03,Rr[i][1],{edge:false})})});
+  BRP.push(box(world,.16,.5,.16,'#ece6da',L[i][0],.03,L[i][1],{edge:false}),box(world,.16,.5,.16,'#ece6da',Rr[i][0],.03,Rr[i][1],{edge:false}))})});
 // zebra cross di setiap simpang, sebelum garis tengah dimulai
 const ZD=2.7;
 function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir>0?p[0]:p[L];b=dir>0?p[1]:p[L-1]}else{a=dir>0?p[L-1]:p[1];b=dir>0?p[L]:p[0]}
@@ -139,7 +186,7 @@ function boat(type){const g=new THREE.Group(),c=pick(['#2f7fb8','#c2412f','#3f8a
   else{add(hullGeo(8,2.2,1.1),M2('#7a2f28'),g,0,0,0);add(deckGeo(8,2.2,1.05),M2('#8c8c86'),g,0,0,0,{edge:false});
     box(g,1.9,1.3,1.5,'#f4efe6',0,1.05,-2.6);box(g,1.6,.8,1.2,'#f4efe6',0,2.35,-2.6);box(g,1.62,.25,1.22,'#3d4f5c',0,2.7,-2.55,{edge:false});add(CYL(.2,.25,1,10),'#c2412f',g,0,3.4,-3.1);
     for(let i=0;i<3;i++)box(g,1.6,.85,1.4,pick(['#c2412f','#3f7fb5','#3f8a5e','#e3b23c','#d2693f']),0,1.05,-.7+i*1.5);H0=.55}
-  mergeGroup(g);g.userData.y0=-H0;return g}
+  mergeGroup(g);g.userData.y0=-H0;g.userData.btype=type;return g}
 const boats=[];
 [['kargo',60,21.2,H,0],['motor',63,28.5,H+.3,0],['motor',64.5,15,.4,0],['jukung',61,10,.3,0],['jukung',61.5,45.5,-.2,0],['jukung',62,57,.6,0],
  ['motor',100,25,0,{cx:94,cz:25,r:7,w:.05,a:0}],['jukung',76,62,0,{cx:74,cz:60,r:4,w:-.09,a:2}],['motor',90,0,0,{cx:86,cz:0,r:6,w:.07,a:4}]].forEach(([t,x,z,ry,orb])=>{

@@ -40,7 +40,7 @@ function clickAt(x,y){const r=hit(x,y);if(r&&r.a&&!r.a.dead)openPerson(r.a);else
 const ROLES={preman:'Preman',mafia:'Mafia',aparat:'Aparat',pemerintah:'Pemerintah'};
 const PANGKAT=['Bripda','Brigadir','Ipda','Iptu','AKP','Kompol','AKBP (Kapolres)'];
 const S={day:1,role:null,wallet:2,bank:0,heat:8,dendam:0,unemp:14,unempMod:0,appr:58,apprMod:0,kas:120,mafiaRel:60,anak:0,judi:0,beking:0,pangkat:1,prestasi:0,tip:0,hide:0,bansos:0,speed:1,paused:false,used:{},flags:{},queue:[],dead:0};
-const jt=n=>{const v=Math.round(n*1e6);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};const mil=n=>'Rp '+(Math.round(n*10)/10).toLocaleString('id-ID')+' miliar';
+const jt=n=>{const v=Math.round(n*1e6);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};const mil=n=>{const v=Math.round(n*1e9);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};
 const owned=t=>B.filter(b=>b.owner==='Kamu'&&(!t||b.tag===t));
 const logL=$('#logL');
 function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent='H'+(S.cal||1);li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}

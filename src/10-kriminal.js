@@ -96,16 +96,16 @@ BA.gadai.unshift({r:'PM',l:'Jual emas curian',note:'Ditaksir sesuai harga emas h
 
 /* format Rupiah penuh di semua teks */
 function rpFix(t){return t.replace(/([+−-]?)\s?(?:Rp\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s?jt\b/g,(m,sg,n)=>{const v=Math.round(parseFloat(n.replace(/\./g,'').replace(',','.'))*1e6);return(sg||'')+'Rp '+v.toLocaleString('id-ID')})
-  .replace(/Kas( kota)? ([+−-])\s?(\d+(?:,\d+)?)(?![\d.,]*\s?(?:miliar|Rp))/g,(m,k,sg,n)=>'Kas'+(k||'')+' '+sg+'Rp '+n+' miliar')}
+  .replace(/Kas( kota)? ([+−-])\s?(\d+(?:,\d+)?)(?![\d.,]*\s?(?:miliar|Rp))/g,(m,k,sg,n)=>'Kas'+(k||'')+' '+sg+'Rp '+n+' miliar').replace(/Rp\s?(\d+(?:,\d+)?)\s?miliar/g,(m,n)=>'Rp '+Math.round(parseFloat(n.replace(',','.'))*1e9).toLocaleString('id-ID'))}
 function rpWalk(n){if(n.nodeType===3){const v=rpFix(n.data);if(v!==n.data)n.data=v;return}if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE')return;for(const c of n.childNodes)rpWalk(c)}
 rpWalk(document.body);new MutationObserver(L=>{for(const m of L){if(m.type==='characterData')rpWalk(m.target);else m.addedNodes.forEach(rpWalk)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 
 /* ---------- r36: preman kerja untuk Mafia (Keluarga Wiranata) ---------- */
 let JOB=null,CARGOCB=null,JOBRIDE=null,DETN='Detektif Haris';
 function _r36_bossB(){return B.find(b=>b.kind==='elit'&&/Wiranata/.test(b.owner||''))||B.find(b=>b.kind==='elit')}
-function hatBlack(p){const L=limbs(p);if(!L)return;add(CYL(.17,.17,.02,10),'#111',L.body,0,1.0,0,{edge:false,cs:false});add(CYL(.1,.11,.12,10),'#111',L.body,0,1.07,0,{edge:false,cs:false})}
+function hatBlack(p){const L=limbs(p);if(!L)return;add(CYL(.1,.1,.01,14),MP('#151515'),L.body,0,.982,.004,{edge:false,cs:false,ink:true});add(CYL(.056,.06,.065,14),MP('#151515'),L.body,0,1.015,.004,{edge:false,cs:false,ink:true});add(CYL(.061,.061,.012,14),MP('#5a1f1f'),L.body,0,.993,.004,{edge:false,cs:false})}
 function goon(){const p=person({shirt:'#151515',pants:'#151515',type:.65});hatBlack(p);return p}
-function detektif(){const p=person({shirt:'#b89a6a',pants:'#3a3532',type:.65});const L=limbs(p);if(L){add(CYL(.17,.17,.02,10),'#6d5a48',L.body,0,1.0,0,{edge:false,cs:false});add(CYL(.1,.11,.1,10),'#6d5a48',L.body,0,1.06,0,{edge:false,cs:false})}return p}
+function detektif(){const p=person({shirt:'#b89a6a',pants:'#3a3532',type:.65});const L=limbs(p);if(L){add(CYL(.1,.1,.01,14),MP('#6d5a48'),L.body,0,.982,.004,{edge:false,cs:false,ink:true});add(CYL(.055,.06,.06,14),MP('#6d5a48'),L.body,0,1.012,.004,{edge:false,cs:false,ink:true})}return p}
 function meFree(){if(!me.o)return;if(me.o.parent!==world){const wp=new THREE.Vector3();me.o.getWorldPosition(wp);world.add(me.o);me.o.position.set(wp.x,.04,wp.z)}me.o.scale.setScalar(1.2);me.o.rotation.set(0,me.o.rotation.y,0);rest(me.o);me.o.visible=true}
 function meGo(x,z,cb){const go=()=>{if(!me.o){cb&&cb();return}if(me.busy){wait(.5,go);return}walkTo(x,z,cb)};go()}
 function bossTalk(lines,cb){const b=bossB();if(!b){cb&&cb();return}const P=frontOf(b,0,.4),p=person({shirt:'#f6f4ef',pants:'#1d1b1a',type:.65});p.position.set(P[0],.04,P[1]);p.rotation.y=b.ry||0;world.add(p);
@@ -210,7 +210,7 @@ function bossesInit(){if(BOSSES)return BOSSES;const E=B.filter(b=>b.kind==='elit
 function bossB(){bossesInit();return(CURB&&CURB.b)||(BOSSES[0]&&BOSSES[0].b)}
 const JOBN={cargo:['Jemput paket di laut',8],demo:['Demo pesanan',8],rampok:['Pimpin perampokan Pegadaian',0],tabrak:['Cipta kondisi: tabrak lari',15],bakar:['Bakar gedung saingan',10]};
 function newOffer(){if(S.role!=='preman'||S.jailed||OFFERS.length>=2)return;const act=bossesInit().filter(x=>!x.out&&x.b);if(!act.length)return;const bs=act[Math.floor(R()*act.length)];
-  let ks=Object.keys(JOBN);if(S.anak<3)ks=ks.filter(k=>k!=='rampok');const job=ks[Math.floor(R()*ks.length)];OFFERS.push({bs,job,day:S.day});
+  let ks=Object.keys(JOBN);if(S.anak<3)ks=ks.filter(k=>k!=='rampok');if(!S.cctv||!S.cctv.length)ks=ks.filter(k=>k!=='cctv');const job=ks[Math.floor(R()*ks.length)];OFFERS.push({bs,job,day:S.day});
   toast('📞','Telepon dari '+bs.nm,bs.fam+' menawarkan: '+JOBN[job][0]+(JOBN[job][1]?' · '+jt(JOBN[job][1]):' · 60% hasil'),'Lihat',()=>jobModal());log(bs.nm+' ('+bs.fam+') menelepon dengan tawaran kerja.','hot');render()}
 let OFFT=70+Math.random()*60;function offerLoop(){wait(OFFT,()=>{newOffer();OFFT=DAYLEN*(.5+Math.random()*.5);offerLoop()})}offerLoop();
 function report(pay,txt,cb){const bs=CURB||bossesInit()[0];toast('📞','Lapor ke '+bs.nm,txt,'Lihat',()=>{cam.follow=me.o||null});
@@ -235,7 +235,7 @@ function jobModal(){if(S.role!=='preman')return;bossesInit();const cg=Math.round
     ${OFFERS.length?OFFERS.map((o,i)=>`<button class="opt" type="button" data-o="${i}" ${busy||(o.job==='rampok'&&S.anak<3)?'disabled':''}><b>${o.bs.nm}: ${JOBN[o.job][0]}</b><small>${busy?'Selesaikan kerjaan yang sekarang dulu':o.job==='rampok'?(S.anak<3?'Butuh 3 anak buah':'60% hasil rampokan untukmu'):'Bayaran '+jt(JOBN[o.job][1])}</small></button>`).join(''):'<p class="sub">Belum ada tawaran. Bos-bos biasanya menelepon 1–2 kali sehari.</p>'}
     <button class="opt" type="button" id="jh" ${cg<30||busy?'disabled':''}><b>Minta Bos urus detektif</b><small>${cg<30?'Belum ada yang mengincarmu':'Bayar '+jt(5)+' · 4 orang berbaju hitam memburu '+DETN}</small></button><button type="button" id="cx">Tutup</button></div>`,
   ()=>{$('#cx').onclick=hideModal;$('#jh').onclick=()=>{hideModal();bossHelp()};mbox.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{hideModal();const o=OFFERS.splice(+x.dataset.o,1)[0];if(!o||o.bs.out){log('Tawaran itu sudah tidak berlaku.');return}
-    CURB=o.bs;JOB=o.job;({cargo:jobCargo,demo:jobDemo,rampok:jobRampok,tabrak:jobTabrak,bakar:jobBakar})[o.job]()})})}
+    CURB=o.bs;JOB=o.job;({cargo:jobCargo,demo:jobDemo,rampok:jobRampok,tabrak:jobTabrak,bakar:jobBakar,cctv:()=>jobCctv()})[o.job]()})})}
 
 /* bakar gedung */
 const BURNK=['men','kum','umkm','deret','cafe','warnet','karaoke'];
@@ -287,17 +287,17 @@ function stepSportCars(dt){if(!S.role||!SPORT||!SPC.stalls.length)return;SPC.t-=
   else if(free.length&&clearAt(X[0],X[1],null)){const st=pick(free),n=nearestOnEdge(SPORT.x,SPORT.z0),r=n.e.pts[n.i];let pts=route(X[0],X[1],r[0],r[1]);if(pts.length<2)return;st.res=1;SPC.mv++;const v=spCar(),sg=Math.sign(st.x-SPORT.x)||1,ax=st.x+sg*1.8;v.position.set(X[0],.04,X[1]);world.add(v);
     mover(v,[...pts,[SPORT.x,SPORT.z0-.3],[SPORT.x,SPORT.z1],[SPORT.x+sg*1.2,lz+.2],[ax,lz]],7,.45,()=>{const m=mover(v,[[ax,lz],[st.x+sg*.6,lz-.7],[st.x,st.z]],1.4,0,()=>{v.rotation.y=0;PARKV.add(v);st.car=v;st.res=0;SPC.mv--});m.rev=1})}}
 function r29Init(){const ka=B.find(b=>b.name==='Kafe Apung Kali Mati');if(ka&&ka.g){const sd=ka.apSide||1,st=person({shirt:'#2f6b6e'}),P=LW(ka,0,-sd*1.3);st.position.set(P[0],.24,P[1]);st.rotation.y=(ka.ry||0)+(sd>0?0:Math.PI);world.add(st);const L=st.userData.limbs;tween(1e6,()=>{L.aR.rotation.x=-.5+Math.sin(T*2.5)*.35});
-    ka.apSlots=[];if(ka.apPark&&ka.apG)for(let k=0;k<3;k++){const sl={x:ka.apPark*4.7-.8+k*.75,z:sd*3.45,m:null,res:0};if(k<2){const m=motorP();m.position.set(sl.x,-.06,sl.z);m.rotation.y=sd>0?0:Math.PI;ka.apG.add(m);sl.m=m}ka.apSlots.push(sl)}
+    ka.apSlots=[];if(ka.apPark&&ka.apG)for(let k=0;k<3;k++){const sl={x:ka.apPark*4.7-.8+k*.75,z:sd*3.45,m:null,res:0};if(k<2){const m=parkedMotor();m.position.set(sl.x,-.06,sl.z);m.rotation.y=sd>0?0:Math.PI;ka.apG.add(m);sl.m=m}ka.apSlots.push(sl)}
     const stair=[LW(ka,0,sd*3.05),LW(ka,0,sd*1.3)];
     const bike={slots:()=>ka.apSlots,arrive(V,q){const sl=ka.apSlots.find(x=>!x.m&&!x.res);if(!sl)return false;const SW=LW(ka,sl.x,sl.z),S0=q.path[0],b=freeAgentNear(S0[0],S0[1],28,'m');if(!b)return false;sl.res=1;b.keepBody=1;removeAgent(b);const o=b.o;
-        mover(o,[[o.position.x,o.position.z],S0,SW],3,0,()=>{world.remove(o);const m=motorP();m.position.set(sl.x,-.06,sl.z);m.rotation.y=sd>0?0:Math.PI;ka.apG.add(m);sl.m=m;sl.res=0;const p=person();q.p=p;q.bike=sl;p.position.set(SW[0],.04,SW[1]);world.add(p);q.path=[SW,...stair,LW(ka,q.sp.x,q.sp.z)];mover(p,q.path,1.2,0,()=>visArrive(V,q))});return true},
+        mover(o,[[o.position.x,o.position.z],S0,SW],3,0,()=>{world.remove(o);const m=parkedMotor();m.position.set(sl.x,-.06,sl.z);m.rotation.y=sd>0?0:Math.PI;ka.apG.add(m);sl.m=m;sl.res=0;const p=person();q.p=p;q.bike=sl;p.position.set(SW[0],.04,SW[1]);world.add(p);q.path=[SW,...stair,LW(ka,q.sp.x,q.sp.z)];mover(p,q.path,1.2,0,()=>visArrive(V,q))});return true},
       leave(V,q,fast){const sl=q.bike,p=q.p,SW=LW(ka,sl.x,sl.z);sl.res=1;mover(p,[[p.position.x,p.position.z],stair[1],stair[0],SW],fast?2.2:1.2,0,()=>{world.remove(p);if(sl.m)ka.apG.remove(sl.m);sl.m=null;if(V.c.seats)q.sp.v=0;visRm(V,q);
         const o=motor(),S0=LW(ka,0,sd*4.7),n=nearestOnEdge(S0[0],S0[1]),r=n.e.pts[n.i];o.position.set(SW[0],.04,SW[1]);world.add(o);mover(o,[SW,S0,r],3,0,()=>{sl.res=0;if(ADOPTN<30&&agents.filter(x=>x.kind==='m'&&!x.dead).length<14)adoptAgent(o,'m');else{const X=XO();let pts=route(r[0],r[1],X[0],X[1]);if(pts.length<2)pts=[r,X];mover(o,pts,6,.6,()=>world.remove(o))}})})}};
     if(ka.seats)visLoop(ka,{seats:b=>b.seats,every:[6,12],max:4,stay:[30,70],y:0,bike,path:(b,sp)=>[LW(b,0,sd*4.7),...stair,LW(b,sp.x,sp.z)],say:()=>['Kopi susu satu!','Adem ya di sini','Pisang goreng ada?','Nongkrong dulu, Bro']})}
   const ps=named['Pasar Sembako Sukamaju'];if(ps){const sp=[];for(let i=0;i<8;i++)sp.push({x:-ps.w/2+.6+i*(ps.w-1.2)/7,z:ps.d/2+.5,ry:Math.PI});visLoop(ps,{spots:()=>sp,every:[1.2,3],max:9,stay:[6,14],say:()=>['Cabai sekilo berapa?','Beras 5 kilo ya','Minyak naik lagi?','Telur sekilo, Bu','Bawang merah ada?','Gula pasir satu']})}
   B.filter(b=>b.kind==='kuliner').forEach(b=>visLoop(b,{seats:b=>b.seats,every:[2.5,6],max:10,stay:[25,60],rain:1,y:.1,say:()=>['Pecel lele dua!','Sambelnya mantap','Es teh manis satu','Nambah nasi, Bu','Sate sepuluh tusuk','Baksonya urat ya']}));
   B.filter(b=>b.shops).forEach(b=>visLoop(b,{spots:rukoSpots,every:[3,7],max:5,stay:[6,14],say:(b,sp)=>sp.t?['Ada '+pick(RUKOT[sp.t].it)+'?','Yang ini berapa?','Diskon dong, Koh','Bungkus ya']:['Tutup ya?']}));
-  B.filter(b=>b.motG).forEach(b=>{for(let k=0;k<3;k++){const m=motorP();m.position.set(-b.w/2+.45+k*(b.w-.9)/3,.04,0);b.motG.add(m)}});
+  roadsideMotors(16);
   {const pg=named['Pegadaian Tanjung Sari'];if(pg)visLoop(pg,{spots:b=>[{x:b.w/2-.55,z:b.d/2+.6,ry:Math.PI},{x:-.3,z:b.d/2+.7,ry:Math.PI},{x:.6,z:b.d/2+1.2,ry:Math.PI}],every:[6,12],max:3,stay:[6,12],say:()=>['Mau gadai emas, Pak','Tebus BPKB motor','Taksir cincin ini dong','Cicilan gadai, Bu','Buat bayar sekolah anak…']})}
   scheduleInit();cityInit();
   sportCarsInit()}
@@ -307,7 +307,14 @@ function stepFuel(dt){const sp=named['SPBU Jalan Utama'];if(!sp||!VEH||FUEL.a||!
   const f=sp.ry||0,Lp=(lx,lz)=>[sp.x+Math.cos(f)*lx+Math.sin(f)*lz,sp.z-Math.sin(f)*lx+Math.cos(f)*lz],E=Lp(0,sp.d/2+1.5),Pm=Lp(0,sp.d*.12-.05);
   const c=VEH.filter(a=>!a.dead&&a.st==='out'&&a.o.visible&&!(a.q&&a.q.length)&&!a.pit&&!a.follow&&Math.hypot(a.o.position.x-E[0],a.o.position.z-E[1])<5.5);if(!c.length||R()>.55)return;
   const a=pick(c),P=[a.o.position.x,a.o.position.z];a.pit=1;FUEL.a=a;a.q=[E,[Pm[0],Pm[1],4.5],[E[0],E[1],0,1],[P[0],P[1],0]];a.qdone=()=>{a.pit=0;FUEL.a=null;FUEL.t=4+R()*5};wait(2.2,()=>{if(a.pit)bubble(a.o,pick(['Pertalite 50 ribu','Full tank, Bang','Isi bensin dulu']),1.8)})}
-function stepWater(dt){stepSport(dt);stepVis(dt);stepCity(dt);stepPKL(dt);stepYacht(dt);for(const V of VIS)if(V.tick)V.tick(dt);stepVend(dt);stepRiverFish(dt);stepPier(dt);stepPasarTruck(dt);stepSportCars(dt);for(const q of TWINK)q.m.visible=Math.sin(T*2.6+q.ph)>-.45;stepRandomFire(dt);stepShop(dt);stepAmphib(dt);stepTransit(dt);stepFMK(dt);stepFisher(dt);stepGulls(dt);stepCats(dt);FLOW.offset.y-=dt*.22;stepSpray(dt);stepRipples(dt);if(S.role&&!SHIP.busy){SHIP.t-=dt;if(SHIP.t<=0){log('Kapal tanker niaga berangkat dari dermaga.');voyage('npc')}}boats.forEach(b=>{if(b.userData.voy)wakeFor(b,b.userData.wk,dt,.9)});stepNet(dt);boats.forEach((b,i)=>{if(b.userData.orb){b.userData.wk=b.userData.wk||{};wakeFor(b,b.userData.wk,dt,.4)}});
+/* pintu kaca Bank membuka saat ada orang di depannya */
+function stepBankDoor(dt){for(const b of B){const D=b.bankDoor;if(!D||!b.g||!b.g.parent)continue;const P=frontOf(b,0,.4);const nr=o=>o&&o.visible&&o.parent===world&&Math.hypot(o.position.x-P[0],o.position.z-P[1])<1.3;
+  let near=nr(me.o)||b.doorHold>0;if(!near)for(const V of VIS){if(V.b!==b)continue;for(const q of V.ppl)if(nr(q.p)){near=true;break}if(near)break}if(b.doorHold>0)b.doorHold-=dt;
+  D.k+=((near?1:0)-D.k)*Math.min(1,dt*5);D.L.position.x=-D.x0-D.op*D.k;D.R.position.x=D.x0+D.op*D.k}}
+/* pemain masuk ke dalam gedung yang punya pintu, lalu keluar lagi */
+function enterB(b,tx,tz,done){const P=frontOf(b,0,.15);b.doorHold=2.5;mover(me.o,[[me.o.position.x,me.o.position.z],P],2.2,0,()=>{me.o.visible=false;
+  wait(1.8,()=>{b.doorHold=2.2;me.o.position.set(P[0],.04,P[1]);me.o.visible=true;done();const Q=frontOf(b,.6,2.8);mover(me.o,[P,Q],2.2,0,()=>{})})})}
+function stepWater(dt){stepBankDoor(dt);stepSport(dt);stepVis(dt);stepCity(dt);stepPKL(dt);stepYacht(dt);for(const V of VIS)if(V.tick)V.tick(dt);stepVend(dt);stepRiverFish(dt);stepPier(dt);stepPasarTruck(dt);stepSportCars(dt);for(const q of TWINK)q.m.visible=Math.sin(T*2.6+q.ph)>-.45;stepRandomFire(dt);stepShop(dt);stepAmphib(dt);stepTransit(dt);stepFMK(dt);stepFisher(dt);stepGulls(dt);stepCats(dt);FLOW.offset.y-=dt*.22;stepSpray(dt);stepRipples(dt);if(S.role&&!SHIP.busy){SHIP.t-=dt;if(SHIP.t<=0){log('Kapal tanker niaga berangkat dari dermaga.');voyage('npc')}}boats.forEach(b=>{if(b.userData.voy&&b.visible)wakeFor(b,b.userData.wk,dt,.9)});stepNet(dt);boats.forEach((b,i)=>{if(b.userData.orb&&b.visible){b.userData.wk=b.userData.wk||{};wakeFor(b,b.userData.wk,dt,.4)}});
   if(S.role){swimT-=dt;if(swimT<=0){swimT=35+R()*45;if(!NIGHT&&!RAIN.on)swimmer()}}stepFuel(dt)}
 function nearMiss(){if(!me.o)return;const P=me.o.position,q=nearestOnEdge(P.x,P.z),s0=q.e.pts[clamp(q.i-28,0,q.e.pts.length-1)],s1=q.e.pts[clamp(q.i+28,0,q.e.pts.length-1)],mo=motor();
   mo.position.set(s0[0],.04,s0[1]);world.add(mo);mover(mo,[s0,[P.x+.6,P.z+.6],s1],10,.9,()=>world.remove(mo));wait(Math.hypot(P.x-s0[0],P.z-s0[1])/10,()=>{bubble(me.o,'Nyaris!',1.6,'bad');backOff(me.o,mo,.6)})}

@@ -14,9 +14,18 @@ function route(x0,z0,x1,z1){const A=nearestOnEdge(x0,z0),Z=nearestOnEdge(x1,z1);
 /* ---------- KENDARAAN ---------- */
 function taper(w,h,d1,d2,off){const k='t'+[w,h,d1,d2,off];if(GC[k])return GC[k];const g=new THREE.BoxGeometry(w,h,d1),p=g.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setZ(i,p.getZ(i)*d2/d1+off);g.computeVertexNormals();return GC[k]=g}
-function wheel(g,x,z,r=.17,wd=.14){const w=add(CYL(r,r,wd,12),'#26221f',g,x,r,z,{rz:Math.PI/2,edge:false});add(CYL(r*.5,r*.5,wd+.02,8),'#bdb8ae',w,0,0,0,{edge:false,cs:false});g.userData.wheels.push(w);return w}
+function wheelGeo(r,wd,rim='#d9d6cf'){const k='wh'+r+'_'+wd+rim;if(GC[k])return GC[k];const parts=[[CYL(r,r,wd,12),'#26221f'],[CYL(r*.62,r*.62,wd+.012,10),rim],[CYL(r*.26,r*.26,wd+.03,8),'#5d5a55']],geos=[],cols=[];
+  parts.forEach(([q,c])=>{const g2=q.toNonIndexed(),n=g2.attributes.position.count,C=new Float32Array(n*3),cc=new THREE.Color(c);for(let j=0;j<n;j++){C[j*3]=cc.r;C[j*3+1]=cc.g;C[j*3+2]=cc.b}geos.push(g2);cols.push(C)});
+  const g=concatGeo(geos,true);let N=0;cols.forEach(C=>N+=C.length);const CC=new Float32Array(N);let o=0;cols.forEach(C=>{CC.set(C,o);o+=C.length});g.setAttribute('color',new THREE.BufferAttribute(CC,3));return GC[k]=g}
+function wheel(g,x,z,r=.17,wd=.14,rim){const w=add(wheelGeo(r,wd,rim),vmat('t|{}|0|0',M('#26221f')),g,x,r,z,{rz:Math.PI/2,edge:false});w.userData.keep=1;g.userData.wheels.push(w);return w}
 const lights=(g,w,y,zf,zb)=>{for(const s of[-1,1]){glowBox(g,.16,.09,.04,'#fff3c4',s*(w/2-.13),y,zf);glowBox(g,.16,.08,.04,'#d23b2e',s*(w/2-.13),y,zb)}};
-let VCOL=null;function vehicle(type){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=type==='truk'||type==='angkot'?3.4:2;g.userData.job={sedan:'Pengusaha',angkot:'Sopir angkot',pickup:'Pedagang sayur',truk:'Sopir truk',polisi:'Polisi patroli'}[type];
+/* gaya cel kendaraan: kaca berkilau + garis putih pantulan, cat berkilap, garis tinta, mesh digabung */
+const GLASSC=new Set(['#4a5c68','#3d4f5c']);
+function vehStyle(g,k){const gl=[];g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&GLASSC.has('#'+o.material.color.getHexString())&&o.material.type==='MeshToonMaterial'){o.material=MP('#'+o.material.color.getHexString(),'kaca');gl.push(o)}});
+  gl.forEach(o=>{const pa=o.geometry.parameters;if(!pa||!pa.width)return;for(const[f,w]of[[-.18,.07],[.02,.035]]){const s=add(BX(.012,(pa.height||.3)*.8,w),glow('#e9f3f7'),o,0,0,0,{edge:false,cs:false,noink:true});s.rotation.x=.7;
+    s.position.set(0,0,f*(pa.depth||1));const s2=add(BX(.012,(pa.height||.3)*.8,w),glow('#e9f3f7'),o,0,0,0,{edge:false,cs:false,noink:true});s2.rotation.x=.7;s.position.x=pa.width/2+.004;s2.position.set(-pa.width/2-.004,0,f*(pa.depth||1))}});
+  g.userData.inkAll=1;texify(g,k);mergeGroup(g)}
+let VCOL=null;function vehicle0(type){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=type==='truk'||type==='angkot'?3.4:2;g.userData.job={sedan:'Pengusaha',angkot:'Sopir angkot',pickup:'Pedagang sayur',truk:'Sopir truk',polisi:'Polisi patroli'}[type];
   if(type==='sedan'||type==='polisi'){const c=type==='polisi'?'#f4f2ec':VCOL||rp(['#c2412f','#3f7fb5','#e9e4d8','#2b2420','#e3b23c','#7a8c96']);
     box(g,.86,.3,1.86,c,0,.16,0);add(taper(.76,.32,1.02,.62,-.05),'#4a5c68',g,0,.62,-.08);box(g,.74,.05,.6,c,0,.77,-.12);
     box(g,.9,.1,.1,'#3a3532',0,.16,.95,{edge:false});box(g,.9,.1,.1,'#3a3532',0,.16,-.95,{edge:false});lights(g,.86,.36,.94,-.94);
@@ -43,15 +52,18 @@ let VCOL=null;function vehicle(type){const g=new THREE.Group();g.userData.wheels
     box(g,1.06,.9,.95,'#d2693f',0,.22,1);box(g,1.08,.35,.4,'#4a5c68',0,.72,1.3,{edge:false});box(g,1.1,1.25,2.3,'#4f7a52',0,.3,-.7);box(g,1.12,.06,2.32,'#3c5e3f',0,1.55,-.7);
     box(g,1.08,.12,3.4,'#3a3532',0,.22,0,{edge:false});lights(g,1.06,.45,1.48,-1.86);
     for(const[x,z]of[[-.5,1],[.5,1],[-.5,-.8],[.5,-.8],[-.5,-1.4],[.5,-1.4]])wheel(g,x,z,.2,.18)}
-  texify(g,3);return g}
+  if(g.userData.siren)g.userData.siren.forEach(m=>m.userData.keep=1);vehStyle(g,3);return g}
 function motor(){const g=new THREE.Group();g.userData.wheels=[];wheel(g,0,.42,.15,.08);wheel(g,0,-.4,.15,.08);box(g,.16,.12,.08,'#2b2420',0,.5,.5,{edge:false});glowBox(g,.12,.08,.04,'#fff3c4',0,.52,.545);glowBox(g,.12,.05,.03,'#d23b2e',0,.4,-.48);for(const sd of[-1,1])glowBox(g,.04,.03,.03,'#ffb347',sd*.1,.46,.5);
   box(g,.12,.12,.8,'#2b2420',0,.2,0,{edge:false});box(g,.24,.3,.32,rp(['#c2412f','#2b2420','#3f7fb5','#e9e4d8']),0,.24,.32);
   box(g,.22,.1,.46,'#2b2420',0,.42,-.08,{edge:false});box(g,.46,.04,.04,'#5d5a55',0,.68,.36,{edge:false});
-  const ojol=R()<.55,jk=ojol?'#2f9e5b':rp(SHIRT);
-  box(g,.28,.34,.18,jk,0,.52,-.12,{edge:false});box(g,.24,.1,.36,rp(PANTS),0,.46,.05,{edge:false});
-  for(const s of[-1,1])add(BX(.07,.07,.36),jk,g,s*.16,.76,.06,{rx:.5,edge:false});
-  add(SPH(.11),rp(SKIN),g,0,.97,-.1,{edge:false});add(SPH(.135,10,.55),ojol?'#2f9e5b':rp(['#2b2420','#c2412f','#e9e4d8']),g,0,.98,-.11,{edge:false});
-  if(ojol&&R()<.5)box(g,.3,.3,.3,'#2f9e5b',0,.5,-.45);g.userData.ojol=ojol;texify(g,2);texify(g,3);return g}
+  const ojol=R()<.55,jk=ojol?'#2f9e5b':rp(SHIRT),sk=rp(SKIN),pn=rp(PANTS),O={edge:false},NI={edge:false,noink:true};
+  {const t=add(CYL(.13,.1,.32,12),MP(jk),g,0,.67,-.12,O);t.scale.z=.7;t.rotation.x=.18;const sh=add(SPH(.13,12,.5),MP(jk),g,0,.82,-.1,O);sh.scale.set(1,.4,.7);
+    for(const s of[-1,1]){const th=add(CYL(.05,.045,.34,8),MP(pn),g,s*.08,.5,.04,O);th.rotation.x=Math.PI/2;const sl=add(CYL(.042,.036,.36,8),MP(jk),g,s*.15,.74,.08,O);sl.rotation.x=1.05;add(SPH(.032,8),MP(sk,'kulit'),g,s*.17,.66,.24,O)}
+    add(CYL(.035,.04,.07,8),MP(sk,'kulit'),g,0,.88,-.08,O);const hd=add(SPH(.1,14),MP(sk,'kulit'),g,0,.97,-.08,O);hd.scale.set(.94,1.04,.98);
+    for(const s of[-1,1]){const w=add(SPH(.018,8),glow('#fbf7ef'),g,s*.036,.975,.004,NI);w.scale.set(1,1.1,.45);const ir=add(SPH(.012,8),MP('#241a14','kilap'),g,s*.035,.973,.011,NI);ir.scale.set(1,1.15,.4)}
+    const hm=add(SPH(.125,14,.6),MP(ojol?'#2f9e5b':rp(['#2b2420','#c2412f','#e9e4d8']),'kilap'),g,0,.99,-.09,O);hm.rotation.x=-.25;
+    const vz=add(SPH(.127,14,.22),MP('#3d4f5c','kaca'),g,0,.99,-.085,NI);vz.rotation.x=1.1}
+  if(ojol&&R()<.5)box(g,.3,.3,.3,'#2f9e5b',0,.5,-.45);g.userData.ojol=ojol;texify(g,2);vehStyle(g,3);return g}
 /* ---------- WARGA & LALU LINTAS DI JALAN ---------- */
 const G={};EDGES.forEach(e=>{(G[e.a]=G[e.a]||[]).push({e,dir:1});(G[e.b]=G[e.b]||[]).push({e,dir:-1})});
 const agents=[];const hbM=new THREE.MeshBasicMaterial();

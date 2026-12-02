@@ -60,7 +60,7 @@ function gusurAnim(L,done){const tg=L[0];if(!tg){done();return}const base=named[
   go(ex,gal,4.5,pts=>{const X=ex.userData.ex;let i=0;const next=()=>{const b=L[i++];if(!b){wait(1,()=>{done();mover(ex,pts.slice().reverse(),4.5,.6,()=>world.remove(ex));if(carPts)mover(car,carPts.slice().reverse(),8,.6,()=>world.remove(car));else world.remove(car)});return}
       const p=ex.position,ang=Math.atan2(b.x-p.x,b.z-p.z)-ex.rotation.y;tween(2.4,k=>{X.up.rotation.y=ang*Math.min(1,k*3);const d=Math.sin(Math.min(1,Math.max(0,(k-.3)/.7))*Math.PI*2);X.boom.rotation.x=-.6+Math.max(0,d)*.55;X.stick.rotation.x=1.3-Math.max(0,d)*.6;X.bk.rotation.x=.4+d*.5;
         if(k>.45&&b.g){b.g.rotation.z=Math.sin(T*30)*.05*(1-k);b.g.scale.y=Math.max(.05,1-(k-.45)/.55);if(R()<.25)dust(b.x+(R()-.5)*1.5,b.z+(R()-.5)*1.5)}},()=>{if(b.g){world.remove(b.g);b.gone=1}next()})};next()})}
-function damkarTruck(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=3.8;box(g,1.1,.9,1.05,'#c8372d',0,.25,1.2);box(g,1.12,.36,.45,'#4a5c68',0,.72,1.45,{edge:false});box(g,1.1,1,2.4,'#c8372d',0,.25,-.55);
+function damkarTruck0(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=3.8;box(g,1.1,.9,1.05,'#c8372d',0,.25,1.2);box(g,1.12,.36,.45,'#4a5c68',0,.72,1.45,{edge:false});box(g,1.1,1,2.4,'#c8372d',0,.25,-.55);
   box(g,1.12,.08,3.7,'#f2efe8',0,.72,0,{edge:false,cs:false});box(g,.5,.12,2.7,'#bdb8ae',0,1.28,-.4);for(let i=0;i<6;i++)box(g,.5,.04,.06,'#8d8f86',0,1.4,-1.6+i*.45,{edge:false});
   box(g,1.08,.12,3.7,'#3a3532',0,.2,0,{edge:false});g.userData.siren=[glowBox(g,.22,.1,.2,'#ff3b30',-.3,1.15,1.25),glowBox(g,.22,.1,.2,'#3b7bff',.3,1.15,1.25)];lights(g,1.1,.45,1.73,-1.8);
   for(const[x,z]of[[-.52,1.15],[.52,1.15],[-.52,-.6],[.52,-.6],[-.52,-1.25],[.52,-1.25]])wheel(g,x,z,.22,.16);texify(g,3);return g}
@@ -103,20 +103,20 @@ const LOOK={preman:{shirt:'#2b2420',pants:'#3d4a3a',type:.65},mafia:{shirt:'#efe
 const HOME={preman:'Pasar Sembako Sukamaju',mafia:'Club Neon Biru',aparat:'Polres Tanjung Sari',pemerintah:'Kantor Bupati'};
 const me={o:null,busy:0};
 function makeMe(fresh,at){const old=me.o;const o=person(LOOK[S.role]||LOOK.preman);o.scale.setScalar(1.2);o.rotation.order='YXZ';
-  if(S.role==='mafia')box(limbs(o).body,.06,.26,.02,'#c2412f',0,.48,.1,{edge:false,cs:false});
+  if(S.role==='mafia'){const t=add(BX(.022,.17,.006),MP('#c2412f','kilap'),limbs(o).body,0,.73,.077,{edge:false,cs:false});t.rotation.x=-.12}
   o.userData.star=add(new THREE.OctahedronGeometry(.15,0),glow('#ffd34f'),o,0,1.5,0,{edge:false,cs:false});
   let p;if(at)p=at;else if(old&&!fresh){p=[old.position.x,old.position.z];o.rotation.y=old.rotation.y}else{const hb=named[HOME[S.role]]||ps,n=nearestOnEdge(hb.x,hb.z),q=n.e.pts[n.i];p=[q[0]+.8,q[1]+.8]}
   if(old)world.remove(old);o.position.set(p[0],.04,p[1]);world.add(o);me.o=o}
 const RIVW=RIV.filter(p=>p[0]<57),inRiv=(x,z)=>md(x,z,RIVW)<2.7&&gd(RG,x,z,3)>1.4;
-function motorP(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;wheel(g,0,.42,.15,.08);wheel(g,0,-.4,.15,.08);box(g,.12,.12,.8,'#2b2420',0,.2,0,{edge:false});box(g,.26,.32,.36,'#c2412f',0,.24,.3);box(g,.24,.1,.5,'#2b2420',0,.44,-.1,{edge:false});
-  box(g,.5,.04,.04,'#5d5a55',0,.7,.38,{edge:false});box(g,.16,.12,.08,'#2b2420',0,.5,.5,{edge:false});glowBox(g,.12,.08,.04,'#fff3c4',0,.52,.545);glowBox(g,.12,.05,.03,'#d23b2e',0,.4,-.48);texify(g,3);return g}
+function motorP0(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;wheel(g,0,.42,.15,.08);wheel(g,0,-.4,.15,.08);box(g,.12,.12,.8,'#2b2420',0,.2,0,{edge:false});box(g,.26,.32,.36,'#c2412f',0,.24,.3);box(g,.24,.1,.5,'#2b2420',0,.44,-.1,{edge:false});
+  box(g,.5,.04,.04,'#5d5a55',0,.7,.38,{edge:false});box(g,.16,.12,.08,'#2b2420',0,.5,.5,{edge:false});glowBox(g,.12,.08,.04,'#fff3c4',0,.52,.545);glowBox(g,.12,.05,.03,'#d23b2e',0,.4,-.48);vehStyle(g,3);return g}
 function myVeh(){const r=S.role||'preman';if(me.car&&me.car.role===r)return me.car;if(me.car)world.remove(me.car.o);let o;
-  if(r==='preman')o=motorP();else if(r==='aparat')o=vehicle('polisi');else{VCOL=r==='mafia'?'#1d1b1a':'#f6f4ef';o=vehicle('sedan');VCOL=null;if(r==='pemerintah')box(o,.12,.12,.12,'#c2412f',.3,.82,.4,{edge:false})}
+  if(r==='preman')o=motorP();else if(r==='mafia')o=motorMafia();else if(r==='aparat')o=vehicle('polisi');else{VCOL='#f6f4ef';o=vehicle('sedan');VCOL=null;if(r==='pemerintah')box(o,.12,.12,.12,'#c2412f',.3,.82,.4,{edge:false})}
   const P=me.o.position,n=nearestOnEdge(P.x,P.z),q=n.e.pts[n.i],dx=P.x-q[0],dz=P.z-q[1],l=Math.hypot(dx,dz)||1;o.position.set(q[0]+dx/l*1.6,.04,q[1]+dz/l*1.6);o.rotation.y=Math.atan2(-dz,dx);world.add(o);
-  me.car={o,role:r,sp:r==='preman'?9:8};return me.car}
+  me.car={o,role:r,sp:r==='preman'||r==='mafia'?9:8};return me.car}
 function walkTo(x,z,done,force){if(!me.o||(me.busy&&!force))return;const P=me.o.position;if(S.role&&Math.hypot(x-P.x,z-P.z)>12){driveTo(x,z,done);return}walkFoot(x,z,done,force)}
 function driveTo(x,z,done){const c=myVeh(),cp=c.o.position,side=[cp.x+Math.cos(c.o.rotation.y)*.9,cp.z-Math.sin(c.o.rotation.y)*.9];
-  const go=()=>{let pts=route(cp.x,cp.z,x,z);pts.pop();if(pts.length<2){walkFoot(x,z,done,true);return}me.busy=1;const bike=c.role==='preman';if(bike){c.o.add(me.o);me.o.position.set(0,.12,-.12);me.o.rotation.set(0,0,0);me.o.scale.setScalar(1);sitDown(me.o);const L=me.o.userData.limbs;L.lL.rotation.x=L.lR.rotation.x=-1.2;L.aL.rotation.x=L.aR.rotation.x=-1.1}else me.o.visible=false;cam.follow=c.o;
+  const go=()=>{let pts=route(cp.x,cp.z,x,z);pts.pop();if(pts.length<2){walkFoot(x,z,done,true);return}me.busy=1;const bike=c.role==='preman'||c.role==='mafia';if(bike){c.o.add(me.o);me.o.position.set(0,.12,-.12);me.o.rotation.set(0,0,0);me.o.scale.setScalar(1);sitDown(me.o);const L=me.o.userData.limbs;L.lL.rotation.x=L.lR.rotation.x=-1.2;L.aL.rotation.x=L.aR.rotation.x=-1.1}else me.o.visible=false;cam.follow=c.o;
     mover(c.o,pts,c.sp,.6,()=>{const y=c.o.rotation.y;if(bike){world.add(me.o);me.o.scale.setScalar(1.2);rest(me.o)}me.o.rotation.y=y;me.o.position.set(c.o.position.x+Math.cos(y)*.9,.04,c.o.position.z-Math.sin(y)*.9);me.o.visible=true;me.busy=0;cam.follow=me.o;walkFoot(x,z,done,true)})};
   if(Math.hypot(P0(me).x-side[0],P0(me).z-side[1])>1.5)walkFoot(side[0],side[1],go,true);else go()}
 const P0=m=>m.o.position;
@@ -161,6 +161,7 @@ function doBuilding(a,b){if(!a)return;if(!me.o||me.busy){applyB(a,b);return}me.b
     if(/Bakar/.test(a.l))wait(1,()=>{fire(b,9);finish()});
     else if(/Demo|massa|Provokasi|mogok|sidang/i.test(a.l)){crowd(b,7);wait(1.2,finish)}
     else if(/Gerebek|Geledah|Razia|Rampok/.test(a.l))wait(1,()=>{finish();callVehicle('polisi',tx,tz,named['Polres Tanjung Sari'])});
+    else if(b.bankDoor)enterB(b,tx,tz,finish);
     else wait(1.1,finish)},true)}
 
 // ---- adegan kematian ----

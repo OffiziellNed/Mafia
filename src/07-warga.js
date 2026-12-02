@@ -8,7 +8,7 @@ const SEC=['Punya utang ke rentenir Wiranata.','Sepupunya ajudan Bupati.','Perna
 const GOS=['"Harga cabai naik lagi, Bang."','"Katanya proyek jalan itu cuma diaspal tipis."','"Anak saya belum dapat kerja sejak pabrik PHK."','"Orang-orang Wiranata makin sering nongkrong di pelabuhan."','"Bupati jarang kelihatan, sibuk ke Jakarta katanya."','"Polisi di pos itu bisa diajak damai."'];
 const SPECIAL=['Wartawan Kabar Tanjung','Wartawan Kabar Tanjung','Polisi lepas dinas','Polisi lepas dinas','Anak buah Wiranata','Anak buah Wiranata','Anak buah Wiranata','Ajudan Bupati','Penjual koran'];
 let spc=0;
-function identity(kind,o){const f=o.userData.female;const jobs=kind==='m'?(o.userData.ojol?['Ojol']:['Kurir','Pedagang keliling','Pengangguran','Preman kampung']):kind==='c'?[o.userData.job]:f?JP:JL;
+function identity(kind,o){const f=o.userData.female;const jobs=kind==='m'?(o.userData.ojol?['Ojol']:o.userData.preman?['Preman kampung']:['Kurir','Pedagang keliling','Pengangguran']):kind==='c'?[o.userData.job]:f?JP:JL;
  let job=spc<SPECIAL.length&&kind==='p'&&R()<.2?SPECIAL[spc++]:R()<S.unemp/100*1.2&&kind==='p'?'Pengangguran':rp(jobs);
  const id={nama:(f?rp(NP):rp(NL))+' '+rp(LN),umur:17+Math.floor(R()*45),job,trait:rp(TR),rel:45+Math.floor(R()*15),duit:Math.round((.1+R()*.8)*10)/10,
   secret:job==='Penjual koran'?'Dialah Si Pembisik. Semua rahasia kota lewat telinganya.':R()<.45?rp(SEC):null,known:0,inf:0,fol:0};

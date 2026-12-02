@@ -7,14 +7,14 @@ function loadRaw(){try{if(window.desktop&&window.desktop.load)return window.desk
 function saveInfo(){const j=loadRaw();if(!j)return null;try{const d=JSON.parse(j);return d&&d.S&&d.S.role?d:null}catch(e){return null}}
 function saveGame(silent){if(!S.role||S.jailed)return false;
   const s={};for(const k in S){if(k==='queue'||k==='paused')continue;const v=S[k];if(typeof v!=='function')s[k]=v}
-  const bs=[];B.forEach((b,i)=>{const o=B0[i];if(!o)return;const ch=b.kind!==o.kind||b.name!==o.name||b.owner!==o.owner||b.status!==o.status||b.bought||b.inc||b.shops;
+  const bs=[];B.forEach((b,i)=>{const o=B0[i];if(!o){bs.push({i,add:1,kind:b.kind,name:b.name,x:b.x,z:b.z,w:b.w,d:b.d,ry:b.ry,owner:b.owner,status:b.status});return}const ch=b.kind!==o.kind||b.name!==o.name||b.owner!==o.owner||b.status!==o.status||b.bought||b.inc||b.shops;
     if(ch)bs.push({i,kind:b.kind,name:b.name,owner:b.owner,status:b.status,inc:b.inc,split:b.split,partner:b.partner,bought:b.bought,shops:b.shops?b.shops.map(u=>({own:u.own,t:u.t,ten:u.ten,until:u.until})):undefined})});
   const boss=typeof BOSSES!=='undefined'&&BOSSES?BOSSES.map(x=>({nm:x.nm,out:x.out})):null;
   const ok=saveRaw(JSON.stringify({v:1,t:Date.now(),clk,S:s,B:bs,boss}));
   if(!silent)log(ok?'Permainan disimpan.':'Gagal menyimpan permainan.',ok?'ok':'hot');return ok}
 function loadGame(){const d=saveInfo();if(!d)return false;
   Object.assign(S,d.S,{queue:[],paused:false});clk=d.clk||clk;HOUR=hourOf(clk);
-  (d.B||[]).forEach(o=>{const b=B[o.i];if(!b)return;if(o.kind!==b.kind||o.name!==b.name)rebuild(b,o.kind,o.name,o.status);
+  (d.B||[]).forEach(o=>{if(o.add&&/Pabrik Baru|Garmen Baru/.test(o.name))return;if(o.add){if(typeof addBuilding==='function'&&!B[o.i]){const nb=addBuilding(o.kind,o.name,o.x,o.z,o.w,o.d,o.ry,o.owner);nb.status=o.status;if(o.kind==='constr')S.queue.push({d:S.day+2,f(){rebuild(nb,'pabrik','PT Garmen Baru Jaya','Legal');nb.owner='Pengusaha'}})}return}const b=B[o.i];if(!b)return;if(o.kind!==b.kind||o.name!==b.name)rebuild(b,o.kind,o.name,o.status);
     b.owner=o.owner;b.status=o.status;b.inc=o.inc;b.split=o.split;b.partner=o.partner;b.bought=o.bought;if(o.shops&&b.shops)o.shops.forEach((u,k)=>{if(b.shops[k])Object.assign(b.shops[k],u)});
     if(b.owner==='Kamu')setMarker(b,true)});
   if(d.boss&&typeof bossesInit==='function'){bossesInit();d.boss.forEach((x,k)=>{if(BOSSES[k]){BOSSES[k].nm=x.nm;BOSSES[k].out=x.out}})}

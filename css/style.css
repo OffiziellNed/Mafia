@@ -110,6 +110,9 @@ button.on{background:#2b2420;color:#fbf7ee}
 #kitab{position:fixed;top:62px;left:16px;width:54px;height:54px;display:none;background:#f3d9b8}
 #kitab svg{width:28px;height:28px}
 body.pem #kitab{display:grid}
+#pajakB{position:fixed;top:124px;left:20px;width:46px;height:46px;display:none;background:#d6ead8}
+#pajakB svg{width:24px;height:24px}
+body.pem #pajakB{display:grid}
 #log.closed{display:none}
 #hud-r #logT{display:grid}
 @media(max-width:760px){
@@ -120,4 +123,5 @@ body.pem #kitab{display:grid}
  #statP{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:60vh;overflow-y:auto}
  #panel{bottom:12px}
  #kitab{top:50px;left:12px;width:46px;height:46px}
+ #pajakB{top:104px;left:14px;width:42px;height:42px}
 }
