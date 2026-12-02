@@ -11,35 +11,20 @@
 <body>
 <canvas id="c" aria-label="Peta kota 3D"></canvas>
 
-<div id="hud-l" class="card">
-  <h1>Mafia: <b>Kota Kecil</b></h1>
-  <div class="sub">Kota Tanjung Sari · prototipe</div>
-  <div class="row" style="justify-content:space-between">
-    <span class="badge" id="roleB">Belum pilih peran</span>
-    <button id="logT" type="button">Kabar</button>
-  </div>
-  <div class="row" id="clock">
-    <span class="day" id="day">Hari 1</span>
-    <span class="row">
-      <button id="bMe" type="button">Karakterku</button>
-    </span>
-  </div>
-  <div id="help">Geser untuk pindah · klik kanan/Shift untuk putar · scroll untuk zoom · klik bangunan/orang</div>
-</div>
+<div id="hud-l"><span id="day">06:00</span></div>
 
-<div id="hud-r" class="card" aria-live="polite">
-  <div class="money">
-    <div><span>Dompet</span><b id="vW">Rp 0 jt</b></div>
-    <div><span>Bank</span><b id="vB">Rp 0 jt</b></div>
-  </div>
-  <div class="row"><button id="bSetor" type="button">Setor 5 jt</button><button id="bTarik" type="button">Tarik 5 jt</button></div>
-  <div class="meters" id="meters"></div>
-  <div class="extra" id="extra"></div>
+<div id="hud-r" aria-live="polite">
+  <div class="chip" title="Dompet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3"/><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M16 13.5h2.5"/></svg><b id="vW">Rp 0</b></div>
+  <div class="chip" title="Bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7"/><path d="M3 20h18"/></svg><b id="vB">Rp 0</b></div>
+  <button class="ico" id="bStat" type="button" title="Statistik" aria-label="Statistik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+  <button class="ico" id="logT" type="button" title="Kabar kota" aria-label="Kabar kota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2"/><path d="M7 8h7M7 12h7M7 16h4"/></svg></button>
+  <button class="ico" id="bMe" type="button" title="Karakterku" aria-label="Karakterku"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
 </div>
+<div id="statP" class="card"><span class="badge" id="roleB">Belum pilih peran</span><div class="meters" id="meters"></div><div class="extra" id="extra"></div></div>
+<button id="kitab" class="ico" type="button" title="Kitab aturan kota" aria-label="Kitab aturan kota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg></button>
 
 <div id="log" class="card"><h3>Kabar Kota</h3><ul id="logL"></ul></div>
 <div id="panel" class="card"></div>
-<div id="bar"></div>
 <div id="modal"><div class="card mbox" id="mbox"></div></div>
 <div id="tip"></div><div id="fx"></div>
 

@@ -125,7 +125,7 @@ const BA={
   {r:'M',l:'Cuci uang lewat kasir toko',s:'Dompet → bank (potong 15%)',e:{heat:3},cd:2,fn(b){const v=Math.min(S.wallet,4);if(v<=0){log('Dompetmu kosong.');return}S.wallet-=v;S.bank+=v*.85;const u=(b.shops||[]).find(x=>x.t);log('Uang '+jt(v)+' "dicuci" lewat kasir '+(u?u.t:'toko')+' di '+b.name+'. Masuk bank '+jt(v*.85)+'.','hot')}},
   {r:'P',l:'Minta uang keamanan',e:{w:.8,heat:4,appr:-.3},ok:'Pemilik toko di {n} membayar.'},{r:'G',l:'Tarik pajak',e:{kas:3,appr:-.5},cd:3,ok:'Pajak reklame {n} ditagih.'},
   {r:'M',l:'Pinjamkan modal',e:{w:-2},inc:.4,cd:3,ok:'Pemilik toko {n} kini berutang padamu.'}],
- bank:[{r:'all',l:'Setor semua dompet',fn(){deposit(S.wallet)}},{r:'P',l:'Rampok bank',e:{w:12,heat:40},p:.4,need:{anak:5},fail:{heat:40,anak:-3},cd:10,ok:'Perampokan sukses! Kota gempar.',no:'Gagal! Polisi mengepung, tiga anak buahmu tertangkap.'},
+ bank:[{r:'all',l:'Setor Rp 5 jt',cd:-1,can:()=>S.wallet>0?true:'Dompet kosong',fn(){deposit(Math.min(5,S.wallet))}},{r:'all',l:'Setor semua dompet',cd:-1,can:()=>S.wallet>0?true:'Dompet kosong',fn(){deposit(S.wallet)}},{r:'all',l:'Tarik Rp 5 jt',cd:-1,can:()=>S.bank>0?true:'Saldo kosong',fn(){const v=Math.min(5,S.bank);S.bank-=v;S.wallet+=v;log('Tarik '+jt(v)+' dari bank.');render()}},{r:'P',l:'Rampok bank',e:{w:12,heat:40},p:.4,need:{anak:5},fail:{heat:40,anak:-3},cd:10,ok:'Perampokan sukses! Kota gempar.',no:'Gagal! Polisi mengepung, tiga anak buahmu tertangkap.'},
   {r:'M',l:'Rekening atas nama sopir',fn(){const v=S.wallet;S.bank+=v;S.wallet=0;S.flags.nominee=1;log('Uang '+jt(v)+' masuk rekening sopirmu. Semoga dia setia.')}},{r:'G',l:'Pinjam bank daerah',e:{kas:15,heat:5},cd:8,ok:'Pemkot berutang ke bank. Tagihannya urusan Bupati berikutnya.'}],
  pabrik:[{r:'P',l:'Provokasi buruh',e:{w:1.5,unemp:.3,appr:-1.5,heat:4},cd:3,ok:'Buruh {n} mogok. Kamu dibayar pesaingnya.'},{r:'M',l:'Pasok "keamanan" pabrik',e:{heat:3},inc:.6,owns:1,ok:'{n} kini membayarmu untuk "keamanan".'},
   {r:'G',l:'Izin ekspansi',e:{unemp:-1.5,kas:3,w:2,heat:6},cd:5,ok:'{n} menambah lini produksi. Ada gratifikasi di amplop cokelat.'},{r:'A',l:'Patroli kawasan industri',e:{prestasi:2},ok:'Kawasan {n} aman terkendali.'}],
@@ -196,7 +196,14 @@ BA.kandang=[{r:'P',l:'Curi ternak',e:{w:1.5,heat:7},p:.7,fail:{heat:10},cd:3,ok:
 BA.karaoke=BA.club;BA.cafeK=BA.club;BA.rss=BA.rs.filter(a=>a.l!=='Korupsi alkes');BA.gereja=BA.masjid;
 const SUB=b=>b.kind==='deret'&&b.v==='ruko'?'ruko':b.kind!=='gov'?b.kind:/DPRD/.test(b.name)?'dprd':/Dinas/.test(b.name)?'dinasK':/Satpol/.test(b.name)?'satpol':/Kelurahan/.test(b.name)?'kel':/Kejaksaan|Pengadilan/.test(b.name)?'hukum':/Koran/.test(b.name)?'koran':/Serikat/.test(b.name)?'serikat':'kel';
 const bcd={};
-function actsFor(b){const r=RL[S.role];return(BA[SUB(b)]||[]).filter(a=>a.r==='all'||a.r.includes(r)).filter(a=>!(a.owns&&b.owner==='Kamu')&&!(a.buy&&b.owner==='Kamu')).concat(S.role==='mafia'&&BURNK.includes(b.kind)&&b.owner!=='Kamu'?[BURNA]:[])}
+/* aksi utama tiap peran sekarang muncul di gedung yang cocok (bar bawah dihapus) */
+const MAINAT={palak:['pasar','ikan','terminal'],rekrut:['ormas','warnet','kum'],bos:['elit'],judi:['gudang','loak','karaoke'],setor:['polres','pos'],singkir:['gudang','ormas'],cuci:['bank'],pilkada:['kantor'],kapolres:['polres'],
+  patroli:['polres','pos'],gerebek:['polres'],setoran:['polres','pos'],beking:['polres'],pangkat:['polres'],hire:['kantor','dinas'],markup:['dinas','kantor'],aspal:['dinas'],buzzer:['warnet']};
+function mainActs(b){const r=S.role;if(!r||!ACTIONS[r])return[];const k=SUB(b);return ACTIONS[r].filter(A=>{const at=MAINAT[A.id];if(!at||!(at.includes(k)||at.includes(b.kind)))return false;
+    if(A.id==='bos')return typeof bossesInit==='function'&&bossesInit().some(x=>x.b===b);return true}).map(A=>({r:RL[r],l:A.l,main:1,note:typeof A.s==='function'?A.s():A.s,cd:-1,
+    can:()=>A.id!=='hire'&&usedToday(A.id)?'Besok lagi':(A.can?A.can():true),fn(){if(A.id!=='hire')S.used[A.id]=S.day;A.go();S.heat=clamp(S.heat,0,100);render()}}))}
+function actsFor(b){return mainActs(b).concat(actsFor0(b))}
+function actsFor0(b){const r=RL[S.role];return(BA[SUB(b)]||[]).filter(a=>a.r==='all'||a.r.includes(r)).filter(a=>!(a.owns&&b.owner==='Kamu')&&!(a.buy&&b.owner==='Kamu')).concat(S.role==='mafia'&&BURNK.includes(b.kind)&&b.owner!=='Kamu'?[BURNA]:[])}
 
 /* ---------- PANEL (bangunan & orang) ---------- */
 const panel=$('#panel');let selB=null,selA=null;

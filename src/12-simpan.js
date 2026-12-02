@@ -21,7 +21,7 @@ function loadGame(){const d=saveInfo();if(!d)return false;
   agents.forEach(a=>{if(a.home&&a.hp&&atHome(a))goIn(a)});makeMe(true);cam.follow=me.o;cam.dist=Math.min(cam.dist,50);
   log('Permainan dimuat: '+ROLES[S.role]+', hari ke-'+S.day+'.','ok');render();return true}
 /* tombol Simpan di panel kiri atas + simpan otomatis tiap 2 menit dan saat jendela ditutup */
-{const b=document.createElement('button');b.id='bSave';b.type='button';b.textContent='Simpan';b.onclick=()=>saveGame();const c=$('#bMe');if(c&&c.parentNode)c.parentNode.insertBefore(b,c)}
+{const b=document.createElement('button');b.id='bSave';b.type='button';b.className='ico';b.title='Simpan permainan';b.setAttribute('aria-label','Simpan permainan');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg>';b.onclick=()=>saveGame();const c=$('#bMe');if(c&&c.parentNode)c.parentNode.insertBefore(b,c)}
 setInterval(()=>saveGame(true),120000);addEventListener('beforeunload',()=>saveGame(true));
 /* tawarkan lanjutkan di layar pilih peran */
 {const sm=startModal;startModal=function(){sm();const d=saveInfo();if(!d)return;const w=document.createElement('div');w.className='opts';

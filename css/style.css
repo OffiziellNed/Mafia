@@ -93,3 +93,31 @@ button.on{background:#2b2420;color:#fbf7ee}
  .roles{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+/* ---------- HUD ringkas (r39): jam di kiri, dompet/bank/ikon di kanan ---------- */
+#hud-l{position:fixed;top:12px;left:16px;width:auto;padding:0;background:none;border:0;box-shadow:none;font-family:Fredoka,sans-serif;font-size:32px;font-weight:600;color:#fff8ee;letter-spacing:.5px;pointer-events:none;
+  text-shadow:2px 0 0 #2b2420,-2px 0 0 #2b2420,0 2px 0 #2b2420,0 -2px 0 #2b2420,2px 2px 0 #2b2420,-2px 2px 0 #2b2420,2px -2px 0 #2b2420,-2px -2px 0 #2b2420,0 5px 10px rgba(0,0,0,.25)}
+#hud-l::before{content:none}
+#hud-r{position:fixed;top:12px;right:12px;width:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:calc(100% - 130px)}
+.chip{display:flex;align-items:center;gap:7px;background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:5px 13px 5px 9px;box-shadow:0 3px 0 var(--line);font-family:Fredoka,sans-serif;font-size:16px;white-space:nowrap}
+.chip b{font-weight:600}
+.chip svg,.ico svg{width:21px;height:21px;flex:none}
+.ico{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--paper)}
+.ico.on{background:var(--ink);color:var(--paper)}
+#statP{top:66px;right:12px;width:270px;display:none;z-index:6}
+#statP.show{display:block}
+#statP .badge{margin:0 0 6px}
+#kitab{position:fixed;top:62px;left:16px;width:54px;height:54px;display:none;background:#f3d9b8}
+#kitab svg{width:28px;height:28px}
+body.pem #kitab{display:grid}
+#log.closed{display:none}
+#hud-r #logT{display:grid}
+@media(max-width:760px){
+ #hud-l{font-size:24px;top:10px;left:12px}
+ #hud-r{top:10px;right:10px;left:auto;bottom:auto;width:auto;max-height:none;overflow:visible;padding:0;background:none;border:0;box-shadow:none;align-content:flex-start;gap:6px;max-width:calc(100% - 96px)}
+ .chip{font-size:13px;padding:3px 10px 3px 7px}.chip svg,.ico svg{width:18px;height:18px}
+ .ico{width:34px;height:34px}
+ #statP{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:60vh;overflow-y:auto}
+ #panel{bottom:12px}
+ #kitab{top:50px;left:12px;width:46px;height:46px}
+}

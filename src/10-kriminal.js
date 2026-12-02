@@ -256,7 +256,7 @@ function hasProp(){return(S.passive||0)>0||B.some(b=>b.bought)}
 function promoCheck(){if(S.role==='preman'&&!S.jailed&&!JOB&&hasProp()&&S.wallet+S.bank>=20&&S.anak>=5){S.role='mafia';S.judi=0;OFFERS.length=0;
     log('Kamu punya properti, punya uang, dan punya orang yang bisa disuruh. Kota kini menyebutmu Mafia.','ok');toast('🎩','Status naik: Mafia','Properti, uang, dan anak buah membuatmu jadi Mafia.');roleModal();render()}wait(5,promoCheck)}promoCheck();
 if(MERGEB)setTimeout(()=>{[ROCKW,ROCKX,DUMG].forEach(g=>{if(g){mergeGroup(g);g.traverse(c=>{if(c.isMesh)c.raycast=()=>{}})}})},0);
-new ResizeObserver(()=>document.documentElement.style.setProperty('--barH',($('#bar').offsetHeight+10)+'px')).observe($('#bar'));
+
 
 function demoCheck(){const kb=named['Kantor Bupati'];if(!kb)return;const low=S.role&&S.appr<40,high=S.role&&S.appr>75;
   if(low&&!demoG){demoG=new THREE.Group();const T2=['TURUNKAN BUPATI!','HARGA NAIK, GAJI TIDAK','JALAN RUSAK, DANA KEMANA?','USUT KORUPSI!'];for(let i=0;i<3;i++){const P=frontOf(kb,-2+i*2,2.4);for(const s2 of[-.75,.75])add(CYL(.03,.03,1.6,5),'#6d5a48',demoG,P[0]+Math.cos(kb.ry||0)*s2,.8,P[1]-Math.sin(kb.ry||0)*s2,{edge:false});const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.45),new THREE.MeshBasicMaterial({map:signTex(T2[i%4],'#f6f4ef','#c2412f'),side:THREE.DoubleSide}));m.position.set(P[0],1.35,P[1]);m.rotation.y=kb.ry||0;demoG.add(m)}world.add(demoG);crowd(kb,40);log('Warga demo di depan Kantor Bupati. Spanduk-spanduk dibentangkan.','hot')}

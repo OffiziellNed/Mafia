@@ -1,8 +1,6 @@
 /* Mafia: Kota Kecil — Bank, modal, ancaman, simulasi harian, render UI, loop waktu */
 /* ---------- BANK ---------- */
 function deposit(v){v=Math.min(v,S.wallet);if(v<=0)return;S.wallet-=v;S.bank+=v;if(v>5&&S.role!=='pemerintah'){S.heat+=Math.round(v*1.2);log('Setoran '+jt(v)+' ke bank tercatat mencurigakan.','hot')}else log('Setor '+jt(v)+' ke bank.');render()}
-$('#bSetor').onclick=()=>deposit(5);
-$('#bTarik').onclick=()=>{const v=Math.min(5,S.bank);if(v<=0)return;S.bank-=v;S.wallet+=v;log('Tarik '+jt(v)+' dari bank.');render()};
 
 /* ---------- MODAL ---------- */
 const modal=$('#modal'),mbox=$('#mbox');
@@ -77,27 +75,25 @@ function tick(){S.day++;try{jobDay()}catch(e){};try{rukoDay()}catch(e){};try{cit
 /* ---------- RENDER UI ---------- */
 function meter(l,v,c,suf='%'){return`<div class="meter"><div class="lbl"><span>${l}</span><b>${Math.round(v)}${suf}</b></div><div class="trk"><div class="fil" style="width:${clamp(v,0,100)}%;background:${c}"></div></div></div>`}
 function render(){
- $('#day').textContent='Hari '+(S.cal||1);$('#roleB').textContent=S.role?ROLES[S.role]+(S.role==='aparat'?' · '+PANGKAT[S.pangkat]:''):'Belum pilih peran';
+ document.body.classList.toggle('pem',S.role==='pemerintah');$('#roleB').textContent=S.role?ROLES[S.role]+(S.role==='aparat'?' · '+PANGKAT[S.pangkat]:''):'Belum pilih peran';
  $('#vW').textContent=jt(S.wallet);$('#vB').textContent=jt(S.bank);
- $('#meters').innerHTML=meter('Pengangguran',S.unemp,'#c2412f')+meter('Kepuasan rakyat',S.appr,'#3f8a5e')+meter('Heat (jejak)',S.heat,'#d2693f')+meter('Ancaman ke kamu',Math.min(100,S.dendam+S.heat*.4),'#2b2420');
+ $('#meters').innerHTML=meter('Pengangguran',S.unemp,'#c2412f')+meter('Kepuasan rakyat',S.appr,'#3f8a5e')+meter('Heat',S.heat,'#d2693f')+meter('Ancaman ke kamu',Math.min(100,S.dendam+S.heat*.4),'#2b2420');
  const r=S.role,ex=[];
  if(r==='preman'||r==='mafia'){ex.push(['Anak buah',S.anak],['Wilayah',owned('wilayah').length])}
  if(r==='mafia'||((r==='pemerintah'||r==='aparat')&&S.judi))ex.push(['Judi',S.judi+(S.flags.judiBan?' (dilarang)':'')]);
  if(owned('hiburan').length)ex.push(['Bisnis malam',owned('hiburan').length]);
  if(r==='aparat')ex.push(['Prestasi',S.prestasi],['Beking',S.beking]);
  if(r==='preman')ex.push(['Dicurigai polisi',Math.round(S.curiga||0)+'%']);if(r==='pemerintah')ex.push(['Kas kota',mil(S.kas)],['Hub. mafia',Math.round(S.mafiaRel)]);
- if(S.tip)ex.push(['Pembisik',S.tip+' hari']);
+ if(S.tip)ex.push(['Pembisik',S.tip+' hari']);if(r==='preman'&&typeof hasProp==='function')ex.push(['Jadi Mafia',(hasProp()?'✓':'✗')+' properti · '+(S.wallet+S.bank>=20?'✓':'✗')+' '+jt(20)+' · '+(S.anak>=5?'✓':'✗')+' 5 anak buah']);
  $('#extra').innerHTML=ex.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
- const acts=r?ACTIONS[r]:[];
- $('#bar').innerHTML=acts.map(a=>{const c=a.can?a.can():true,cd=usedToday(a.id);const dis=c!==true||cd;
-  return`<button type="button" data-x="${a.id}" class="${a.lvl?'lvl':''}" ${dis?'disabled':''}><b>${a.l}</b><small>${cd?'Besok lagi':c!==true?c+' · '+a.s():a.s()}</small></button>`}).join('');
- $('#bar').querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{const a=acts.find(q=>q.id===x.dataset.x);if(a.id!=='kebijakan'&&a.id!=='hire')S.used[a.id]=S.day;a.go();S.heat=clamp(S.heat,0,100);render();if(selB||selA)renderPanel()});
  if(selB||selA)renderPanel()}
 
 /* ---------- WAKTU ---------- */
 function syncSpeed(){S.speed=1}
 $('#bMe').onclick=()=>{if(me.o){cam.follow=me.o;cam.dist=Math.min(cam.dist,40)}};
-$('#logT').onclick=()=>$('#log').classList.toggle('open');
+$('#logT').onclick=()=>{const L=$('#log');if(innerWidth<=760)L.classList.toggle('open');else L.classList.toggle('closed');$('#logT').classList.toggle('on',innerWidth<=760?L.classList.contains('open'):!L.classList.contains('closed'))};
+$('#bStat').onclick=()=>{const p=$('#statP');p.classList.toggle('show');$('#bStat').classList.toggle('on',p.classList.contains('show'))};
+$('#kitab').onclick=()=>{const a=(ACTIONS.pemerintah||[]).find(q=>q.id==='kebijakan');if(a&&S.role==='pemerintah'){a.go();render()}};
 
 let last=performance.now(),acc=0,T=0;const DAYLEN=3600,DAYPART=2700,ECON=30;let clk=DAYPART/13,HOUR=9;S.cal=1;
 let NIGHT=false,clockT=0;const CDAY=new THREE.Color(0xEFE6D2),CNIGHT=new THREE.Color(0x2c3854),CDUSK=new THREE.Color(0xf0a070),SKY=new THREE.Color();
@@ -111,7 +107,7 @@ function dayNight(dt){const h=S.role?hourOf(clk):9;HOUR=h;S.cal=1+Math.floor(clk
   const an=clamp((h-5.5)/13,0,1)*Math.PI;sun.position.set(sun.target.position.x+Math.cos(an)*70*k,Math.max(8+Math.sin(an)*78,(1-k)*75),sun.target.position.z+20);
   const nk=1-k;NIGHT=k<.3;const g=M('#566e7c');g.emissive.setHex(0xffc56a);g.emissiveIntensity=nk*1.15;const l=M('#fff1b8');l.emissive.setHex(0xffe6a0);l.emissiveIntensity=nk*1.4;POOLM.opacity=Math.max(0,nk-.15)*.75;
   clockT-=dt;if(clockT<=0&&S.role){clockT=.5;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/5)*5;const ph=h<5?'dini hari':h<10?'pagi':h<15?'siang':h<18.5?'sore':'malam';
-    $('#day').textContent='Hari '+S.cal+' · '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+ph}}
+    $('#day').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')}}
 function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  dayNight(dt);stepWeather(dt);stepLights(dt);stepBoats(dt);moveAgents(dt);stepFarm(dt);stepMovers(dt);stepTweens(dt);stepBubs(dt);
  if(me.o&&me.o.userData.star)me.o.userData.star.rotation.y+=dt*2;
