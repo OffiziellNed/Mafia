@@ -1,0 +1,8 @@
+node_modules
+dist
+build
+scripts
+main.js
+preload.js
+*.bat
+.github

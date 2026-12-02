@@ -1,0 +1,35 @@
+{
+  "name": "mafia-kota-kecil",
+  "version": "1.0.0",
+  "description": "Mafia: Kota Kecil — simulasi kota kecil toon 3D",
+  "main": "main.js",
+  "author": "OffiziellNed",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node scripts/salin-three.js",
+    "build:win": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "id.offiziellned.mafiakotakecil",
+    "productName": "Mafia Kota Kecil",
+    "files": ["index.html", "css/**", "src/**", "lib/**", "main.js", "preload.js", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Mafia Kota Kecil",
+      "artifactName": "Mafia-Kota-Kecil-Setup-${version}.exe"
+    }
+  }
+}
