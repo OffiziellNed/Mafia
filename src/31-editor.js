@@ -1,0 +1,178 @@
+/* ---------- EDITOR PETA ----------
+   Buka: tombol "Editor Peta" di menu awal (tanpa memulai game), atau F9 di dalam game.
+   Alat (tombol di panel atau angka):
+     1 Bangunan    klik = pilih, seret = pindah, R / Shift+R = putar 15°, [ ] = putar 1°, panah = geser halus (Shift lebih jauh)
+     2 Tanah       kuas tanah ladang oranye + rumput kering
+     3 Rumput      kuas tanah rumput hijau + rumput hijau (juga menghapus tanah)
+     4 Batu bata   kuas paving batu bata krem (sama dengan plaza alun-alun)
+     5 + Pohon     klik = tanam (pilih jenis; ukuran acak)
+     6 Pindah      seret pohon
+     7 Hapus       klik pohon
+   Kuas: slider ukuran, atau [ ] saat alat kuas aktif. Tidak bisa mengecat jalan, trotoar, sungai, laut. Cat menempel rapat sampai tepi
+   trotoar & lis kali (sel di tepi ikut tergambar di bawah trotoar/lis yang menutupinya, jadi tidak ada sisa hijau).
+   Ctrl+Z = urungkan, Ctrl+S = simpan. Kamera: klik kanan seret = putar, WASD = geser, roda = zoom.
+
+   FORMAT FILE (folder save, slot "editorlayout"; dibaca di 03-bangunan.js sebagai EDL saat load):
+   {
+     "v": 2,
+     "bld":   { "Nama Bangunan": [x, z, ry], ... },            // posisi & rotasi (radian), diterapkan sebelum bangunan dibangun
+     "paint": { "i,j": "d" | "g" | "p", ... },                 // sel 0,5: x = i*0.5, z = j*0.5. d = tanah ladang, g = rumput, p = batu bata (PLZ)
+     "trees": {
+       "add": [[x, z, skala, jenis], ...],                     // jenis: "" acak | round | tall | flower | bush | palm
+       "rm":  [[x, z], ...],                                   // posisi asli pohon bawaan yang dihapus
+       "mv":  [[x0, z0, x1, z1], ...]                          // pohon bawaan dipindah dari (x0,z0) ke (x1,z1)
+     }
+   }
+   Format lama { "Nama": {x, z, ry} } tetap dibaca (dianggap "bld").
+   Cara membakukan ke kode: bld -> LAYOUT_FIX di 03-bangunan.js; paint -> DIRT/PLZ add/delete sebelum loop pohon acak
+   (lalu gambar selnya: lihat pchunk di bawah); trees -> blok "pohon dari Editor Peta" di 03-bangunan.js (sebelum merge chunk TCHS). */
+(function(){try{
+  const SLOT='editorlayout',DK=window.desktop,L=window.EDL||{v:2,bld:{},paint:{},trees:{add:[],rm:[],mv:[]}};
+  const r3=v=>Math.round(v*1000)/1000;
+  const out=()=>({v:2,bld:L.bld,paint:L.paint,trees:{
+    add:TREES.filter(r=>r.src==='add'&&!r.dead).map(r=>[r3(r.x),r3(r.z),r3(r.s),r.kind||'']),
+    rm:TREES.filter(r=>r.src==='gen'&&r.dead&&!r.sys).map(r=>[r3(r.ox),r3(r.oz)]),
+    mv:TREES.filter(r=>r.src==='gen'&&!r.dead&&(Math.abs(r.x-r.ox)>.001||Math.abs(r.z-r.oz)>.001)).map(r=>[r3(r.ox),r3(r.oz),r3(r.x),r3(r.z)])}});
+  const wr=()=>{const j=JSON.stringify(out());try{if(DK&&DK.save)return DK.save(SLOT,j);localStorage.setItem('mkk_'+SLOT,j);return true}catch(e){return false}};
+
+  /* ===== lapisan cat tanah/rumput: mesh per chunk 10×10 (20×20 sel), dibangun ulang hanya chunk yang berubah ===== */
+  const CH=20,PCH={},dirty=new Set();let raf=0;
+  const BD=window.BASED||new Set(DIRT),BP=window.BASEP||new Set(PLZ),base=k=>BP.has(k)?'p':BD.has(k)?'d':'g',eff=k=>L.paint[k]||base(k);
+  const WG=mkGrid(EDGES.filter(e=>e.out).flatMap(e=>e.pts));
+  /* sel boleh dicat kalau tepinya hanya masuk ke bawah trotoar / lis kali (yang menutupinya); kursor di jalan / air tetap merah */
+  const canPaint=(x,z)=>okPt(x,z,false,-1.9)&&gd(RG,x,z,4)>=1.5&&gd(WG,x,z,5)>=3.05&&gd(VG,x,z,4)>=2.3;
+  const canHere=(x,z)=>okPt(x,z,false,-1.9)&&gd(RG,x,z,4)>=1.85&&gd(WG,x,z,5)>=3.4&&gd(VG,x,z,4)>=2.6;
+  const hs=(i,j,n)=>{let h=Math.imul(i|0,374761393)^Math.imul(j|0,668265263)^Math.imul(n|0,1274126177);h=Math.imul(h^h>>>13,1103515245);return((h^h>>>16)>>>0)/4294967296};
+  const inBld=(x,z,m)=>B.some(b=>b.R&&!b.gone&&Math.abs(b.x-x)<b.w+3&&Math.abs(b.z-z)<b.d+3&&dRect(b.R,x,z)<m);
+  const DTX=window.FARMTX||null,dirtM=new THREE.MeshToonMaterial({map:DTX,color:DTX?'#ffffff':'#c08a52',gradientMap:gm,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,side:THREE.DoubleSide});
+  const dryGeo=new THREE.ConeGeometry(.055,.26,4);dryGeo.translate(0,.13,0);const dryM=new THREE.MeshToonMaterial({color:'#ffffff',gradientMap:gm}),PK=['#7a5a32','#8c6a3c','#6b4e2c','#9a7746','#5e4428'];
+  const EG=new THREE.CircleGeometry(1,14);EG.rotateX(-Math.PI/2);const EM=new THREE.MeshBasicMaterial({map:DTX,color:'#e0b07a',transparent:true,opacity:.55,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc});
+  const TG=GRASS&&GRASS.tufts?GRASS.tufts.geometry:null,TM=GRASS&&GRASS.tufts?GRASS.tufts.material:null;
+  const O3=new THREE.Object3D(),CO=new THREE.Color();
+  const quad=(cells,mat,y,us=4,vs=4)=>{const P=new Float32Array(cells.length*12),U=new Float32Array(cells.length*8),I=[];cells.forEach(([i,j],n)=>{const x0=i*.5-.27,z0=j*.5-.27,x1=x0+.54,z1=z0+.54;P.set([x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1],n*12);U.set([x0/us,z0/vs,x1/us,z0/vs,x1/us,z1/vs,x0/us,z1/vs],n*8);const b=n*4;I.push(b,b+2,b+1,b,b+3,b+2)});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;m.raycast=()=>{};world.add(m);return m};
+  const inst=(geo,mat,list,fn)=>{if(!list.length||!geo)return null;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{fn(p,i);O3.updateMatrix();im.setMatrixAt(i,O3.matrix);im.setColorAt(i,CO)});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.raycast=()=>{};im.frustumCulled=false;im.receiveShadow=true;world.add(im);return im};
+  function pchunk(key){const C=PCH[key];if(C)for(const m of Object.values(C)){world.remove(m);if(m.isInstancedMesh){if(m.dispose)m.dispose()}else m.geometry.dispose()}
+    const N=PCH[key]={},[ci,cj]=key.split(',').map(Number),Dc=[],Gc=[],Pc=[];
+    for(let i=ci*CH;i<ci*CH+CH;i++)for(let j=cj*CH;j<cj*CH+CH;j++){const v=L.paint[i+','+j];if(v==='d')Dc.push([i,j]);else if(v==='g')Gc.push([i,j]);else if(v==='p')Pc.push([i,j])}
+    if(Pc.length&&window.PLZM)N.pq=quad(Pc,window.PLZM,-.0317,7,-7);
+    if(Dc.length){N.dq=quad(Dc,dirtM,-.0316);const T=[];for(const[i,j]of Dc){const x=i*.5,z=j*.5,n=Math.sin(x*.85+Math.cos(z*.6)*1.6)+Math.cos(z*.75-x*.35);if(n<-.15||gd(RG,x,z,4)<2.1||gd(VG,x,z,4)<2.75||inBld(x,z,.01))continue;const k=n>.6?5:3;for(let q=0;q<k;q++)T.push([x+(hs(i,j,q)-.5)*.5,z+(hs(i,j,q+9)-.5)*.5,.7+hs(i,j,q+19)*.7,hs(i,j,q+29)*.5,hs(i,j,q+39)])}
+      const t=inst(dryGeo,dryM,T,([x,z,sc,tl,h],n)=>{O3.position.set(x,0,z);O3.rotation.set(tl*(h<.5?-1:1),h*6.3,tl*.6);O3.scale.set(1,sc,1);CO.set(PK[n%PK.length])});if(t)N.dc=t
+      /* tepi memudar: noda tanah bulat transparan di sel tepi, mengarah keluar (seperti tepi ladang bawaan) */
+      const E=[],isD=k=>eff(k)==='d';for(const[i,j]of Dc){let ox=0,oz=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!isD((i+a)+','+(j+b))){ox+=a;oz+=b}if(!ox&&!oz)continue;const l=Math.hypot(ox,oz)||1;
+        for(let q=0;q<2;q++){const d=.1+hs(i,j,q+80)*.45,px=i*.5+ox/l*d+(hs(i,j,q+90)-.5)*.4,pz=j*.5+oz/l*d+(hs(i,j,q+95)-.5)*.4;if(!canPaint(px,pz)||eff(Math.round(px/.5)+','+Math.round(pz/.5))==='p')continue;E.push([px,pz,.2+hs(i,j,q+99)*.22,hs(i,j,q+101)])}}
+      const eb=inst(EG,EM,E,([x,z,r,h])=>{O3.position.set(x,-.0318,z);O3.rotation.set(0,h*6.3,0);O3.scale.set(r*(1+h*.6),1,r);CO.set('#ffffff')});if(eb){eb.receiveShadow=false;eb.renderOrder=1;N.eb=eb}}
+    if(Gc.length){N.gq=quad(Gc,GROUNDM,-.0315);const T=[];for(const[i,j]of Gc){const x=i*.5,z=j*.5;if(gd(RG,x,z,4)<2.75||gd(VG,x,z,4)<2.8||inBld(x,z,.15))continue;for(let q=0;q<2;q++)T.push([x+(hs(i,j,q+50)-.5)*.48,z+(hs(i,j,q+60)-.5)*.48,hs(i,j,q+70)])}
+      const t=inst(TG,TM,T,([x,z,h])=>{O3.position.set(x,-.05,z);O3.rotation.set(0,h*6.3,0);const s=.75+h*.55;O3.scale.set(s,s*(.85+h*.4),s);const v=.93+h*.09;CO.setRGB(v,v+.015,v-.01)});if(t)N.gt=t;
+      /* tepi membulat: cakram rumput di sel tepi supaya tidak kotak-kotak */
+      const E=[],isG=k=>eff(k)==='g';for(const[i,j]of Gc){let ox=0,oz=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!isG((i+a)+','+(j+b))){ox+=a;oz+=b}if(!ox&&!oz)continue;const l=Math.hypot(ox,oz)||1;
+        for(let q=0;q<2;q++){const d=.08+hs(i,j,q+110)*.3,px=i*.5+ox/l*d+(hs(i,j,q+120)-.5)*.4,pz=j*.5+oz/l*d+(hs(i,j,q+125)-.5)*.4;if(!canPaint(px,pz))continue;E.push([px,pz,.22+hs(i,j,q+130)*.18,hs(i,j,q+135)])}}
+      const eb=inst(EG,GROUNDM,E,([x,z,r,h])=>{O3.position.set(x,-.0314,z);O3.rotation.set(0,h*6.3,0);O3.scale.set(r*(1+h*.5),1,r);CO.set('#ffffff')});if(eb)N.ge=eb}}
+  const flush=()=>{raf=0;dirty.forEach(pchunk);dirty.clear()};
+  const mark=k=>{const[i,j]=k.split(',').map(Number);dirty.add(Math.floor(i/CH)+','+Math.floor(j/CH));if(!raf)raf=requestAnimationFrame(flush)};
+  /* sembunyikan rumput hijau bawaan di sel tanah, rumput kering ladang bawaan di sel rumput (bisa dikembalikan) */
+  let OIX=null;const oix=()=>{if(OIX)return OIX;OIX=[];const reg=(im,hideOn)=>{if(!im)return;const a=im.instanceMatrix.array,m=new Map();for(let i=0;i<im.count;i++){const k=Math.round(a[i*16+12]/.5)+','+Math.round(a[i*16+14]/.5);let q=m.get(k);if(!q)m.set(k,q=[]);q.push(i)}OIX.push({im,o:new Float32Array(a),m,hideOn})};
+    if(typeof GRASS!=='undefined')['tufts','ferns','flowers'].forEach(k=>reg(GRASS[k],'dp'));(window.FARMDRY||[]).forEach(im=>reg(im,'gp'));return OIX};
+  const hideCell=k=>{const v=L.paint[k]?eff(k):'-';for(const e of oix()){const q=e.m.get(k);if(!q)continue;const a=e.im.instanceMatrix.array;for(const i of q){if(e.hideOn.includes(v))a.fill(0,i*16,i*16+16);else a.set(e.o.subarray(i*16,i*16+16),i*16)}e.im.instanceMatrix.needsUpdate=true}};
+  const setCell=(k,v)=>{if(v)L.paint[k]=v;else delete L.paint[k];const e=eff(k);if(e==='d')DIRT.add(k);else DIRT.delete(k);if(e==='p')PLZ.add(k);else PLZ.delete(k);hideCell(k);mark(k)};
+  for(const k of Object.keys(L.paint)){hideCell(k);mark(k)}cancelAnimationFrame(raf);flush();
+
+  /* ===== status editor & UI ===== */
+  let on=false,menu=false,tool='bld',kind='',bR=1.5,sel=null,drag=null,helper=null,stroke=null,tmv=null,dirtyF=false,pausedBefore=false;
+  const BR=t=>t==='dirt'||t==='grass'||t==='brick',TV={dirt:'d',grass:'g',brick:'p'};
+  const UNDO=[],pushU=a=>{UNDO.push(a);if(UNDO.length>40)UNDO.shift();dirtyF=true};
+  const css=document.createElement('style');css.textContent=`#edP{position:fixed;top:12px;left:12px;z-index:9999;width:236px;background:#2b2420f2;color:#f6efe1;font:13px/1.35 sans-serif;padding:10px 12px;border-radius:12px;box-shadow:0 6px 18px #0007;display:none;user-select:none}
+#edP h3{margin:0 0 6px;font-size:14px;letter-spacing:.5px}#edP .g{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}#edP button{background:#4a3d35;color:#f6efe1;border:0;border-radius:7px;padding:6px 6px;cursor:pointer;font:12px sans-serif;text-align:left}
+#edP button:hover{background:#5d4c41}#edP button.on{background:#e3b23c;color:#2b2420;font-weight:bold}#edP .row{display:flex;gap:6px;align-items:center;margin:6px 0}#edP select,#edP input[type=range]{flex:1}#edP select{background:#f6efe1;border:0;border-radius:6px;padding:3px;font:12px sans-serif}
+#edP .act{display:flex;gap:5px;margin-top:8px}#edP .act button{flex:1;text-align:center}#edP .act .pri{background:#3f8a5e}#edP small{opacity:.75;display:block;margin-top:6px}#edMsg{color:#ffd98a;min-height:16px;margin-top:4px}#edSel{font-size:12px;opacity:.9;min-height:16px}`;document.head.appendChild(css);
+  const P=document.createElement('div');P.id='edP';const TL=[['bld','1 Bangunan'],['dirt','2 Tanah'],['grass','3 Rumput'],['brick','4 Batu bata'],['tadd','5 + Pohon'],['tmv','6 Pindah pohon'],['tdel','7 Hapus pohon']];
+  P.innerHTML='<h3>🗺️ EDITOR PETA</h3><div class="g">'+TL.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('')+'</div>'+
+    '<div class="row" id="edBr"><span>Kuas</span><input id="edSz" type="range" min="0.5" max="5" step="0.25" value="1.5"><span id="edSzV">1.5</span></div>'+
+    '<div class="row" id="edKd"><span>Jenis</span><select id="edK"><option value="">Acak</option><option value="round">Bulat</option><option value="tall">Cemara</option><option value="flower">Berbunga</option><option value="bush">Semak</option><option value="palm">Kelapa</option></select></div>'+
+    '<div id="edSel"></div><div class="act"><button id="edUndo">↶ Urungkan</button><button id="edSave" class="pri">💾 Simpan</button></div><div class="act"><button id="edExit">Kembali ke Menu</button></div><div id="edMsg"></div>'+
+    '<small>Klik kanan seret = putar kamera · WASD = geser · roda = zoom · Ctrl+Z urungkan · Ctrl+S simpan</small>';
+  document.body.appendChild(P);const $p=id=>P.querySelector('#'+id),msg=t=>{$p('edMsg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$p('edMsg').textContent='',2600)};
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:'#ffd24a',transparent:true,opacity:.9,depthTest:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.renderOrder=999;ring.visible=false;ring.raycast=()=>{};world.add(ring);
+  const showSel=()=>{$p('edSel').textContent=tool==='bld'?(sel?sel.name+' (x '+sel.x.toFixed(1)+', z '+sel.z.toFixed(1)+', '+Math.round((sel.ry||0)*180/Math.PI)+'°)':'Klik bangunan untuk memilih'):BR(tool)?'Klik/seret untuk mengecat':tool==='tadd'?'Klik untuk menanam pohon':tool==='tmv'?'Seret pohon untuk memindah':'Klik pohon untuk menghapus';if(helper)helper.update()};
+  const setTool=t=>{tool=t;P.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$p('edBr').style.display=BR(t)?'flex':'none';$p('edKd').style.display=t==='tadd'?'flex':'none';if(t!=='bld')pickB(null);showSel()};
+  P.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+  const setR=v=>{bR=Math.max(.5,Math.min(5,v));$p('edSz').value=bR;$p('edSzV').textContent=String(bR)};$p('edSz').oninput=e=>setR(+e.target.value);$p('edK').onchange=e=>kind=e.target.value;
+  const save=()=>{const ok=wr();if(ok)dirtyF=false;msg(ok?'Tersimpan: '+Object.keys(L.bld).length+' bangunan, '+Object.keys(L.paint).length+' sel cat':'Gagal menyimpan');return ok};
+  $p('edSave').onclick=save;$p('edUndo').onclick=()=>undo();$p('edExit').onclick=()=>{if(menu){if(dirtyF)save();setTimeout(()=>location.reload(),150)}else toggle(false)};
+
+  /* ===== bangunan ===== */
+  const setPos=(b,x,z,ry)=>{b.x=x;b.z=z;b.ry=ry;if(b.g){b.g.position.x=x;b.g.position.z=z;b.g.rotation.y=ry}if(b.R){const i=RECTS.indexOf(b.R);b.R=mkRect(x,z,b.w+.8,b.d+.8,ry);if(i>=0)RECTS[i]=b.R}};
+  const pickB=b=>{sel=b;if(helper){world.remove(helper);helper=null}if(b&&b.g){helper=new THREE.BoxHelper(b.g,0xffcc33);world.add(helper)}showSel()};
+  const markB=b=>{L.bld[b.name]=[r3(b.x),r3(b.z),Math.round((b.ry||0)*1e4)/1e4];dirtyF=true;showSel()};
+  const bU=b=>({t:'b',b,x:b.x,z:b.z,ry:b.ry||0,had:L.bld[b.name]});
+
+  /* ===== pohon ===== */
+  const findT=(x,z)=>{let b=null,bd=1e9;for(const r of TREES){if(r.dead)continue;const d=Math.hypot(r.x-x,r.z-z),lim=Math.max(.55,r.s*.55);if(d<lim&&d<bd){bd=d;b=r}}return b};
+  const chunkOf=(x,z)=>TCH(x,z).userData.tch;
+
+  /* ===== kuas ===== */
+  const paint=(x,z)=>{const r=bR,i0=Math.floor((x-r)/.5),i1=Math.ceil((x+r)/.5),j0=Math.floor((z-r)/.5),j1=Math.ceil((z+r)/.5);
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cx=i*.5,cz=j*.5;if(Math.hypot(cx-x,cz-z)>r||!canPaint(cx,cz))continue;const k=i+','+j,cur=L.paint[k];
+      const t=TV[tool],nv=base(k)===t?undefined:t;if(cur===nv)continue;if(stroke&&!stroke.has(k))stroke.set(k,cur);setCell(k,nv)}};
+
+  /* ===== urungkan ===== */
+  function undo(){const a=UNDO.pop();if(!a){msg('Tidak ada yang bisa diurungkan');return}
+    if(a.t==='b'){setPos(a.b,a.x,a.z,a.ry);if(a.had)L.bld[a.b.name]=a.had;else delete L.bld[a.b.name];showSel()}
+    else if(a.t==='p'){a.m.forEach((v,k)=>setCell(k,v))}
+    else if(a.t==='ta'){a.r.dead=1;const i=TREES.indexOf(a.r);if(i>=0)TREES.splice(i,1);treeChunk(a.r.k)}
+    else if(a.t==='td'){a.r.dead=0;treeChunk(a.r.k)}
+    else if(a.t==='tm'){const k0=a.r.k;a.r.x=a.x;a.r.z=a.z;a.r.k=chunkOf(a.x,a.z);treeChunk(k0);if(a.r.k!==k0)treeChunk(a.r.k)}
+    dirtyF=true;msg('Diurungkan')}
+
+  /* ===== input (capture: didahulukan sebelum kamera) ===== */
+  const cvs=(typeof cv!=='undefined'&&cv)||document.querySelector('canvas');
+  const gp=e=>{const g=groundAt(e.clientX,e.clientY);return g?{x:g.x,z:g.z}:null};
+  const hover=e=>{if(!on){ring.visible=false;return}const g=gp(e);if(!g){ring.visible=false;return}
+    if(BR(tool)){ring.visible=true;ring.position.set(g.x,.06,g.z);ring.scale.setScalar(bR);ring.material.color.set(canHere(g.x,g.z)?({dirt:'#ffb35a',grass:'#9be36a',brick:'#f3e6c4'})[tool]:'#ff5a5a')}
+    else if(tool==='tmv'||tool==='tdel'){const r=tmv?tmv.r:findT(g.x,g.z);ring.visible=!!r;if(r){const p=tmv?tmv.g.position:r;ring.position.set(p.x,.06,p.z);ring.scale.setScalar(Math.max(.5,r.s*.6));ring.material.color.set(tool==='tdel'?'#ff5a5a':'#ffd24a')}}
+    else if(tool==='tadd'){ring.visible=true;ring.position.set(g.x,.06,g.z);ring.scale.setScalar(.5);ring.material.color.set(gd(RG,g.x,g.z,4)<1.95?'#ff5a5a':'#9be36a')}else ring.visible=false};
+  const cap=(e,id)=>{e.stopImmediatePropagation();e.preventDefault();try{cvs.setPointerCapture(id)}catch(_){}};
+  cvs.addEventListener('pointerdown',e=>{if(!on||e.button!==0||e.shiftKey)return;const g=gp(e);
+    if(tool==='bld'){const r=hit(e.clientX,e.clientY);if(!r||!r.b)return;cap(e,e.pointerId);pickB(r.b);drag=g?{ox:r.b.x-g.x,oz:r.b.z-g.z,u:bU(r.b),mv:0}:null;return}
+    if(!g)return;cap(e,e.pointerId);
+    if(BR(tool)){stroke=new Map();paint(g.x,g.z);return}
+    if(tool==='tadd'){if(gd(RG,g.x,g.z,4)<1.95){msg('Tidak bisa menanam di jalan');return}const r={x:g.x,z:g.z,ox:g.x,oz:g.z,s:.85+Math.random()*.6,kind:kind||undefined,sd:treeSeed(g.x,g.z),k:chunkOf(g.x,g.z),src:'add'};TREES.push(r);treeChunk(r.k);pushU({t:'ta',r});return}
+    const r=findT(g.x,g.z);if(!r)return;
+    if(tool==='tdel'){r.dead=1;treeChunk(r.k);pushU({t:'td',r});ring.visible=false;return}
+    if(tool==='tmv'){r.hold=1;treeChunk(r.k);const tg=treeMake(r);world.add(tg);tmv={r,g:tg,x:r.x,z:r.z,ox:r.x-g.x,oz:r.z-g.z}}},true);
+  cvs.addEventListener('pointermove',e=>{if(!on)return;
+    if(drag&&sel){e.stopImmediatePropagation();const g=gp(e);if(g){if(!drag.mv){drag.mv=1;pushU(drag.u)}setPos(sel,g.x+drag.ox,g.z+drag.oz,sel.ry||0);markB(sel)}}
+    else if(stroke){e.stopImmediatePropagation();const g=gp(e);if(g)paint(g.x,g.z)}
+    else if(tmv){e.stopImmediatePropagation();const g=gp(e);if(g)tmv.g.position.set(g.x+tmv.ox,0,g.z+tmv.oz)}
+    hover(e)},true);
+  const end=e=>{if(!on)return;let used=false;if(drag){drag=null;used=true}
+    if(stroke){if(stroke.size)pushU({t:'p',m:stroke});stroke=null;used=true}
+    if(tmv){const{r,g,x,z}=tmv;world.remove(g);const k0=r.k;r.x=g.position.x;r.z=g.position.z;r.k=chunkOf(r.x,r.z);r.hold=0;treeChunk(k0);if(r.k!==k0)treeChunk(r.k);pushU({t:'tm',r,x,z});tmv=null;used=true}
+    if(used){e.stopImmediatePropagation();try{cvs.releasePointerCapture(e.pointerId)}catch(_){}}};
+  cvs.addEventListener('pointerup',end,true);cvs.addEventListener('pointercancel',end,true);
+
+  addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();if(!menu)toggle(!on);return}if(!on||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.key;
+    if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')){e.preventDefault();e.stopImmediatePropagation();undo();return}
+    if((e.ctrlKey||e.metaKey)&&(k==='s'||k==='S')){e.preventDefault();e.stopImmediatePropagation();save();return}
+    if(/^[1-7]$/.test(k)&&!e.ctrlKey){setTool(TL[+k-1][0]);e.stopImmediatePropagation();return}
+    if((BR(tool))&&(k==='['||k===']')){setR(bR+(k===']'?.25:-.25));e.stopImmediatePropagation();return}
+    if(tool!=='bld'||!sel)return;let dx=0,dz=0,dr=0;const st=e.shiftKey?.5:.1;
+    if(k==='r'||k==='R')dr=(e.shiftKey?-1:1)*Math.PI/12;else if(k==='[')dr=-Math.PI/180;else if(k===']')dr=Math.PI/180;
+    else if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown'){const a=cam.az,ca=Math.cos(a),sa=Math.sin(a),f=k==='ArrowUp'?1:k==='ArrowDown'?-1:0,s=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0;dx=(-sa*f+ca*s)*st;dz=(-ca*f-sa*s)*st}else return;
+    e.preventDefault();e.stopImmediatePropagation();pushU(bU(sel));setPos(sel,sel.x+dx,sel.z+dz,(sel.ry||0)+dr);markB(sel)},true);
+
+  /* ===== nyala/mati ===== */
+  function toggle(v){on=v;P.style.display=on?'block':'none';ring.visible=false;if(!on){pickB(null);if(!menu){S.paused=pausedBefore;if(typeof syncSpeed==='function')syncSpeed()}}
+    else{if(!menu){pausedBefore=S.paused;S.paused=true;if(typeof syncSpeed==='function')syncSpeed()}setTool(tool)}
+    $p('edExit').textContent=menu?'Kembali ke Menu':'Tutup (F9)';msg(on?'Mode editor aktif':'')}
+
+  /* ===== masuk dari menu utama: peta tanpa memulai game ===== */
+  function enterMenu(){menu=true;window.EDMODE=1;modal.classList.remove('show');S.paused=true;if(typeof syncSpeed==='function')syncSpeed();
+    const nop=()=>{};try{log=nop}catch(_){}try{toast=nop}catch(_){}
+    const hideAll=()=>{for(const o of world.children){const u=o.userData;if(u&&(u.limbs||u.wheels||u.bones||u.siren))o.visible=false}};hideAll();setInterval(hideAll,800);
+    document.querySelectorAll('#panel,#phone').forEach(x=>x.classList.remove('show'));toggle(true)}
+  const inject=()=>{if(S.role||!modal.classList.contains('show')||!mbox.querySelector('.roles')||mbox.querySelector('#edMenuBtn'))return;const w=document.createElement('div');w.className='opts';
+    w.innerHTML='<button class="opt" type="button" id="edMenuBtn"><b>🗺️ Editor Peta</b><small>Atur bangunan, cat tanah & rumput, tanam/pindah/hapus pohon. Game tidak dimulai.</small></button>';mbox.appendChild(w);w.querySelector('button').onclick=enterMenu};
+  {const sm=startModal;startModal=function(){sm.apply(this,arguments);inject()}}inject();
+  window.EDITOR={enterMenu,toggle,save,setTool,paintAt:(x,z,t)=>{const tv=tool;tool=t;stroke=null;paint(x,z);tool=tv;flush()}};
+}catch(e){console.error('editor',e)}})();

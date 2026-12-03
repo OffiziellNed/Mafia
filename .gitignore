@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.log
 installer/
+lib/
+log.txt

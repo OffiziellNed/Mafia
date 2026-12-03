@@ -140,7 +140,7 @@ function workshop(o){WSB++;const tw=o.at[3]||3,td=o.at[4]||2.4,bz=-(td/2-.12);co
   const ppl=[],D=[];seats.forEach((s,i)=>wait(i*.9+Math.random()*.6,()=>{const p=person(o.att());ppl.push(p);const f=o.from(i),to=W2L(g,s[0],s[1]);
     walkP(p,f,to,2.5,()=>{p.rotation.y=g.rotation.y+Math.PI;sitDown(p);p.position.y=o.noChair?.04:.2;if(o.noChair)p.position.y=-.12;p.userData.sat=1})}));
   toast(o.icon,o.name,o.desc,'Lihat',()=>{cam.follow=null;cam.t.set(g.position.x,0,g.position.z);cam.dist=Math.min(cam.dist,18)});log(o.name+' dimulai. '+o.desc,'ok');
-  let li=0,q=0;tween(o.dur||55,()=>{if(!go)return;const L=te.userData.limbs;L.aR.rotation.x=-1.2+Math.sin(T*2.2)*.5;if(T>q){q=T+3.8;bubble(te,o.lines[li++%o.lines.length],2.6,'',1.7);
+  let li=0,q=0;/* batch4: workshop berlangsung 3-4 jam waktu game (mengikuti jam game, bukan detik) */const wsH=3+Math.random(),wsC=(()=>{const h0=HOUR;let c=clk;for(let i=0;i<4000;i++){c+=1;if(((hourOf(c)-h0+24)%24)>=wsH)break}return c})();let wsTw=null;const wsI=tweens.length;queueMicrotask(()=>{wsTw=tweens[wsI]||null});tween(1e9,()=>{if(wsTw&&clk>=wsC)wsTw.t=wsTw.dur;if(!go)return;const L=te.userData.limbs;L.aR.rotation.x=-1.2+Math.sin(T*2.2)*.5;if(T>q){q=T+3.8;bubble(te,o.lines[li++%o.lines.length],2.6,'',1.7);
       const s=ppl.filter(p=>p.userData.sat);if(s.length&&Math.random()<.55){const p=rpk(s);wait(1.4,()=>{if(p.parent){const Lp=p.userData.limbs;Lp.aR.rotation.x=-2.6;bubble(p,rpk(o.qa),2,'',1.3);wait(1.6,()=>{if(p.parent)Lp.aR.rotation.x=-.5})}})}}
     o.anim&&o.anim(g)},
   ()=>{world.remove(g);WSB--;rest(te);walkP(te,[te.position.x,te.position.z],homePt(),2.6,()=>world.remove(te));

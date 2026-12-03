@@ -15,7 +15,7 @@ const INCOME=[
   {id:'hotel',n:'Pajak hotel',k:['hotel'],v:0.09},
   {id:'usaha',n:'Pajak usaha UMKM & ruko',k:['umkm','umkmP','ruko','mini','gadai','show','warnet','loak'],v:0.015},
   {id:'pabrik',n:'Pajak & CSR pabrik',k:['pabrik'],v:0.21,note:'Ditambah pajak penghasilan buruh'},
-  {id:'parkir',n:'Retribusi parkir & terminal',k:['parkir','terminal','ojek'],v:0.0375},
+  {id:'parkir',n:'Retribusi parkir & terminal',k:['parkir','terminal'],v:0.0375},
   {id:'reklame',n:'Pajak reklame',k:['billboard'],v:0.0188},
   {id:'bbm',n:'Pajak BBM & SPBU',k:['spbu'],v:0.0375},
   {id:'galian',n:'Pajak galian C (pasir)',k:['galian'],v:0.0525},

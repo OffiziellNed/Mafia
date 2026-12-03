@@ -11,6 +11,22 @@ function route(x0,z0,x1,z1){const A=nearestOnEdge(x0,z0),Z=nearestOnEdge(x1,z1);
     const segs=[];let n=best.tn;while(best.D.prev[n]){segs.unshift(best.D.prev[n]);n=best.D.prev[n].u}
     const mid=[];segs.forEach(({e,dir})=>{const L=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L):slice(e,L,0)))});pts=[...best.sl,...mid,...best.tl]}
   const all=[[x0,z0],...pts,[x1,z1]],out=[all[0]];for(const p of all){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)out.push(p)}return out}
+/* rute tanpa putar balik: lanjut lurus searah hadap kendaraan sampai simpang berikutnya, lalu jalur terpendek ke tujuan
+   (ruas jalan tempat kendaraan berhenti tidak boleh dilewati balik) */
+function routeFwd(x0,z0,ang,x1,z1){const A=nearestOnEdge(x0,z0),e=A.e,hx=Math.sin(ang),hz=Math.cos(ang),L=e.pts.length-1;
+  const pA=e.pts[Math.max(0,A.i-1)],pB=e.pts[Math.min(L,A.i+1)],toB=(pB[0]-pA[0])*hx+(pB[1]-pA[1])*hz>=0;
+  const sn=toB?e.b:e.a,sl=toB?slice(e,A.i,L):slice(e,A.i,0),Z=nearestOnEdge(x1,z1);
+  /* tujuan di ruas yang sama dan ada di depan: langsung */
+  if(Z.e===e&&(toB?Z.i>=A.i:Z.i<=A.i))return route(x0,z0,x1,z1);
+  const dist={},prev={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[sn]=0;
+  while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
+    for(const q of G[u]){if(q.e===e)continue;const v=q.dir>0?q.e.b:q.e.a,nd=dist[u]+q.e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e:q.e,dir:q.dir}}}}
+  const LZ=Z.e.pts.length-1;let best=null;for(const[tn,tc,tl]of[[Z.e.a,Z.e.cum[Z.i],slice(Z.e,0,Z.i)],[Z.e.b,Z.e.len-Z.e.cum[Z.i],slice(Z.e,LZ,Z.i)]]){
+    if(Z.e===e&&tn!==sn)continue;const c=dist[tn]+tc;if(c<1e9&&(!best||c<best.c))best={c,tl,tn}}
+  if(!best)return route(x0,z0,x1,z1);
+  const segs=[];let n=best.tn;while(prev[n]){segs.unshift(prev[n]);n=prev[n].u}
+  const mid=[];segs.forEach(({e,dir})=>{const L2=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L2):slice(e,L2,0)))});
+  const all=[[x0,z0],...sl,...mid,...best.tl,[x1,z1]],out=[all[0]];for(const p of all){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)out.push(p)}return out}
 /* ---------- KENDARAAN ---------- */
 function taper(w,h,d1,d2,off){const k='t'+[w,h,d1,d2,off];if(GC[k])return GC[k];const g=new THREE.BoxGeometry(w,h,d1),p=g.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setZ(i,p.getZ(i)*d2/d1+off);g.computeVertexNormals();return GC[k]=g}
@@ -121,7 +137,7 @@ function planCross(a,oe,od,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz
 function posAt(e,dir,s,lat){const d=dir>0?s:e.len-s;let lo=0,hi=e.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(e.cum[m]<=d)lo=m;else hi=m}
   const p=e.pts[lo],q=e.pts[hi],t=(d-e.cum[lo])/((e.cum[hi]-e.cum[lo])||1);let tx=(q[0]-p[0])*dir,tz=(q[1]-p[1])*dir;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
   return[p[0]+(q[0]-p[0])*t+tz*lat,p[1]+(q[1]-p[1])*t-tx*lat,tx,tz]}
-const TRN=2.3;
+const TRN=3.2;/* batch9: radius belok lebih lebar (edge terpendek 8 > 2·TRN) */
 function turnPt(e0,d0,e1,d1,node,lat,u){const A=posAt(e0,d0,e0.len-TRN,lat),Bq=posAt(e1,d1,TRN,lat),nd=ND[node],[tx,tz]=dirFrom(e0,d0,false),[ux,uz]=dirFrom(e1,d1,true);
   const n0=[tz,-tx],n1=[uz,-ux],den=Math.max(.3,1+n0[0]*n1[0]+n0[1]*n1[1]),C=[nd[0]+(n0[0]+n1[0])*lat/den,nd[1]+(n0[1]+n1[1])*lat/den],v=1-u;
   const x=v*v*A[0]+2*v*u*C[0]+u*u*Bq[0],z=v*v*A[1]+2*v*u*C[1]+u*u*Bq[1],dx=2*v*(C[0]-A[0])+2*u*(Bq[0]-C[0]),dz=2*v*(C[1]-A[1])+2*u*(Bq[1]-C[1]),l=Math.hypot(dx,dz)||1;return[x,z,dx/l,dz/l]}
@@ -138,20 +154,19 @@ function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math
    a.goHome=want;if(want&&a.st==='out'&&a.e===a.he&&Math.hypot(a.o.position.x-a.hp[0],a.o.position.z-a.hp[1])<3){
      if(a.kind==='p'){a.st='walk';mover(a.o,[[a.o.position.x,a.o.position.z],a.door],a.sp,0,()=>goIn(a))}else goIn(a);continue}}
   if(a.qw>0){a.qw-=dt;if(a.qw<=0&&a.qend){const f=a.qend;a.qend=null;f()}continue}
-  if(a.q&&a.q.length){const p=a.o.position,tg=a.q[0],dx=tg[0]-p.x,dz=tg[1]-p.z,dd=Math.hypot(dx,dz);let qs=a.pit?Math.min(a.sp,3):a.sp;if(a.kind!=='p'){a.lag=0;const g=aheadGap(a);a.gap=g;qs=Math.min(qs,Math.max(0,(g-.55)*2.4));a.jam=qs<.1?(a.jam||0)+dt:0;if(a.jam>6&&unjam(a))continue}const st=Math.min(dd,qs*dt);if(dd>1e-3){p.x+=dx/dd*st;p.z+=dz/dd*st;if(dd>.08)a.o.rotation.y=tg[3]?Math.atan2(-dx,-dz):Math.atan2(dx,dz)}
-   if(dd<.06){const w=a.q.shift();if(w[2])a.qw=w[2];if(w[4])w[4]();if(!a.q.length&&a.qdone){const f=a.qdone;a.qdone=null;f()}}const L=a.o.userData.limbs;if(L){a.ph=(a.ph||0)+dt*a.sp*7.5;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}continue}
+  if(a.q&&a.q.length){const p=a.o.position,tg=a.q[0],dx=tg[0]-p.x,dz=tg[1]-p.z,dd=Math.hypot(dx,dz);let qs=a.pit?Math.min(a.sp,3):a.sp;if(a.kind!=='p'){a.lag=0;const g=aheadGap(a);a.gap=g;qs=Math.min(qs,Math.max(0,(g-.55)*2.4));a.jam=qs<.1?(a.jam||0)+dt:0;if(a.jam>6&&unjam(a))continue}const st=Math.min(dd,qs*dt);if(dd>1e-3){p.x+=dx/dd*st;p.z+=dz/dd*st;if(dd>.08){const w=tg[3]?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let d=w-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));if(a.kind==='p')a.o.rotation.y+=d*kr;else{const mr=dt*(1.5+qs*1.2);a.o.rotation.y+=Math.max(-mr,Math.min(mr,d*Math.min(1,dt*7)))}}}
+   if(dd<.06||(a.kind!=='p'&&dd<.9&&a.q.length>1&&!tg[2]&&!tg[3]&&!tg[4]&&!a.q[1][3])){const w=a.q.shift();if(w[2])a.qw=w[2];if(w[4])w[4]();if(!a.q.length&&a.qdone){const f=a.qdone;a.qdone=null;f()}}const L=a.o.userData.limbs;if(L){a.ph=walkAnim(a.o,a.ph||0,a.sp,dt)}continue}
   if(a.follow&&me.o){const fl=followers(),i=fl.indexOf(a),y=me.o.rotation.y,bk=1.1+.8*(i>>1),sd=i%2?.7:-.7,p=a.o.position;
    const tx=me.o.position.x-Math.sin(y)*bk+Math.cos(y)*sd,tz=me.o.position.z-Math.cos(y)*bk-Math.sin(y)*sd,q=Math.min(1,dt*3),mx=(tx-p.x)*q,mz=(tz-p.z)*q;p.x+=mx;p.z+=mz;
    const mv=Math.hypot(mx,mz)/dt;if(mv>.3){let d=Math.atan2(mx,mz)-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr}
-   const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=(a.ph||0)+dt*mv*7;const s=Math.sin(a.ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8}else rest(a.o)}continue}
+   const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=walkAnim(a.o,a.ph||0,mv,dt)}else rest(a.o)}continue}
   if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;a.jam=a.gap<.75&&a.v<.2?(a.jam||0)+dt*(a.gap<0?3:1):0;if(a.jam>6&&unjam(a))continue;a.stall=a.v<.2&&!a.red&&a.gap>=.75?(a.stall||0)+dt:0;if(a.stall>12&&unjam(a)){a.stall=0;continue}a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<4){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
   const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
   if(!a.init){p.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1}
   const mx=(tx-p.x)*k,mz=(tz-p.z)*k;p.x+=mx;p.z+=mz;if(a.kind!=='p'){a.lag=Math.hypot(tx-p.x,tz-p.z);a.tp=[tx,tz];a.th=Math.atan2(dx,dz)}
-  const want=Math.hypot(mx,mz)>1e-4?Math.atan2(mx,mz):Math.atan2(dx,dz);let d=want-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr;
+  const want=a.kind!=='p'?Math.atan2(dx,dz):Math.hypot(mx,mz)>1e-4?Math.atan2(mx,mz):Math.atan2(dx,dz);let d=want-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));if(a.kind!=='p'){const mr=dt*(1.2+(a.cs||0)*1.1);a.o.rotation.y+=Math.max(-mr,Math.min(mr,d*Math.min(1,dt*6)))}else a.o.rotation.y+=d*kr;
   if(a.e.out&&a.kind!=='p'&&a.o.visible&&!(a.oc>T)&&Math.hypot(p.x-ND.X1[0],p.z-ND.X1[1])<5){a.outT=15+R()*45;a.o.visible=false;OUTC.n++}
   const U=a.o.userData;if(U.wheels)for(const w of U.wheels)w.rotation.x-=dt*(a.cs||0)/.17;
   if(U.siren){U.siren[0].visible=!!blink;U.siren[1].visible=!blink}
-  const L=U.limbs;if(L&&!a.hold){a.ph=(a.ph||R()*6)+dt*a.sp*7.5;const s=Math.sin(a.ph)*.55;
-   L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.8;L.aR.rotation.x=s*.8;L.body.position.y=Math.abs(Math.cos(a.ph))*.025}}}
+  const L=U.limbs;if(L&&!a.hold){a.ph=walkAnim(a.o,a.ph||R()*6,a.sp,dt)}}}
 

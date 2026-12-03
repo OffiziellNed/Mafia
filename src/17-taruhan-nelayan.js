@@ -1,4 +1,4 @@
-/* Mafia: Kota Kecil — Taruhan juara turnamen futsal antar-mafia, Festival Nelayan */
+/* Mafia: Kota Kecil — Taruhan juara turnamen futsal antar-mafia, Turnamen Mancing */
 
 /* ===================== 1. TARUHAN JUARA FUTSAL (antar bos mafia) ===================== */
 let BET=null;
@@ -6,20 +6,21 @@ let BET=null;
 {const a0=arakJuara;arakJuara=function(W,ft){try{betSettle(W)}catch(e){console.error(e)}return a0.apply(this,arguments)}}
 function betOpen(){const bs=bossesInit().filter(b=>!b.out),st=[10,15,20,25,30,40,50];
   BET={pool:bs.map(b=>({who:b.nm,fam:b.fam,team:rpk(KAMP).id,amt:rpk(st)})),me:null,open:true};
-  wait(50,()=>{if(BET&&BET.open){BET.open=false;if(S.role==='mafia'&&!BET.me)log('Taruhan juara futsal ditutup. Kamu tidak ikut pasang.')}});
+  wait(50,()=>{if(BET&&BET.open){BET.open=false;if((S.role==='mafia'||S.role==='preman')&&!BET.me)log('Taruhan juara futsal ditutup. Kamu tidak ikut pasang.')}});
+  if(S.role==='preman')toast('🎲','Taruhan Juara Futsal','Bandar di tribun buka taruhan juara turnamen. Preman boleh ikut, Rp 100 rb sampai Rp 1 jt.','Pasang',betModal);
   if(S.role==='mafia'){toast('🎲','Taruhan Juara Futsal','Para bos mafia buka taruhan: tim mana yang juara turnamen? Taruhan tutup saat semifinal 2.','Pasang',betModal);
     log('Bandar membuka taruhan juara turnamen futsal. '+BET.pool.map(p=>p.who+' pasang '+jt(p.amt)+' untuk '+KAMP.find(k=>k.id===p.team).tim).join(', ')+'.')}
   else log('Para bos mafia ramai bertaruh di tribun soal siapa juara turnamen futsal.')}
 const betOdds=id=>{const tot=BET.pool.reduce((s,p)=>s+p.amt,0),t=BET.pool.filter(p=>p.team===id).reduce((s,p)=>s+p.amt,0);return t?tot*.95/t:null};
 function betModal(){if(!BET)return;if(!BET.open){showModal(`<h2>Taruhan ditutup</h2><p>Pertandingan sudah jalan. Tunggu turnamen berikutnya.</p><button class="main" type="button" id="ok">Oke</button>`,()=>{$('#ok').onclick=hideModal});return}
   if(BET.me){const k=KAMP.find(k=>k.id===BET.me.team);showModal(`<h2>Taruhanmu</h2><p>Kamu pasang <b>${jt(BET.me.amt)}</b> untuk <b>${k.tim}</b>. Tinggal tunggu peluit final.</p>${betList()}<button class="main" type="button" id="ok">Oke</button>`,()=>{$('#ok').onclick=hideModal});return}
-  const amts=[5,10,25,50];
-  showModal(`<h2>Taruhan Juara Futsal</h2><p>Lawanmu para bos mafia. Pemenang membagi seluruh uang taruhan (bandar ambil 5%). Pilih tim, lalu jumlah taruhan.</p>
+  /* batch3: nominal bisa diatur: preman Rp 100 rb – 1 jt, mafia Rp 1 jt – 15 jt */const RG2=S.role==='preman'?{lo:.1,hi:1,st:.1}:{lo:1,hi:15,st:.5};
+  showModal(`<h2>Taruhan Juara Futsal</h2><p>Lawanmu para bos mafia${S.role==='preman'?' (kamu ikut lewat bandar tribun)':''}. Pemenang membagi seluruh uang taruhan (bandar ambil 5%). Pilih tim, lalu jumlah taruhan.</p>
     <div class="opts">${KAMP.map(k=>{const o=betOdds(k.id);return`<button class="opt" type="button" data-t="${k.id}"><b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${k.c};margin-right:6px"></span>${k.tim}</b><small>${o?'Saat ini bayar ±'+o.toFixed(1)+'× · dijagokan '+BET.pool.filter(p=>p.team===k.id).map(p=>p.who).join(', '):'Belum ada yang jagokan · kalau menang, kamu sapu semua'}</small></button>`}).join('')}</div>
-    <p style="margin:12px 0 6px"><b>Jumlah:</b> ${amts.map(a=>`<button class="opt" type="button" data-a="${a}" style="display:inline-block;padding:6px 10px;margin:2px" ${S.wallet>=a?'':'disabled'}>${jt(a)}</button>`).join('')}</p>
+    <p style="margin:12px 0 6px"><b>Jumlah:</b> <span id="bamt">${jt(RG2.lo)}</span><br><input id="brng" type="range" min="${RG2.lo}" max="${RG2.hi}" step="${RG2.st}" value="${RG2.lo}" style="width:100%"><small style="color:var(--soft)">${jt(RG2.lo)} – ${jt(RG2.hi)}${S.wallet<RG2.lo?' · dompet kurang':''}</small></p>
     ${betList()}<button class="main" type="button" id="ok" disabled>Pasang taruhan</button> <button class="opt" type="button" id="no" style="display:inline-block">Nanti saja</button>`,()=>{
-    let t=null,a=null;const upd=()=>{$('#ok').disabled=!(t&&a);mbox.querySelectorAll('[data-t]').forEach(b=>b.style.outline=b.dataset.t===t?'3px solid #d2693f':'');mbox.querySelectorAll('[data-a]').forEach(b=>b.style.outline=+b.dataset.a===a?'3px solid #d2693f':'')};
-    mbox.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{t=b.dataset.t;upd()});mbox.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{a=+b.dataset.a;upd()});
+    let t=null,a=RG2.lo;const upd=()=>{$('#ok').disabled=!(t&&a&&S.wallet>=a);mbox.querySelectorAll('[data-t]').forEach(b=>b.style.outline=b.dataset.t===t?'3px solid #d2693f':'');};
+    mbox.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{t=b.dataset.t;upd()});{const r=$('#brng');r.oninput=()=>{a=Math.round(+r.value*10)/10;$('#bamt').textContent=jt(a);upd()}}
     $('#no').onclick=hideModal;$('#ok').onclick=()=>{if(!BET.open||S.wallet<a)return hideModal();S.wallet-=a;BET.me={team:t,amt:a};BET.pool.push({who:'Kamu',team:t,amt:a,me:1});S.heat=(S.heat||0)+2;
       const k=KAMP.find(k=>k.id===t);log('Kamu pasang '+jt(a)+' untuk '+k.tim+' juara turnamen futsal.');toast('🎲','Taruhan terpasang',jt(a)+' untuk '+k.tim+'. Semoga juara!');hideModal();if(typeof render==='function')render()}})}
 const betList=()=>BET?`<p style="font-size:13px;color:var(--soft);margin:8px 0">${BET.pool.map(p=>`${p.who}${p.fam?' ('+p.fam+')':''}: ${jt(p.amt)} → ${KAMP.find(k=>k.id===p.team).s}`).join('<br>')}</p>`:'';
@@ -29,7 +30,7 @@ function betSettle(W){if(!BET)return;const b=BET;BET=null;b.open=false;const tot
   if(b.me){const m=b.pool.find(p=>p.me);if(m.team===W.id){const v=pay(m);S.wallet+=v;toast('💰','Taruhan menang!',W.tim+' juara! Kamu terima '+jt(v)+' (modal '+jt(m.amt)+').');S.mafiaRel=(S.mafiaRel||0)+1}
     else toast('💸','Taruhan kalah',W.tim+' juara. Uang '+jt(m.amt)+' melayang ke bos lain.');if(typeof render==='function')render()}}
 
-/* ===================== 2. FESTIVAL NELAYAN ===================== */
+/* ===================== 2. TURNAMEN MANCING (dulu Festival Nelayan) ===================== */
 let FN=null;
 const NMN=['Pak Darto','Pak Salim','Bang Udin','Pak Rahmat','Mang Asep','Pak Komang','Bang Jefri','Pak Wayan','Pak Lukman','Bang Ruslan'];
 const FISHT=[['Tongkol',1,8],['Kakap Merah',2,14],['Kerapu',2,18],['Tenggiri',3,21],['Barakuda',3,16],['Cakalang',1.5,9]];
@@ -51,7 +52,7 @@ function festNelayan(){if(FN)return;S.kas-=1;const N=6,P=[],grp=[],D=[];FN={P,gr
   const ZS=festSlots(N),z0=ZS[0];
   /* spanduk & papan skor */
   const cx0=coastX(z0+6);const ban=new THREE.Group();ban.position.set(coastX(z0-1.9)+8.2,0,z0-1.9);world.add(ban);grp.push(ban);
-  for(const x of[-2.4,2.4])add(CYL(.05,.05,2.6,6),'#b89a6a',ban,x,1.3,0,{edge:false});{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.6),new THREE.MeshBasicMaterial({map:signTex('FESTIVAL NELAYAN','#1f6f8b','#ffd34f'),side:THREE.DoubleSide}));m.position.y=2.3;ban.add(m)}
+  for(const x of[-2.4,2.4])add(CYL(.05,.05,2.6,6),'#b89a6a',ban,x,1.3,0,{edge:false});{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.6),new THREE.MeshBasicMaterial({map:signTex('TURNAMEN MANCING','#1f6f8b','#ffd34f'),side:THREE.DoubleSide}));m.position.y=2.3;ban.add(m)}
   strand(ban,[-2.4,2.6,0],[2.4,2.6,0],10,.2);
   let bd=document.getElementById('fnb');if(!bd){bd=document.createElement('div');bd.id='fnb';bd.className='card';document.body.appendChild(bd)}
   bd.style.cssText='position:fixed;right:12px;bottom:12px;width:300px;max-height:42vh;overflow:auto;z-index:6;display:block;padding:10px 12px';FN.bd=bd;FN.spr={visible:false};
@@ -69,11 +70,11 @@ function festNelayan(){if(FN)return;S.kas-=1;const N=6,P=[],grp=[],D=[];FN={P,gr
   /* penonton */
   for(let i=0;i<10;i++)wait(2+i*.7,()=>{let z=ZS[0]+Math.random()*(ZS[N-1]-ZS[0]),to=[coastX(z)+6.9+Math.random()*.5,z+1.15];const p=person();grp.push(p);walkP(p,homePt(()=>true),to,2.3,()=>{p.rotation.y=Math.PI/2;D.push({p,ph:Math.random()*6,mode:Math.random()<.5?'clap':'cheer',amp:.06,on:true})})});
   danceLoop(D,190);FN.D=D;
-  log('Festival Nelayan: para nelayan Kampung Nelayan Pesisir berkumpul di pantai, perahu dijajarkan di bibir pantai.','ok');
-  toast('🎣','Festival Nelayan','Nelayan berkumpul di pantai. Lomba memancing ikan terberat dimulai sebentar lagi!','Lihat',()=>{cam.follow=null;cam.t.set(cx0+6,0,z0+6);cam.dist=Math.min(cam.dist,26)});
+  log('Turnamen Mancing: para nelayan Kampung Nelayan Pesisir berkumpul di pantai, perahu dijajarkan di bibir pantai.','ok');
+  toast('🎣','Turnamen Mancing','Nelayan berkumpul di pantai. Lomba memancing ikan terberat dimulai sebentar lagi!','Lihat',()=>{cam.follow=null;cam.t.set(cx0+6,0,z0+6);cam.dist=Math.min(cam.dist,26)});
   wait(26,festStart)}
 function festStart(){if(!FN)return;const P=FN.P;FN.state='lomba';FN.spr.visible=true;FN.draw('LOMBA 02:00','Ikan terberat');
-  const host=P[0];bubble(host.f,'Festival Nelayan dibuka!',2.5,'',1.6);log('Peluit dibunyikan: lomba memancing dimulai, waktu 2 menit!','ok');toast('📯','Lomba dimulai!','6 nelayan melaut. Waktu 2 menit, ikan terberat menang.');
+  const host=P[0];bubble(host.f,'Turnamen Mancing dibuka!',2.5,'',1.6);log('Peluit dibunyikan: lomba memancing dimulai, waktu 2 menit!','ok');toast('📯','Lomba dimulai!','6 nelayan melaut. Waktu 2 menit, ikan terberat menang.');
   P.forEach((p,i)=>{const{f,bt}=p;wait(.5+i*.4,()=>mover(f,[[f.position.x,f.position.z],[bt.position.x-.3,bt.position.z]],1.6,0,()=>{
     world.remove(f);bt.add(f);f.position.set(0,-.22,-.15);f.rotation.set(0,0,0);f.scale.setScalar(.95);crouch(f);const L=f.userData.limbs;p.stat='Mendayung ke lokasi';
     bt.userData.fw=1;const sp=festSpot(p);p.spot=sp;p.tgt=sp;
@@ -115,7 +116,7 @@ function festSpot(p){const oth=FN?FN.P.filter(q=>q!==p).map(q=>q.tgt||q.spot).fi
   return[coastX(30)+20+Math.random()*12,10+Math.random()*40]}
 function festEnd(){if(!FN)return;const P=FN.P;FN.state='pulang';P.forEach(p=>{if(p.best===0){const ft=rpk(FISHT);p.best=+(ft[1]*1.2).toFixed(1);p.fish=ft[0]}});
   const L=P.slice().sort((a,b)=>b.best-a.best),W=L[0];FN.draw('SELESAI!','Juara: '+W.nm);
-  log('Lomba selesai! Juara Festival Nelayan: '+W.nm+' dengan '+W.fish+' '+W.best.toString().replace('.',',')+' kg.','ok');
+  log('Lomba selesai! Juara Turnamen Mancing: '+W.nm+' dengan '+W.fish+' '+W.best.toString().replace('.',',')+' kg.','ok');
   toast('🏆','Juara: '+W.nm,W.fish+' '+W.best.toString().replace('.',',')+' kg. Foto bersama Bupati di dermaga!','Lihat',()=>{cam.follow=null;cam.t.set(57,0,24);cam.dist=Math.min(cam.dist,16)});
   P.forEach((p,i)=>{p.st=null;p.stat=p===W?'Juara! Ke dermaga':'Pulang ke pantai';if(p.line&&p.line.parent)p.line.parent.remove(p.line);if(p.rod&&p.rod.parent)p.rod.parent.remove(p.rod);p.rod=null;const{bt}=p;crouch(p.f);
     if(p===W){mover(bt,[[bt.position.x,bt.position.z],[62,26.9],[57.6,25.75]],4,0,()=>{bt.rotation.y=-Math.PI/2;festPhoto(W)})}
@@ -141,7 +142,7 @@ function festPhoto(W){const f=W.f,bt=W.bt,tgt=[57.9,24.15];bt.remove(f);f.scale.
   let n=0;const shoot=()=>{if(n++>=8){festDone(W);return}const r=reps[n%reps.length];if(r.parent){flashAt(r);bubble(r,n%3===1?rpk(LINES):'Cekrek!',.9,'',1.7)}if(n===4)burst(57,5,24);wait(.9+Math.random()*.5,shoot)};wait(5.5,shoot);
   FN.D.forEach(d=>{d.mode='cheer';d.amp=.12})}
 function festDone(W){const prize=.025;S.apprMod+=2;S.flags.nelayan=Math.max(S.flags.nelayan||0,S.day+7);
-  log('📰 Kabar Tanjung: "'+W.nm+' Juara Festival Nelayan, '+W.fish+' '+W.best.toString().replace('.',',')+' Kg Diangkat ke Dermaga". Foto bersama Bupati terpampang di halaman depan.','ok');
+  log('📰 Kabar Tanjung: "'+W.nm+' Juara Turnamen Mancing, '+W.fish+' '+W.best.toString().replace('.',',')+' Kg Diangkat ke Dermaga". Foto bersama Bupati terpampang di halaman depan.','ok');
   toast('📰','Kabar Tanjung',W.nm+' berfoto bersama Bupati di dermaga. Hadiah '+jt(prize*1000)+' dari kas kota. Pemasukan pelabuhan +15% seminggu.');S.kas-=prize;
   let fw=0;tween(14,()=>{if(T>fw){fw=T+2.2;burst(54+Math.random()*6,5+Math.random()*2,22+Math.random()*4)}},()=>festClean())}
 function festClean(){if(!FN)return;const F=FN;FN=null;if(F.bd)F.bd.remove();
@@ -151,10 +152,10 @@ function festClean(){if(!FN)return;const F=FN;FN=null;if(F.bd)F.bd.remove();
   F.grp.forEach(o=>{if(o.isSprite||(!o.userData.limbs&&!o.userData.wheels))world.remove(o)});
   F.D.forEach(d=>{d.on=false;const p=d.p;if(!p.parent||F.P.some(q=>q.f===p))return;rest(p);walkP(p,[p.position.x,p.position.z],homePt(()=>true),2.3,()=>world.remove(p))});
   F.grp.forEach(o=>{if(o.userData.limbs&&o.parent&&!F.P.some(q=>q.f===o)&&!F.D.some(d=>d.p===o)){rest(o);walkP(o,[o.position.x,o.position.z],homePt(()=>true),2,()=>world.remove(o))}});
-  wait(20,()=>F.hid.forEach(b=>{b.visible=true;b.userData.trip=0}));log('Festival Nelayan usai. Perahu-perahu kembali melaut.')}
-Object.assign(POL,{festNelayan:{n:'Festival Nelayan',u:['Kepuasan +2','Pemasukan pelabuhan +15% seminggu'],r:['Kas kota −Rp 1 miliar','Hadiah juara Rp 25 juta'],
+  wait(20,()=>F.hid.forEach(b=>{b.visible=true;b.userData.trip=0}));log('Turnamen Mancing usai. Perahu-perahu kembali melaut.')}
+Object.assign(POL,{festNelayan:{n:'Turnamen Mancing',u:['Kepuasan +2','Pemasukan pelabuhan +15% seminggu'],r:['Kas kota −Rp 1 miliar','Hadiah juara Rp 25 juta'],
   t:['Nelayan berkumpul di pantai, perahu dijajarkan rapi','Lomba memancing 2 menit di tengah laut, ikan terberat menang','Juara berfoto dengan Bupati di dermaga, dijepret wartawan Kabar Tanjung'],
-  can:()=>FN?'Festival nelayan sedang berjalan':S.kas>=1||'Kas kurang',go(){festNelayan();again('festNelayan',10)}}});
+  can:()=>FN?'Turnamen mancing sedang berjalan':S.kas>=1||'Kas kurang',go(){festNelayan();again('festNelayan',10)}}});
 
 /* ===================== 3. TURNAMEN: TRIBUN PENONTON & BALIHO BUPATI ===================== */
 function balihoTex(){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');
@@ -203,7 +204,17 @@ function sampPick(s){for(let k=0;k<60;k++){const z=-14+Math.random()*82,cz=Math.
   return[s.b.position.x+(Math.random()-.5)*8,s.b.position.z+(Math.random()-.5)*8]}
 function sampInit(){boats.forEach((b,i)=>{if(b.userData.btype!=='jukung')return;const man=b.children.find(c=>c.userData&&c.userData.limbs);if(!man)return;
   b.userData.orb=null;b.userData.moor=0;const s={b,man,nm:SAMPNM[SAMP.length%SAMPNM.length],st:'row',t:0,dur:0,next:Math.random()<.5?'net':'fish',wk:{},ph:Math.random()*6};s.tgt=sampPick(s);SAMP.push(s)})}
-function sampEnd(s){const L=s.man.userData.limbs;if(s.rod){L.body.remove(s.rod);s.rod=null}if(s.line){s.man.remove(s.line);s.line=null}if(s.net)s.net.visible=false;s.man.rotation.y=0;L.aL.rotation.x=L.aR.rotation.x=-.7;L.aL.rotation.z=L.aR.rotation.z=0}
+/* dayung: tangan mendayung bergantian kiri-kanan, tiap kayuhan memercik & membuat riak di air */
+function sampPaddle(s){if(s.pad)return s.pad;const g=new THREE.Group();g.position.set(0,.62,.22);add(CYL(.018,.018,1.25,5),MP('#8a6a44'),g,0,-.35,0,{edge:false,cs:false});
+  const bl=box(g,.13,.32,.03,'#6d4a2f',0,-1.12,0,{edge:false,cs:false});add(CYL(.03,.03,.1,5),MP('#6d4a2f'),g,0,.27,0,{rz:1.57,edge:false,cs:false});s.man.add(g);s.pad=g;return g}
+function sampRipple(x,z){const m=new THREE.Mesh(new THREE.RingGeometry(.12,.17,18),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,-.26+(typeof TIDE!=='undefined'?TIDE:0),z);m.raycast=()=>{};world.add(m);
+  tween(1.6,k=>{const r=1+k*5;m.scale.set(r,r,1);m.material.opacity=.8*(1-k)},()=>{world.remove(m);m.geometry.dispose();m.material.dispose()})}
+function sampRow(s,b,L){const pd=sampPaddle(s);pd.visible=true;const ph=T*2.6+s.ph,cyc=Math.floor(ph/6.283),side=cyc%2?1:-1,sn=Math.sin(ph);
+  pd.rotation.set(sn*.85,0,side*.55);pd.position.x=side*.18;L.aL.rotation.x=L.aR.rotation.x=-1.05+sn*.6;L.aL.rotation.z=side>0?-.35:.15;L.aR.rotation.z=side>0?-.15:.35;L.body.rotation.y=side*.25+sn*side*.12;
+  const dip=sn<0?1:0;if(dip&&!s.dip){const f=b.rotation.y,cx=Math.cos(f),cz=-Math.sin(f),fx=Math.sin(f),fz=Math.cos(f),x=b.position.x+cx*side*.75+fx*.35,z=b.position.z+cz*side*.75+fz*.35;
+    for(let i=0;i<5;i++)foam(x+(Math.random()-.5)*.2,z+(Math.random()-.5)*.2,cx*side*.4-fx*.5+(Math.random()-.5)*.3,cz*side*.4-fz*.5+(Math.random()-.5)*.3,.18,.7);sampRipple(x,z)}
+  if(sn<-.6&&Math.random()<.25){const f=b.rotation.y,x=b.position.x+Math.cos(f)*side*.75-Math.sin(f)*.2,z=b.position.z-Math.sin(f)*side*.75-Math.cos(f)*.2;foam(x,z,-Math.sin(f)*.6,-Math.cos(f)*.6,.14,.6)}s.dip=dip}
+function sampEnd(s){if(s.pad)s.pad.visible=false;const L=s.man.userData.limbs;L.body.rotation.y=0;if(s.rod){L.body.remove(s.rod);s.rod=null}if(s.line){s.man.remove(s.line);s.line=null}if(s.net)s.net.visible=false;s.man.rotation.y=0;L.aL.rotation.x=L.aR.rotation.x=-.7;L.aL.rotation.z=L.aR.rotation.z=0}
 function sampNet(s){if(s.net)return s.net;const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CircleGeometry(1,16,0),new THREE.MeshBasicMaterial({color:0xf4efe4,wireframe:true,transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;g.add(m);
   const fish=[];for(let i=0;i<3;i++){const f=add(SPH(.05,6),MP('#b9c6cc','kilap'),g,0,0,0,{edge:false,cs:false});f.scale.set(.5,.5,1.5);f.visible=false;fish.push(f)}g.userData={m,fish};g.visible=false;world.add(g);return s.net=g}
 function stepSamp(dt){const sp=dt*(S.speed||1);for(const s of SAMP){const b=s.b,L=s.man.userData.limbs;if(!b.visible||b.userData.trip||!b.parent){if(s.st!=='row'){sampEnd(s);s.st='row';s.tgt=sampPick(s)}continue}
@@ -214,7 +225,7 @@ function stepSamp(dt){const sp=dt*(S.speed||1);for(const s of SAMP){const b=s.b,
       let vx=dx/d,vz=dz/d,close=false;for(const q of sampObstacles(b)){if(q.tg)continue;const ox=P.x-q.x,oz=P.z-q.z,dd=Math.hypot(ox,oz);if(dd<5.5&&dd>.01){const w=(5.5-dd)/5.5*2.8;vx+=ox/dd*w;vz+=oz/dd*w;if(dd<3.3&&ox*Math.sin(b.rotation.y)+oz*Math.cos(b.rotation.y)<0)close=true}}
       if(P.x<coastX(Math.max(-8,Math.min(62,P.z)))+11)vx+=1.6;const want=Math.atan2(vx,vz);let df=want-b.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));b.rotation.y+=Math.max(-1.1*sp,Math.min(1.1*sp,df));
       const stroke=Math.max(0,Math.sin(T*2.6+s.ph)),v=close?0:(.45+.75*stroke)*(Math.abs(df)>1.2?.4:1);P.x+=Math.sin(b.rotation.y)*v*sp;P.z+=Math.cos(b.rotation.y)*v*sp;
-      L.aL.rotation.x=L.aR.rotation.x=-1.0+Math.sin(T*2.6+s.ph)*.55;wakeFor(b,s.wk,dt,.3);if(s.t>90){s.tgt=sampPick(s);s.t=0}}
+      sampRow(s,b,L);wakeFor(b,s.wk,dt,.3);if(s.t>90){s.tgt=sampPick(s);s.t=0}}
     else if(s.st==='fish'){L.aL.rotation.x=L.aR.rotation.x=-1.1;if(s.rod)s.rod.rotation.x=1.05+Math.sin(T*1.3+s.ph)*.05;
       if(s.t>s.bite){s.bite=s.t+14+Math.random()*18;if(s.rod){s.rod.rotation.x=.55;wait(.6,()=>{if(s.rod)s.rod.rotation.x=1.05})}if(Math.random()<.6)bubble(s.man,rpk(['Dapat '+rpk(FISHS)+'!','Umpannya dimakan!','Lumayan buat lauk','Sepi ikan…']),2.2,'',1.2)}
       if(s.t>s.dur){sampEnd(s);s.st='row';s.t=0;s.tgt=sampPick(s)}}

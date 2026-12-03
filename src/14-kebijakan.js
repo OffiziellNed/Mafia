@@ -7,7 +7,8 @@ const again=(k,d)=>S.queue.push({d:S.day+d,f(){done.delete(k)}});
 
 /* ---------- 1. PARKIR LIAR ---------- */
 const PLIAR=[];
-function parkirInit(){['Pasar Sembako Sukamaju','Terminal Bus','Minimarket 24 Jam','Kafetaria Gemerlap'].forEach(nm=>{const b=named[nm];if(!b)return;
+/* batch6: kluster motor parkir liar (motor berpengendara + jukir rompi oranye) dihapus; kebijakan Tertibkan Parkir tetap jalan tanpa properti */
+function parkirInit(){return;['Pasar Sembako Sukamaju','Terminal Bus','Minimarket 24 Jam','Kafetaria Gemerlap'].forEach(nm=>{const b=named[nm];if(!b)return;
   const f=b.ry||0,J=frontOf(b,1.8,2.3),j=vest(pers('#3a3532'));j.position.set(J[0],.04,J[1]);j.rotation.y=f;world.add(j);
   const bikes=[-1.4,-.7,0,.7].map(lx=>{const m=motor(),P=frontOf(b,lx-.3,1.7);m.position.set(P[0],.04,P[1]);m.rotation.y=f+Math.PI/2;world.add(m);return m});
   PLIAR.push({b,j,bikes})})}
@@ -78,11 +79,31 @@ function vandalDay(){if(MESS.length>=8||Math.random()<.4)return;const H=B.filter
   walkP(v,S0,F,2.6,()=>{face(v,b.x,b.z);if(trash){bubble(v,'Buang aja di sini…',1.6,'',1.4);const t=trashPile(F[0],F[1]);MESS.push({type:'sampah',obj:t,parent:world,at:F})}
     else{const L=v.userData.limbs;L.aR.rotation.x=-1.5;bubble(v,'Sssst…',1.6,'',1.4);const m=sprayDecal(b.g,pick(['SAMPAH!','XXX','BOLOS','GENG GANG']),pick(['#e8312f','#ffd34f','#ff4f9a']),1.6,.6,[(Math.random()-.5)*.8,1,b.d/2+.05],[0,0,0]);MESS.push({type:'coretan',obj:m,parent:b.g,at:F})}
     wait(2,()=>walkP(v,[v.position.x,v.position.z],S0,3,()=>world.remove(v)))})}
-function kerjaBakti(){if(!MESS.length){log('Kota sudah bersih. Kerja bakti ditunda.');done.delete('bakti');return}S.kas-=1;const kb=named['Kantor Bupati']||B[0],st=frontOf(kb,0,1.6),crew=[0,1,2,3].map(()=>{const p=pers('#3f8a5e');add(CYL(.02,.02,.9,5),'#8c5a3c',p.userData.limbs.aR,0,-.4,.1,{rx:.3,edge:false,cs:false});p.position.set(st[0],.04,st[1]);world.add(p);return p});
-  log('Kerja bakti sosial: petugas dan warga membersihkan '+MESS.length+' titik sampah dan coretan di kota.','ok');toast('🧹','Kerja bakti sosial','Petugas membersihkan sampah dan coretan di '+MESS.length+' titik.','Lihat',()=>{cam.follow=crew[0]});
-  const todo=MESS.splice(0);let i=0;const next=()=>{const q=todo[i++];if(!q){S.apprMod+=3;staffWalk(crew,[crew[0].position.x,crew[0].position.z],st,3.2,()=>crew.forEach(p=>world.remove(p)));log('Kerja bakti selesai. Kota bersih lagi.','ok');return}
-    staffWalk(crew,[crew[0].position.x,crew[0].position.z],q.at,3.6,()=>{crew.forEach((p,k)=>{const L=p.userData.limbs;tween(2.2,()=>{L.aR.rotation.x=-.6+Math.sin(T*10+k)*.5})});bubble(crew[0],q.type==='sampah'?'Angkut sampahnya!':'Cat ulang temboknya!',1.6,'',1.5);
-      wait(2.4,()=>{q.parent.remove(q.obj);next()})})};next();again('bakti',4)}
+/* pikap putih model lama untuk kerja bakti: kap bulat, spatbor melengkung, bak belakang tempat petugas jongkok pegang sapu */
+function pickupPutih(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=2.7;g.userData.hw=.52;const W='#f2f0ea',W2='#e2dfd7',DK='#3a3532',GL='#3e5566',NI={edge:false,cs:false};
+  box(g,.9,.16,2.5,DK,0,.2,0,{edge:false});box(g,.98,.06,1.22,'#cfcac0',0,.42,-.62);for(const sx of[-1,1])box(g,.06,.3,1.22,W,sx*.47,.46,-.62);box(g,.98,.3,.06,W,0,.46,-1.23);box(g,.98,.34,.06,W,0,.46,-.02);
+  for(const sx of[-1,1])box(g,.99,.03,.03,'#8a8580',0,.76,-1.23,NI);
+  box(g,.9,.5,.72,W,0,.44,.37);box(g,.84,.08,.66,W2,0,.94,.37);box(g,.8,.27,.02,GL,0,.6,.735,NI);for(const sx of[-1,1])box(g,.02,.24,.42,GL,sx*.455,.62,.36,NI);box(g,.02,.03,.12,DK,.46,.55,.25,NI);
+  box(g,.8,.3,.62,W,0,.38,1.04);add(CYL(.3,.3,.8,12),W,g,0,.48,1.3,{rz:Math.PI/2,edge:false});box(g,.8,.2,.25,W,0,.32,1.3,{edge:false});
+  for(const sx of[-1,1])for(const z of[.95,-.75]){add(CYL(.26,.26,.2,12),W2,g,sx*.47,.36,z,{rz:Math.PI/2,edge:false});box(g,.2,.12,.5,W2,sx*.47,.24,z,{edge:false})}
+  box(g,.56,.22,.03,'#9a958c',0,.34,1.58,{edge:false});for(let k=0;k<4;k++)box(g,.56,.02,.035,'#d9d6cf',0,.37+k*.05,1.59,NI);for(const sx of[-1,1])glowBox(g,.1,.1,.03,'#fff1b8',sx*.3,.46,1.58);
+  box(g,1.0,.07,.08,'#9a958c',0,.24,1.66,{edge:false});box(g,1.0,.07,.08,'#9a958c',0,.24,-1.3,{edge:false});for(const sx of[-1,1])glowBox(g,.06,.06,.02,'#d23b2e',sx*.42,.5,-1.27);
+  for(const sx of[-1,1])box(g,.12,.04,.6,DK,sx*.47,.25,.1,{edge:false});
+  for(const sx of[-1,1]){wheel(g,sx*.45,.95,.19,.14);wheel(g,sx*.45,-.75,.19,.14)}vehStyle(g,3);return g}
+function kerjaBakti(){if(!MESS.length){log('Kota sudah bersih. Kerja bakti ditunda.');done.delete('bakti');return}S.kas-=1;const kb=named['Kantor Bupati']||B[0],st=frontOf(kb,0,1.6);
+  const rp0=(x,z)=>{const n=nearestOnEdge(x,z);return n.e.pts[n.i].slice()},home=rp0(st[0],st[1]),tr=pickupPutih();tr.position.set(home[0],.04,home[1]);world.add(tr);
+  const SEAT=[[-.24,-.4],[.24,-.4],[-.24,-.88],[.24,-.88]];
+  const crew=[0,1,2,3].map(()=>{const p=pers('#3f8a5e');add(CYL(.02,.02,.9,5),'#8c5a3c',p.userData.limbs.aR,0,-.4,.1,{rx:.3,edge:false,cs:false});box(p.userData.limbs.aR,.22,.08,.05,'#c9a46b',0,-.86,.22,{edge:false,cs:false});return p});
+  const board=()=>crew.forEach((p,k)=>{if(p.parent)p.parent.remove(p);rest(p);tr.add(p);p.position.set(SEAT[k][0],.36,SEAT[k][1]);p.rotation.set(0,k%2?-1.2:1.2,0);crouch(p);const L=p.userData.limbs;L.aR.rotation.x=-1.1});
+  const off=(cb)=>{const f=tr.rotation.y,cx=Math.cos(f),cz=-Math.sin(f);crew.forEach((p,k)=>{tr.remove(p);rest(p);p.rotation.set(0,0,0);const L=p.userData.limbs;L.body.rotation.x=0;L.lL.rotation.z=L.lR.rotation.z=0;
+      p.position.set(tr.position.x+cx*.85+(k-1.5)*.15,.04,tr.position.z+cz*.85+(k%2)*.3);world.add(p)});cb()};
+  board();
+  log('Kerja bakti sosial: petugas dan warga diangkut pikap putih, membersihkan '+MESS.length+' titik sampah dan coretan di kota.','ok');toast('🧹','Kerja bakti sosial','Petugas membersihkan sampah dan coretan di '+MESS.length+' titik.','Lihat',()=>{cam.follow=tr});
+  const drive=(to,cb)=>{const a=[tr.position.x,tr.position.z],r=route(a[0],a[1],to[0],to[1]);mover(tr,[a,...r,to],2.6,.55,cb)};
+  const todo=MESS.splice(0);let i=0;const next=()=>{const q=todo[i++];if(!q){S.apprMod+=3;log('Kerja bakti selesai. Kota bersih lagi.','ok');drive(home,()=>{crew.forEach(p=>tr.remove(p));world.remove(tr)});return}
+    const dst=rp0(q.at[0],q.at[1]);drive(dst,()=>off(()=>{const from=[crew[0].position.x,crew[0].position.z];bubble(crew[0],rpk(['Ayo turun, kerja!','Bawa sapunya!','Gas, bersih-bersih!']),1.6,'',1.5);
+      staffWalk(crew,from,q.at,2.2,()=>{crew.forEach((p,k)=>{const L=p.userData.limbs;tween(2.2,()=>{L.aR.rotation.x=-.6+Math.sin(T*10+k)*.5})});bubble(crew[0],q.type==='sampah'?'Angkut sampahnya!':'Cat ulang temboknya!',1.6,'',1.5);
+        wait(2.4,()=>{q.parent.remove(q.obj);staffWalk(crew,q.at,[tr.position.x,tr.position.z],2.2,()=>{board();next()})})})}))};next();again('bakti',4)}
 
 /* ---------- 6. CCTV DI LAMPU MERAH ---------- */
 if(!S.cctv)S.cctv=[];const CCTVM={};

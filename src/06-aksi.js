@@ -65,7 +65,7 @@ const BA={
   {r:'M',l:'Peras pemiliknya',e:{w:3.5,heat:6,dendam:6},cd:3,ok:'Pemilik {n} setuju bayar "uang keamanan".'},
   {r:'A',l:'Minta "sumbangan"',e:{w:2,heat:8},cd:3,ok:'Pemilik {n} menyumbang untuk "kegiatan Polres".'},
   {r:'G',l:'Temui donatur',e:{w:2,kas:4,heat:4},cd:4,ok:'Penghuni {n} siap danai kampanye berikutnya. Tentu ada imbalannya.'}],
- men:[{r:'P',l:'Tagih utang',e:{w:.6,heat:3,appr:-.3},ok:'Kamu tagih utang penghuni {n}. Tetangga menonton dari jendela.'},
+ men:[/* tagih utang kini hanya lewat perintah Pegadaian/Bank atau Bos mafia (23-debt-collector.js) */
   {r:'M',l:'Tawarkan pinjaman',e:{w:-1,heat:2},inc:.25,cd:2,ok:'Penghuni {n} pinjam uangmu. Bunganya 20% sebulan.',fn(b){S.rente=(S.rente||0)+1}},
   {r:'A',l:'Sosialisasi kamtibmas',e:{prestasi:2,appr:.5},ok:'Kamu ngobrol soal keamanan dengan warga {n}.'},
   {r:'G',l:'Blusukan',e:{appr:1.5,w:-.3},ok:'Kamu blusukan ke {n}. Fotonya bagus buat akun Pemkot.'}],
@@ -115,9 +115,9 @@ const BA={
  hotel:[{r:'M',l:'Pertemuan rahasia',e:{w:-1,dendam:-10},cd:3,ok:'Gencatan senjata dengan kelompok saingan di kamar 707.',fn(){S.mafiaRel+=5}},{r:'G',l:'Lobi investor',e:{w:1,unemp:-1,appr:1},cd:4,ok:'Investor dari kota sebelah tertarik buka usaha.'},
   {r:'A',l:'Razia kamar',e:{prestasi:3,appr:-.3},cd:2,ok:'Razia di {n}. Ada pejabat yang buru-buru lewat pintu belakang.'},{r:'P',l:'Jadi calo',e:{w:.6},ok:'Kamu jual kamar ke tamu luar kota.'}],
  ruko:[{r:'all',l:'Belanja di toko',e:{w:-.2},fn(b){const o=(b.shops||[]).filter(u=>u.t);if(!o.length){S.wallet+=.2;log('Semua toko di '+b.name+' sedang tutup.');return}const u=pick(o);log('Kamu beli '+pick(RUKOT[u.t].it)+' di '+u.t+' ('+b.name+').')}},
-  {r:'all',l:'Cek toko & penyewa',e:{},fn(b){log(b.name+': '+(b.shops||[]).map((u,i)=>'#'+(i+1)+' '+(u.t?u.t+' ('+(u.ten||'warga')+(u.until?', s/d H'+u.until:'')+')':'kosong')).join(' · '))}},
-  {r:'all',l:'Sewa unit kosong 7 hari',s:'Buka toko sendiri',e:{w:-1.5},cd:2,fn(b){const u=(b.shops||[]).find(x=>!x.t);if(!u){S.wallet+=1.5;log('Semua unit di '+b.name+' sudah tersewa.');return}u.t=pick(Object.keys(RUKOT));u.ten='Kamu';u.until=S.day+7;u.inc=.25;S.passive=(S.passive||0)+.25;log('Kamu sewa satu unit di '+b.name+' dan buka '+u.t+' sampai H'+u.until+'.','ok');rebuild(b,b.kind)}},
-  {r:'PM',l:'Beli 1 unit ruko',s:'Pendapatan pasif +0,5 jt/hari',e:{w:-5},cd:3,fn(b){const u=(b.shops||[]).find(x=>x.own!=='Kamu');if(!u){S.wallet+=5;log('Semua unit di '+b.name+' sudah milikmu.');return}u.own='Kamu';S.passive=(S.passive||0)+.5;if(!u.t){u.t=pick(Object.keys(RUKOT));u.ten='Kamu';u.until=S.day+30}log('Satu unit di '+b.name+' kini atas nama orangmu. Toko '+u.t+' jadi kedok yang rapi.','hot');rebuild(b,b.kind)}},
+  {r:'all',l:'Cek toko & penyewa',e:{},fn(b){log(b.name+': '+(b.shops||[]).map((u,i)=>'#'+(i+1)+' '+(u.t?u.t+' ('+(u.ten||'warga')+(u.until?', s/d '+tglT(u.until):'')+')':'kosong')).join(' · '))}},
+  {r:'all',l:'Sewa unit kosong 7 hari',s:'Buka toko sendiri',e:{w:-1.5},cd:2,fn(b){const u=(b.shops||[]).find(x=>!x.t);if(!u){S.wallet+=1.5;log('Semua unit di '+b.name+' sudah tersewa.');return}u.t=pick(Object.keys(RUKOT));u.ten='Kamu';u.until=S.day+7;u.inc=.25;S.passive=(S.passive||0)+.25;log('Kamu sewa satu unit di '+b.name+' dan buka '+u.t+' sampai '+tglT(u.until)+'.','ok');rebuild(b,b.kind)}},
+  {r:'all',l:'Beli 1 unit ruko',note:'Harga '+jt(750)+' per unit · +'+jt(7)+'/hari',cd:-1,can:()=>S.wallet+S.bank>=750?true:'Uang kurang (dompet + bank)',fn(b){const u=(b.shops||[]).find(x=>x.own!=='Kamu');if(!u){log('Semua unit di '+b.name+' sudah milikmu.');return}payOut(750);u.own='Kamu';S.passive=(S.passive||0)+7;if(!u.t){u.t=pick(Object.keys(RUKOT));u.ten='Kamu';u.until=S.day+30}log('Satu unit di '+b.name+' kini atas nama orangmu. Toko '+u.t+' jadi kedok yang rapi.','hot');rebuild(b,b.kind)}},
   {r:'M',l:'Cuci uang lewat kasir toko',s:'Dompet → bank (potong 15%)',e:{heat:3},cd:2,fn(b){const v=Math.min(S.wallet,4);if(v<=0){log('Dompetmu kosong.');return}S.wallet-=v;S.bank+=v*.85;const u=(b.shops||[]).find(x=>x.t);log('Uang '+jt(v)+' "dicuci" lewat kasir '+(u?u.t:'toko')+' di '+b.name+'. Masuk bank '+jt(v*.85)+'.','hot')}},
   {r:'P',l:'Minta uang keamanan',e:{w:.8,heat:4,appr:-.3},ok:'Pemilik toko di {n} membayar.'},{r:'G',l:'Tarik pajak',e:{kas:3,appr:-.5},cd:3,ok:'Pajak reklame {n} ditagih.'},
   {r:'M',l:'Pinjamkan modal',e:{w:-2},inc:.4,cd:3,ok:'Pemilik toko {n} kini berutang padamu.'}],
@@ -149,7 +149,6 @@ const BA={
 };
 BA.ikan=BA.pasar.concat([{r:'M',l:'Selundupkan lewat perahu',e:{w:2.5,heat:6},cd:2,ok:'Perahu nelayan membawa "ikan" yang tidak bisa dimakan.'}]);
 BA.loak=BA.pasar.concat([{r:'PM',l:'Jual barang curian',e:{w:1.5,heat:3},ok:'Penadah di {n} beli barangmu.'}]);
-BA.ojek=[BA.terminal[0],{r:'A',l:'Tertibkan ojek',e:{prestasi:2,appr:-.5},ok:'Kamu tengahi bentrok ojol dan ojek pangkalan.'}];
 BA.sawah=[{r:'P',l:'Palak hasil panen',e:{w:.7,heat:3,appr:-.4},ok:'Petani di {n} menyerahkan sebagian panennya.'},{r:'M',l:'Rampas lahan',e:{w:-4,heat:8,appr:-2},owns:1,inc:.6,ok:'{n} kini atas nama perusahaanmu. Petaninya jadi buruh tani.'},
   {r:'G',l:'Subsidi pupuk',e:{kas:-3,appr:2.5,unemp:-.3},cd:4,ok:'Pupuk bersubsidi dibagikan ke {n}.'},{r:'A',l:'Kawal panen',e:{prestasi:2},ok:'Panen di {n} aman dari maling.'},{r:'all',l:'Beli hasil panen',e:{w:-.2,appr:.2},ok:'Kamu borong beras langsung dari petani.'}];
 BA.ladang=BA.sawah;
@@ -157,9 +156,9 @@ BA.umkm=[{r:'P',l:'Minta uang keamanan',e:{w:.5,heat:3,appr:-.3},ok:'Pemilik {n}
   {r:'G',l:'Beri modal KUR',e:{kas:-2,appr:1.5,unemp:-.3},cd:4,ok:'{n} dapat pinjaman KUR. Usahanya makin ramai.'},{r:'M',l:'Tawarkan pinjaman',e:{w:-1.5},inc:.25,cd:3,ok:'Pemilik {n} kini berutang padamu.'},
   {r:'A',l:'Razia izin usaha',e:{w:.4,heat:3,prestasi:1},ok:'{n} "diselesaikan di tempat".'}];
 BA.cafeS=BA.cafe;BA.kuliner=BA.pkl;BA.kost=BA.men;BA.mini=[{r:'all',l:'Belanja di minimarket',e:{w:-.1},ok:'Kamu belanja kopi sachet, rokok, dan pulsa di {n}.'},{r:'P',l:'Rampok minimarket',s:'Malam lebih sepi',e:{w:3,heat:15},p:.6,fail:{heat:20,anak:-1},need:{anak:1},cd:4,ok:'Kasir {n} menyerahkan isi laci. CCTV-nya ternyata rusak.',no:'Gagal! Kasir menekan tombol darurat, polisi dari Polres datang dalam semenit.'},{r:'P',l:'Minta uang keamanan',e:{w:.6,heat:3},cd:2,ok:'Manajer {n} bayar "uang keamanan" bulanan.'},{r:'A',l:'Patroli malam',e:{prestasi:1,appr:.2},cd:2,ok:'Kamu patroli di depan {n}. Preman yang nongkrong bubar.'},{r:'M',l:'Titip setoran lewat mesin ATM',e:{w:-2,heat:2},inc:.3,cd:4,ok:'ATM di {n} kini jadi jalur setoran rutin.'},{r:'G',l:'Tarik pajak & izin',e:{kas:2,appr:-.2},cd:3,ok:'Izin usaha {n} diperpanjang. Pajak masuk kas.'}];BA.parkM=BA.parkir;
-BA.gadai=[{r:'all',l:'Gadaikan perhiasan',s:'+Rp 2 jt · tebus Rp 2,4 jt dalam 7 hari',e:{w:2},cd:3,fn(b){if(S.myGadai){S.wallet-=2;log('Gadaianmu yang lama belum ditebus.');return}S.myGadai={due:S.day+7,v:2.4};log('Perhiasanmu digadai di '+b.name+'. Tebus sebelum H'+S.myGadai.due+'.')}},
+BA.gadai=[{r:'all',l:'Gadaikan perhiasan',s:'+Rp 2 jt · tebus Rp 2,4 jt dalam 7 hari',e:{w:2},cd:3,fn(b){if(S.myGadai){S.wallet-=2;log('Gadaianmu yang lama belum ditebus.');return}S.myGadai={due:S.day+7,v:2.4};log('Perhiasanmu digadai di '+b.name+'. Tebus sebelum '+tglT(S.myGadai.due)+'.')}},
   {r:'all',l:'Tebus gadai',fn(b){const g=S.myGadai;if(!g){log('Kamu tidak punya gadaian.');return}if(S.wallet<g.v){log('Dompet kurang untuk menebus.');return}S.wallet-=g.v;S.myGadai=null;log('Perhiasanmu ditebus kembali.','ok')}},
-  {r:'all',l:'Cek barang gadaian warga',fn(b){log(GADAI.length?'Gadaian berjalan: '+GADAI.map(g=>g.b.name+' ('+jt(g.v)+', H'+g.due+')').join(' · '):'Belum ada gadaian warga yang berjalan.');const sg=B.filter(q=>q.status==='Disegel');if(sg.length)log('Aset disegel: '+sg.map(q=>q.name).join(', '))}},
+  {r:'all',l:'Cek barang gadaian warga',fn(b){log(GADAI.length?'Gadaian berjalan: '+GADAI.map(g=>g.b.name+' ('+jt(g.v)+', '+tglT(g.due)+')').join(' · '):'Belum ada gadaian warga yang berjalan.');const sg=B.filter(q=>q.status==='Disegel');if(sg.length)log('Aset disegel: '+sg.map(q=>q.name).join(', '))}},
   {r:'G',l:'Lelang aset sitaan',s:'Kas +2 · segel dicopot',e:{kas:2,appr:-.3},cd:2,fn(b){const x=B.find(q=>q.status==='Disegel');if(!x){S.kas-=2;log('Belum ada aset yang disegel.');return}x.status='Legal';x.owner='Pengusaha';unseal(x);log(x.name+' dilelang Pegadaian. Pemilik barunya pengusaha kota.')}},
   {r:'M',l:'Borong barang lelang',e:{w:-2},inc:.2,cd:3,ok:'Orangmu memborong barang lelang di {n}. Dijual lagi di Pasar Loak.'},
   {r:'P',l:'Minta uang keamanan',e:{w:.5,heat:3},cd:2,ok:'Satpam {n} pura-pura tidak lihat. Amplop berpindah tangan.'},
@@ -218,7 +217,7 @@ function renderPanel(){
  panel.classList.add('show');$('#px').onclick=closePanel;
  panel.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>doBuilding(actsFor(b)[+x.dataset.i],b))}
 function applyB(a,b){if(!a)return;let ok=true;bcd[b.id+':'+a.l]=S.day;const n=s=>(s||'').replace('{n}',b.name);
- if(a.p&&R()>a.p){apply(a.fail||{});if(a.e&&a.e.w<0)S.wallet+=a.e.w;log(n(a.no||'Gagal.'),'hot');ok=false}
+ if(a.p&&R()>a.p){apply(a.fail||{});if(a.e&&a.e.w<0)apply({w:a.e.w});log(n(a.no||'Gagal.'),'hot');ok=false}
  else{apply(a.e);if(a.owns){b.owner='Kamu';b.inc=a.inc;setMarker(b,true)}else if(a.inc)S.passive=(S.passive||0)+a.inc;if(a.fn)a.fn(b);if(a.ok)log(n(a.ok),a.e&&(a.e.heat>=8||a.e.dendam>=8)?'hot':'')}
  render();renderPanel();try{grafiti();demoCheck()}catch(e){}return ok}
 

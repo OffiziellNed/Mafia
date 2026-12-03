@@ -91,7 +91,7 @@ function viralCheck(){for(const p of SOS.posts){if(p.viral||p.reply||p.a.k==='me
   if(p.about==='pemerintah'){S.apprMod+=p.sent<-.25?-.4:p.sent>.25?.3:0}else if((p.topic==='mafia'||p.topic==='kriminal')&&(S.role==='mafia'||S.role==='preman'))S.heat=(S.heat||0)+1;
   if(p.about==='pemerintah'&&p.sent<-.25)log('Postingan warga soal Pemerintah viral di sosmed: "'+snip(p.txt)+'"','hot')}}
 /* tempel ke kabar kota */
-{const l0=log;log=function(msg,cls){l0.apply(this,arguments);try{if(!SOS.open||SOS.tab!=='news'){SOS.unread++;phoneBadge()}else renderPhone();if(!S.role||/^(Kamu |Taruhan|Para bos|Bupati Haris mengeluarkan|Postingan warga)/.test(msg))return;
+{const l0=log;log=function(msg,cls){l0.apply(this,arguments);try{if(!SOS.open||SOS.tab!=='news'){SOS.unread++;phoneBadge()}else renderPhone();if(SOS.mute||!S.role||/^(Kamu|Taruhan|Para bos|Bupati Haris mengeluarkan|Postingan warga)/.test(msg))return;
   for(const k in TOP){if(TOP[k].re.test(msg)){if(Math.random()<.75)react(k,msg,{many:cls==='hot'});break}}}catch(e){console.error(e)}}}
 {const a0=applyPol;applyPol=function(k,npc){const r=a0.apply(this,arguments);try{reactPolicy(k)}catch(e){console.error(e)}return r}}
 /* detak sosmed */
@@ -136,7 +136,7 @@ function openPhone(tab){if(tab)SOS.tab=tab;SOS.open=true;SOS.unread=0;phone.clas
 function closePhone(){SOS.open=false;phone.classList.remove('show');$('#logT').classList.remove('on');phoneBadge()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtN=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace('.',',')+'rb':String(n);
-function renderPhone(){if(!SOS.open)return;phone.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===SOS.tab));const tm=$('#day');$('#phT').textContent=tm?tm.textContent:'';
+function renderPhone(){if(!SOS.open)return;phone.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===SOS.tab));const tm=$('#day');$('#phT').textContent=tm?(tm.dataset.t||tm.textContent):'';
   const B=$('#phB'),keep=B.scrollTop;
   if(SOS.tab==='news'){const L=[...document.querySelectorAll('#logL li')].slice(0,40);
     B.innerHTML=L.length?L.map(li=>{const i=li.querySelector('i'),d=i?i.textContent:'',tx=li.textContent.slice(d.length);const src=li.classList.contains('hot')?'⚠️ Kabar Tanjung · Darurat':li.classList.contains('ok')?'✅ Kabar Tanjung':'📰 Kabar Tanjung';
@@ -149,7 +149,7 @@ function renderPhone(){if(!SOS.open)return;phone.querySelectorAll('.tabs button'
     h+=SOS.posts.slice(0,60).map(p=>{const a=p.a,init=a.n.split(' ').map(w=>w[0]).join('').slice(0,2),age=Math.max(0,(S.cal||1)-p.day);const rp=p.reply&&byId[p.reply];
       const tx=esc(p.txt).replace(/#(\w+)/g,'<b>#$1</b>').replace(/@([\w.]+)/g,'<b>@$1</b>');
       return'<div class="tw'+(p.reply?' rp':'')+'"><div class="av" style="background:'+a.c+'">'+esc(init)+'</div><div style="min-width:0"><div><span class="nm">'+esc(a.n)+'</span>'+(a.v?' <span class="vf">✔</span>':'')+' <span class="hd">@'+esc(a.h)+' · '+(age?age+'h':'baru')+'</span>'+(p.viral?'<span class="vir">🔥 Viral</span>':'')+'</div>'+
-        (rp?'<div class="hd">Membalas @'+esc(rp.a.h)+'</div>':'')+'<div class="tx">'+tx+'</div><div class="st"><span>💬 '+fmtN(eng(p,'C'))+'</span><span>🔁 '+fmtN(eng(p,'R'))+'</span><span>❤️ '+fmtN(eng(p,'L'))+'</span></div></div></div>'}).join('')||'<p>Belum ada postingan.</p>';
+        (rp?'<div class="hd">Membalas @'+esc(rp.a.h)+'</div>':'')+'<div class="tx">'+tx+'</div><div class="st"><span>💬 '+fmtN(eng(p,'C'))+'</span><span>🔁 '+fmtN(eng(p,'R'))+'</span><span>❤️ '+fmtN(eng(p,'L'))+'</span></div>'+(S.role==='pemerintah'&&p.about==='pemerintah'&&!a.v&&a.k!=='gov'?(p.gr?'<div class="hd">✔ Sudah ditanggapi Pemkot: '+esc(p.gr)+'</div>':'<button type="button" data-rp="'+p.id+'" style="margin-top:4px;font:inherit;font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid #3f6e75;background:#eef5f4;color:#2c5a60;cursor:pointer">↩️ Tanggapi sebagai Pemkot</button>'):'')+'</div></div>'}).join('')||'<p>Belum ada postingan.</p>';
     B.innerHTML=h}
   B.scrollTop=keep}
 setInterval(()=>{if(SOS.open&&SOS.tab==='sos')renderPhone()},1500);

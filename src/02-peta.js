@@ -50,13 +50,25 @@ MZ=0;const RIV=crSample([[-160,37],[-120,36.8],[-80,36.4],[-50,36],[-30,34],[-6,
 {const gm2=new THREE.MeshToonMaterial({color:'#98b465',gradientMap:gm,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
   gm2.side=THREE.DoubleSide;const gnd=new THREE.Mesh(new THREE.PlaneGeometry(255,420),gm2);gnd.rotation.x=-Math.PI/2;gnd.position.set(-82.5,-.05,0);gnd.receiveShadow=true;gnd.raycast=()=>{};world.add(gnd);var GROUNDM=gm2;
   const mm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp,side:THREE.DoubleSide});
-  const[ML,MR]=sides(RIV.filter(p=>p[0]<coastX(p[1])+.6),5.6),mpos=[],midx=[];for(let i=0;i<ML.length;i++){mpos.push(ML[i][0],-.04,ML[i][1],MR[i][0],-.04,MR[i][1]);if(i){const k=(i-1)*2;midx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+  const[ML,MR]=sides(RIV.filter(p=>p[0]<coastX(p[1])+.6),4.7),mpos=[],midx=[];for(let i=0;i<ML.length;i++){mpos.push(ML[i][0],-.04,ML[i][1],MR[i][0],-.04,MR[i][1]);if(i){const k=(i-1)*2;midx.push(k,k+1,k+2,k+1,k+3,k+2)}}
   const mask=new THREE.Mesh(flatGeo(mpos,midx),mm);mask.renderOrder=-1;mask.raycast=()=>{};world.add(mask);
   const RIVT=RIV.filter(p=>p[0]<coastX(p[1])+.6);const col=o=>o>0?sides(RIVT,2*o)[0]:sides(RIVT,-2*o)[1];const C0=col(-2.8),C1=col(-1.6),C2=col(1.6),C3=col(2.8);
   function wall(A,ya,Bp,yb,c){const pos=[],idx=[];for(let i=0;i<A.length;i++){pos.push(A[i][0],ya,A[i][1],Bp[i][0],yb,Bp[i][1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,M2(c));m.receiveShadow=true;m.raycast=()=>{};world.add(m)}
-  wall(C0,-.05,C1,-.85,'#a08660');wall(C1,-.85,C2,-.85,'#7d6a4f');wall(C2,-.85,C3,-.05,'#a08660');
-  const wtr=ribbon(RIVT,4.5,-.48,'#5f9ea8');wtr.raycast=()=>{};
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,M2(c));m.receiveShadow=true;m.raycast=()=>{};world.add(m);return m}
+  /* kali bertanggul: dinding batu tegak, dasar lumpur, lis beton di bibir tanggul */
+  const W0=col(-2.32),W1=col(2.32),K0=col(-2.6),K1=col(2.6);
+  /* tanggul & lis dipotong di tempat jalan menyeberang (jembatan menutupinya) */
+  const RDP=[];EDGES.forEach(e=>e.pts.forEach(p=>RDP.push(p)));const offRd=p=>{let m=1e9;for(const q of RDP){const d=(q[0]-p[0])**2+(q[1]-p[1])**2;if(d<m)m=d}return Math.sqrt(m)>2.05};
+  /* dari belakang Pegadaian (x<X0) ke barat sampai luar kota: tanpa tanggul, tepi kali tanah miring untuk mencuci */const X0=1.2,keepW=p=>p[0]>=X0;
+  const runs=(A,B2,sl)=>{const out=[];let a=[],b=[];for(let i=0;i<A.length;i++){if(offRd(A[i])&&offRd(B2[i])&&(sl?!keepW(A[i]):keepW(A[i]))){a.push(A[i]);b.push(B2[i])}else{if(a.length>1)out.push([a,b]);a=[];b=[]}}if(a.length>1)out.push([a,b]);return out};
+  for(const Wl of[W0,W1])for(const[a]of runs(Wl,Wl))wall(a,.03,a,-.95,'#8f8474');
+  wall(W0,-.95,W1,-.95,'#6d5d48');for(const[a,b]of runs(W0,K0))wall(a,.035,b,.035,'#d8d0c0');for(const[a,b]of runs(W1,K1))wall(a,.035,b,.035,'#d8d0c0');
+  {const jg=new THREE.Group();for(const Wl of[W0,W1])for(let i=0;i<Wl.length-1;i+=2){const a=Wl[i],b=Wl[i+1];if(!offRd(a)||!offRd(b)||!keepW(a))continue;for(const y of[-.14,-.32])add(BX(.012,.012,Math.hypot(b[0]-a[0],b[1]-a[1])+.02),'#6f6558',jg,(a[0]+b[0])/2,y,(a[1]+b[1])/2,{ry:Math.atan2(b[0]-a[0],b[1]-a[1]),edge:false,cs:false})}mergeGroup(jg);world.add(jg)}
+  {const S0=col(-2.36),S1=col(2.36),T0=col(-1.85),T1=col(1.85),U0=col(-1.35),U1=col(1.35);for(const[a,b]of runs(S0,T0,1))wall(a,-.02,b,-.3,'#9a8a5c');for(const[a,b]of runs(S1,T1,1))wall(a,-.02,b,-.3,'#9a8a5c');
+    for(const[a,b]of runs(T0,U0,1))wall(a,-.3,b,-.75,'#8a6f50');for(const[a,b]of runs(T1,U1,1))wall(a,-.3,b,-.75,'#8a6f50');
+    /* batu-batu ceper tempat ibu-ibu mencuci baju, plus ember */const sg=new THREE.Group();for(let i=4;i<RIVT.length-4;i+=7){const p=RIVT[i];if(p[0]>=X0-.5||p[0]<-60||!offRd(p))continue;const sd=(i/7|0)%2?0:1,q=(sd?T0:T1)[i],r=(sd?S0:S1)[i];
+      add(new THREE.CylinderGeometry(.34,.4,.12,7),'#9c958a',sg,q[0]*.8+r[0]*.2,-.4,q[1]*.8+r[1]*.2,{edge:false});if(i%3===0){add(CYL(.12,.09,.14,10),pick(['#3f7fb5','#e8692c','#2f8f5b']),sg,q[0]*.5+r[0]*.5,-.2,q[1]*.5+r[1]*.5,{edge:false})}}mergeGroup(sg);world.add(sg)}
+  const wtr=ribbon(RIVT,4.66,-.48,'#5f9ea8');wtr.raycast=()=>{};
   for(let i=8;i<RIV.length-8;i+=9){const p=RIV[i];if(p[0]>48)continue;add(ICO(.22),'#8c8c86',world,p[0]+(R()-.5)*2.4,-.55,p[1]+(R()-.5)*2.4,{edge:false})}}
 // pantai & laut
 
@@ -138,6 +150,23 @@ Object.values(ND).forEach(([x,z])=>{add(CYL(1.85,1.85,.02,20),'#d9cfbb',world,x,
 /* garis tengah bundaran alun-alun: lingkaran putih utuh */
 {const rm=new THREE.Mesh(new THREE.RingGeometry(RR-.06,RR+.06,120),M2('#efe6d2'));rm.rotation.x=-Math.PI/2;rm.position.set(RC[0],.047,RC[1]);rm.raycast=()=>{};world.add(rm)}
 const md=(x,z,arr)=>{let m=1e9;for(const p of arr){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m)m=d}return Math.sqrt(m)};
+/* batch3: sudut trotoar di setiap simpang dibulatkan (fillet), tidak siku lagi */
+const FILLET=(FR,SW,col,yy)=>{const fg=new THREE.Group();
+  Object.entries(ND).forEach(([k,nd])=>{const arms=[];EDGES.forEach(e=>{const L=e.pts.length-1;if(L<4)return;let a,b;if(e.a===k){a=e.pts[0];b=e.pts[3]}else if(e.b===k){a=e.pts[L];b=e.pts[L-3]}else return;
+      const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;arms.push({u:[dx/l,dz/l],h:SW(e),ang:Math.atan2(dz,dx)})});
+    if(arms.length<2)return;arms.sort((p,q)=>p.ang-q.ang);
+    for(let i=0;i<arms.length;i++){const A=arms[i],Bq=arms[(i+1)%arms.length];let th=Bq.ang-A.ang;if(th<=0)th+=Math.PI*2;if(th<.45||th>2.75)continue;
+      const n1=[-A.u[1],A.u[0]],n2=[Bq.u[1],-Bq.u[0]];/* normal yang menghadap ke sela antara dua lengan */
+      const isect=(o1,o2)=>{const p1=[nd[0]+n1[0]*o1,nd[1]+n1[1]*o1],p2=[nd[0]+n2[0]*o2,nd[1]+n2[1]*o2],det=A.u[0]*(-Bq.u[1])-A.u[1]*(-Bq.u[0]);if(Math.abs(det)<1e-4)return null;
+        const rx=p2[0]-p1[0],rz=p2[1]-p1[1],t=(rx*(-Bq.u[1])-rz*(-Bq.u[0]))/det;return[p1[0]+A.u[0]*t,p1[1]+A.u[1]*t]};
+      const P=isect(A.h,Bq.h),Q=isect(A.h+FR,Bq.h+FR);if(!P||!Q)continue;if(Math.hypot(P[0]-nd[0],P[1]-nd[1])>7)continue;
+      if(md(Q[0],Q[1],ROADP)<Math.min(A.h,Bq.h)+FR-.25)continue;
+      const T1=[Q[0]-n1[0]*FR,Q[1]-n1[1]*FR],T2=[Q[0]-n2[0]*FR,Q[1]-n2[1]*FR],a1=Math.atan2(T1[1]-Q[1],T1[0]-Q[0]),a2=Math.atan2(T2[1]-Q[1],T2[0]-Q[0]);let da=a2-a1;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
+      const sh=new THREE.Shape();sh.moveTo(P[0],-P[1]);sh.lineTo(T1[0],-T1[1]);for(let j=1;j<=8;j++){const an=a1+da*j/8;sh.lineTo(Q[0]+Math.cos(an)*FR,-(Q[1]+Math.sin(an)*FR))}sh.lineTo(P[0],-P[1]);
+      const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),M2(col));m.rotation.x=-Math.PI/2;m.position.y=yy;m.receiveShadow=true;m.raycast=()=>{};fg.add(m)}});
+  mergeGroup(fg);world.add(fg)};
+/* batch4: sudut aspal/tepi trotoar (pertemuan jalan & trotoar) juga dibulatkan di semua simpang */
+FILLET(.95,e=>e.out?3.4:1.85,'#d9cfbb',.014);FILLET(.85,e=>e.out?2.75:1.25,'#7b766f',.032);
 // jembatan: pagar di ruas yang melintasi sungai
 const BRP=[];
 EDGES.forEach(e=>{const[L,Rr]=sides(e.pts,3);e.pts.forEach((p,i)=>{if(i%2||md(p[0],p[1],RIV)>2.4)return;
@@ -159,12 +188,17 @@ const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ffcc33','#4a3d14'],g:['#3ddc6a','#
 function stepLights(dt){for(const k in TL){const L=TL[k];L.t+=dt*S.speed;if(!L.yellow&&L.t>7){L.yellow=true;L.t=0}else if(L.yellow&&L.t>2){L.yellow=false;L.t=0;L.g=(L.g+1)%L.app.length}
   L.app.forEach((a,i)=>{const on=i===L.g?(L.yellow?'y':'g'):'r';['r','y','g'].forEach(c=>a.mats[c].color.set(TLC[c][c===on?0:1]))})}}
 // gelagar jembatan di bawah jalan yang melintasi sungai
-EDGES.forEach(e=>{let run=[];const flush=()=>{if(run.length>1){const a=e.pts[run[0]],b=e.pts[run[run.length-1]],len=Math.hypot(b[0]-a[0],b[1]-a[1])+1.4;
-    box(world,3.5,.42,len,'#cfc6b6',(a[0]+b[0])/2,-.47,(a[1]+b[1])/2,{ry:Math.atan2(b[0]-a[0],b[1]-a[1]),edge:false})}run=[]};
-  e.pts.forEach((p,i)=>{if(md(p[0],p[1],RIV)<3)run.push(i);else flush()});flush()});
+const BRL=[];
+EDGES.forEach(e=>{let run=[];const flush=()=>{if(run.length>1){const a=e.pts[run[0]],b=e.pts[run[run.length-1]],len=Math.hypot(b[0]-a[0],b[1]-a[1])+.5;
+    const ry=Math.atan2(b[0]-a[0],b[1]-a[1]),cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2,tx=Math.cos(ry),tz=-Math.sin(ry);
+    box(world,4.1,.5,len,'#cfc6b6',cx,-.48,cz,{ry});for(const s of[-1,1]){const px=cx+tx*s*1.52,pz=cz+tz*s*1.52;BRL.push({x:px,z:pz,ry,len,ms:[box(world,.16,.14,len,'#e2dbcd',px,.02,pz,{ry}),box(world,.07,.07,len,'#ece6da',px,.4,pz,{ry})]})}}run=[]};
+  e.pts.forEach((p,i)=>{if(md(p[0],p[1],RIV)<2.45)run.push(i);else flush()});flush()});
 
 // dermaga & perahu
 {const dk=box(world,15,.35,2.2,'#9b6b43',57.5,.05,24);dk.material=MT('#9b6b43',1);for(let i=0;i<37;i++)box(world,.035,.012,2.2,'#6d4a2f',50.3+i*.4,.4,24,{edge:false,cs:false});for(const z of[22.92,25.08])box(world,15,.12,.1,'#7a5236',57.5,.32,z,{edge:false});for(let i=0;i<5;i++)for(const z of[23.05,24.95])add(CYL(.07,.09,.32,8),'#4a3b30',world,51.5+i*3.2,.55,z,{edge:false})}
+/* tangga kayu dari daratan naik ke dermaga (lantai dermaga y 0,4, ujung darat x 50) */
+{for(let i=0;i<3;i++){const top=.3-i*.1,x=49.89-i*.22;box(world,.22,top,2.0,'#9b6b43',x,0,24);box(world,.22,.02,2.0,'#6d4a2f',x,top,24,{edge:false,cs:false})}
+  for(const z of[23.02,24.98]){box(world,.7,.12,.08,'#7a5236',49.67,.05,z,{edge:false});{const r=new THREE.Mesh(new THREE.BoxGeometry(.73,.045,.045),MP('#7a5236'));r.position.set(49.67,.86,z);r.rotation.z=.5;r.castShadow=true;world.add(r)}for(const x of[49.34,50])add(CYL(.035,.035,.7,6),'#6d4a2f',world,x,.35+(x-49.34)*.55,z,{edge:false})}}
 for(let i=0;i<6;i++){add(CYL(.12,.12,1,6),'#6d4a2f',world,51+i*2.2,-.2,22.9,{});add(CYL(.12,.12,1,6),'#6d4a2f',world,51+i*2.2,-.2,25.1,{})}
 function hullSec(L,W,H){const N=10,S=[];for(let i=0;i<=N;i++){const t=-1+2*i/N,z=t*L/2,w=W/2*(1-Math.pow(Math.abs(t),2.2)),y=H*(1+.4*t*t);S.push([[-w,y,z],[-w*.78,H*.38,z],[0,0,z],[w*.78,H*.38,z],[w,y,z]])}return S}
 function hullGeo(L,W,H){const k='hl'+[L,W,H];if(GC[k])return GC[k];const S=hullSec(L,W,H),P=[],q=(a,b,c,d)=>P.push(...a,...b,...c,...a,...c,...d);

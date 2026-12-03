@@ -1,3 +1,4 @@
+let GANGB=0;
 /* Mafia: Kota Kecil — Dasar: helper, renderer, material, geometri */
 const $=s=>document.querySelector(s);
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -145,21 +146,28 @@ const flat=(p,w,d,y,c,noAC)=>{box(p,w+.15,.22,d+.15,c,0,y,0);
   for(let i=0;i<n;i++){for(let t=0;t<8;t++){const x=(Math.random()-.5)*(w-1.1),z=(Math.random()-.5)*(d-1.1);if(used.some(u=>Math.hypot(u[0]-x,u[1]-z)<.9))continue;used.push([x,z]);
     const ry=Math.abs(x)/w>Math.abs(z)/d?(x>0?Math.PI/2:-Math.PI/2):(z>0?0:Math.PI);acUnit(p,x,y+.22,z,ry);break}}};
 function win(p,w,d,h,fl,both=true){const n=Math.max(1,Math.floor((w-.5)/1.15));
-  for(let f=0;f<fl;f++)for(let i=0;i<n;i++){const x=-(n-1)*1.15/2+i*1.15,y=h*(f+.5)/fl-.28;
-    for(const sd of both?[1,-1]:[1]){const z=sd*d/2;box(p,.6,.7,.04,'#f4efe4',x,y-.07,z+sd*.02,{edge:false,cs:false});box(p,.46,.54,.05,rnd()<.68?'#566e7c':'#566e7d',x,y,z+sd*.035,{edge:false,cs:false});
+  for(let f=0;f<fl;f++)for(let i=0;i<n;i++){const x0=-(n-1)*1.15/2+i*1.15,y=h*(f+.5)/fl-.28;
+    for(const sd of both?[1,-1]:[1]){const z=sd*d/2,x=x0+(sd<0&&typeof GANGB!=='undefined'&&GANGB?.55:0);/* rumah tepi gang: jendela belakang digeser, ada pintu belakang */box(p,.6,.7,.04,'#f4efe4',x,y-.07,z+sd*.02,{edge:false,cs:false});box(p,.46,.54,.05,rnd()<.68?'#566e7c':'#566e7d',x,y,z+sd*.035,{edge:false,cs:false});
       box(p,.04,.54,.06,'#f4efe4',x,y,z+sd*.04,{edge:false,cs:false});box(p,.46,.04,.06,'#f4efe4',x,y+.27,z+sd*.04,{edge:false,cs:false});box(p,.7,.05,.14,'#d9d1c2',x,y-.1,z+sd*.07,{edge:false,cs:false})}}}
 const door=(p,d,c='#5a4030',x=0)=>{box(p,.78,1.08,.04,'#f4efe4',x,0,d/2+.02,{edge:false,cs:false});box(p,.62,.95,.06,c,x,0,d/2+.04,{edge:false,cs:false});
   box(p,.05,.05,.04,'#e3b23c',x+.2,.45,d/2+.08,{edge:false,cs:false});box(p,.95,.1,.35,'#cfc6b6',x,0,d/2+.17,{cs:false})};
 const CONE=(r,h,n=7)=>{const k='k'+r+'_'+h+'_'+n;return GC[k]||(GC[k]=new THREE.ConeGeometry(r,h,n))};
 const q2=v=>Math.round(v*20)/20;
-const TCHS={};function TCH(x,z){const k=Math.floor(x/20)+','+Math.floor(z/20);if(!TCHS[k]){const g=new THREE.Group();world.add(g);TCHS[k]=g}return TCHS[k]}
-function tree(p,x,z,s=1,kind){const g=new THREE.Group();treeBody(g,Math.round(s*10)/10,kind);mergeGroup(g);g.position.set(x,0,z);g.rotation.y=rnd()*6.28;p.add(g);return g}
+const TCHS={};function TCH(x,z){const k=Math.floor(x/20)+','+Math.floor(z/20);if(!TCHS[k]){const g=new THREE.Group();g.userData.tch=k;world.add(g);TCHS[k]=g}return TCHS[k]}
+/* batch7: registri pohon (pohon di chunk TCHS) supaya bisa dipilih/dipindah/dihapus editor. Bentuk tiap pohon ditentukan seed dari posisi aslinya
+   (tidak memakai urutan rnd global), jadi sama tiap load walau pohon lain ditambah/dihapus. */
+const TREES=[];const treeSeed=(x,z)=>(Math.imul(Math.round(x*100)|0,73856093)^Math.imul(Math.round(z*100)|0,19349663))|0;
+function treeMake(r){const g=new THREE.Group(),sv=seed,rv=R;seed=r.sd;R=rnd;treeBody(g,Math.round(r.s*10)/10,r.kind);mergeGroup(g);g.position.set(r.x,0,r.z);g.rotation.y=rnd()*6.28;seed=sv;R=rv;return g}
+function tree(p,x,z,s=1,kind){if(p&&p.userData.tch){const r={x,z,ox:x,oz:z,s,kind,sd:treeSeed(x,z),k:p.userData.tch,src:'gen'};r.g=treeMake(r);TREES.push(r);p.add(r.g);return r.g}
+  const g=new THREE.Group();treeBody(g,Math.round(s*10)/10,kind);mergeGroup(g);g.position.set(x,0,z);g.rotation.y=rnd()*6.28;p.add(g);return g}
+function treeChunk(k){const G=TCHS[k];if(!G)return;while(G.children.length){const c=G.children[0];G.remove(c);c.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()})}
+  for(const r of TREES)if(r.k===k&&!r.dead&&!r.hold){r.g=treeMake(r);G.add(r.g)}if(MERGEB)mergeGroup(G)}
 const ICO1=r=>{const k='j'+r;return GC[k]||(GC[k]=new THREE.IcosahedronGeometry(r,1))};
 function frondGeo(L,W,D){const k='fr'+[L,W,D];if(GC[k])return GC[k];const N=12,c=[],l=[],r=[];
   for(let i=0;i<=N;i++){const t=i/N,x=t*L,y=L*(.22*t-.6*t*t)*D,w=W*.5*Math.sin(Math.PI*Math.min(1,t*1.1))*(1-t*.35)*(i%2?.62:1);c.push([x,y+.03,0]);l.push([x,y-.03,w]);r.push([x,y-.03,-w])}
   const P=[];for(let i=0;i<N;i++)P.push(...c[i],...l[i],...c[i+1],...l[i],...l[i+1],...c[i+1],...c[i],...c[i+1],...r[i],...r[i],...c[i+1],...r[i+1]);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return GC[k]=g}
-function treeBody(g,s,kind){const k=kind==='palm'?'palm':kind==='a'?'round':kind==='b'?(rnd()<.5?'flower':'tall'):pick(['round','round','round','tall','flower','bush','round','tall']);
+function treeBody(g,s,kind){const k=kind==='palm'?'palm':kind==='a'?'round':kind==='b'?(rnd()<.5?'flower':'tall'):['round','tall','flower','bush'].includes(kind)?kind:pick(['round','round','round','tall','flower','bush','round','tall']);
   const PAL=pick([['#4f7f48','#6a9a55','#8bb468'],['#557f45','#71a04f','#98c06a'],['#4a7350','#62915e','#86b47a'],['#5d7f3f','#7a9e4a','#a3c060']]),BR=pick(['#7a5a3e','#6d4f37','#856445']);
   const blob=(r,ci,x,y,z,sy=.85,edge=true)=>{const m=add(ICO1(q2(r*s)),PAL[ci],g,x*s,y*s,z*s,{edge});m.scale.y=sy;m.rotation.y=rnd()*6.28;return m};
   const trunk=(h,r0,r1,lean=0)=>{add(CYL(q2(r1*s),q2(r0*s),q2(h*s),7),BR,g,lean*s*.5,h*s/2,0,{rz:-lean*.35,edge:false});for(let i=0;i<3;i++){const a=i*2.1+rnd();add(CONE(q2(.1*s),q2(.25*s),4),BR,g,Math.cos(a)*r0*s*.9,.08*s,Math.sin(a)*r0*s*.9,{rz:Math.cos(a)*.9,rx:-Math.sin(a)*.9,edge:false})}};
@@ -230,7 +238,7 @@ function rukoSpots(b){const r=[];if(!b.shops)return r;if(b.kind==='ruko'){const 
 const NMR=['Koh Ahong','Bu Siti','Pak Darmo','Cik Mei','Bang Ucok','Mas Joko','Bu Lestari','Pak Bonar','Teh Euis','Ko Hendra'];
 function rukoDay(){B.filter(b=>b.shops&&b.g).forEach(b=>{let ch=0;b.shops.forEach(u=>{if(u.t&&u.until==null){u.until=S.day+2+Math.floor(Math.random()*8);u.ten=u.ten||pick(NMR)}
     if(u.t&&u.own!=='Kamu'&&S.day>=u.until){log('Sewa '+u.t+' milik '+(u.ten==='Kamu'?'kamu':u.ten)+' di '+b.name+' habis. Unitnya ditutup, papan "DISEWAKAN" dipasang.');if(u.ten==='Kamu'){S.passive=Math.max(0,(S.passive||0)-(u.inc||0))}u.t=null;u.ten=null;u.until=null;ch=1}
-    else if(!u.t&&Math.random()<.3){u.t=pick(Object.keys(RUKOT));u.ten=pick(NMR);u.until=S.day+4+Math.floor(Math.random()*10);log(u.ten+' menyewa unit di '+b.name+' untuk buka '+u.t+' sampai H'+u.until+'.');ch=1}});if(ch)rebuild(b,b.kind)})}
+    else if(!u.t&&Math.random()<.3){u.t=pick(Object.keys(RUKOT));u.ten=pick(NMR);u.until=S.day+4+Math.floor(Math.random()*10);log(u.ten+' menyewa unit di '+b.name+' untuk buka '+u.t+' sampai '+tglT(u.until)+'.');ch=1}});if(ch)rebuild(b,b.kind)})}
 function fenceSeg(p,x0,z0,x1,z1,c='#5d5a55'){const L=Math.hypot(x1-x0,z1-z0);if(L<.3)return;const n=Math.max(1,Math.round(L/.6)),ry=Math.atan2(x1-x0,z1-z0);for(let i=0;i<=n;i++)box(p,.06,.9,.06,c,x0+(x1-x0)*i/n,0,z0+(z1-z0)*i/n,{edge:false,cs:false});for(const y of[.45,.85])add(BX(.04,.05,L),c,p,(x0+x1)/2,y,(z0+z1)/2,{ry,edge:false,cs:false})}
 function fence(p,w,d,c,tall){const h=tall?.9:.5,fz=d/2+.6,L=w+1.2,n=Math.ceil(L/.35);for(let i=0;i<=n;i++){const x=-L/2+i*L/n;if(Math.abs(x)<.55)continue;box(p,.05,h,.05,c,x,0,fz,{edge:false,cs:false})}
   for(const sg of[-1,1]){box(p,L/2-.55,.05,.05,c,sg*(L/4+.27),h-.08,fz,{edge:false,cs:false});box(p,L/2-.55,.05,.05,c,sg*(L/4+.27),.12,fz,{edge:false,cs:false})}}

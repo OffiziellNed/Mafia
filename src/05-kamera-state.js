@@ -39,11 +39,17 @@ function clickAt(x,y){const r=hit(x,y);if(r&&r.a&&!r.a.dead)openPerson(r.a);else
 /* ---------- STATE ---------- */
 const ROLES={preman:'Preman',mafia:'Mafia',aparat:'Aparat',pemerintah:'Pemerintah'};
 const PANGKAT=['Bripda','Brigadir','Ipda','Iptu','AKP','Kompol','AKBP (Kapolres)'];
-const S={day:1,role:null,wallet:2,bank:0,heat:8,dendam:0,unemp:14,unempMod:0,appr:58,apprMod:0,kas:120,mafiaRel:60,anak:0,judi:0,beking:0,pangkat:1,prestasi:0,tip:0,hide:0,bansos:0,speed:1,paused:false,used:{},flags:{},queue:[],dead:0};
+const S={day:1,role:null,wallet:0,bank:0,heat:8,dendam:0,unemp:14,unempMod:0,appr:58,apprMod:0,kas:120,mafiaRel:60,anak:0,judi:0,beking:0,pangkat:1,prestasi:0,tip:0,hide:0,bansos:0,speed:1,paused:false,used:{},flags:{},queue:[],dead:0};
 const jt=n=>{const v=Math.round(n*1e6);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};const mil=n=>{const v=Math.round(n*1e9);return(v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID')};
 const owned=t=>B.filter(b=>b.owner==='Kamu'&&(!t||b.tag===t));
 const logL=$('#logL');
-function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent='H'+(S.cal||1);li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}
+/* batch8: kalender — 1 minggu Senin–Minggu, 1 bulan = 4 minggu = 28 hari, 1 tahun = 4 bulan = 112 hari. S.cal/S.day tetap angka internal. */
+const HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+function calOf(c){const d=Math.max(1,c|0)-1;return{wd:HARI[d%7],dm:d%28+1,mon:Math.floor(d/28)%4+1,yr:Math.floor(d/112)+1,wk:Math.floor(d/7)}}
+function tgl(c,f){const k=calOf(c==null?S.cal||1:c);return f==='s'?k.wd.slice(0,3)+' '+k.dm+'/'+k.mon:f==='h'?k.wd+', '+k.dm+' Bln '+k.mon:k.wd+', '+k.dm+' Bulan '+k.mon+' · Tahun '+k.yr}
+/* tglT: tanggal untuk angka tick ekonomi (S.day naik tiap ECON clk) */
+function tglT(t){try{const c=clk+(t-S.day)*ECON,h=hourOf(c);return tgl(1+Math.floor((c+MIDOFF)/DAYLEN),'s')+' pk '+String(Math.floor(h)).padStart(2,'0')+'.'+String(Math.floor(h%1*60)).padStart(2,'0')}catch(e){return 'hari ke-'+t}}
+function log(msg,cls){const li=document.createElement('li');if(cls)li.className=cls;const i=document.createElement('i');i.textContent=tgl(S.cal||1,'s');li.append(i,document.createTextNode(msg));logL.prepend(li);while(logL.children.length>40)logL.lastChild.remove()}
 const usedToday=id=>S.used[id]!==undefined&&S.day-S.used[id]<(ACD[id]||1);
 const ACD={demo:3,gerebek:2,singkir:3,markup:2,buzzer:2};
 

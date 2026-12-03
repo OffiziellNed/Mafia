@@ -107,10 +107,10 @@ button.on{background:#2b2420;color:#fbf7ee}
 #statP{top:66px;right:12px;width:270px;display:none;z-index:6}
 #statP.show{display:block}
 #statP .badge{margin:0 0 6px}
-#kitab{position:fixed;top:62px;left:16px;width:54px;height:54px;display:none;background:#f3d9b8}
+#kitab{position:fixed;top:86px;left:16px;width:54px;height:54px;display:none;background:#f3d9b8}
 #kitab svg{width:28px;height:28px}
 body.pem #kitab{display:grid}
-#pajakB{position:fixed;top:124px;left:20px;width:46px;height:46px;display:none;background:#d6ead8}
+#pajakB{position:fixed;top:148px;left:20px;width:46px;height:46px;display:none;background:#d6ead8}
 #pajakB svg{width:24px;height:24px}
 body.pem #pajakB{display:grid}
 #log.closed{display:none}
@@ -122,6 +122,10 @@ body.pem #pajakB{display:grid}
  .ico{width:34px;height:34px}
  #statP{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:60vh;overflow-y:auto}
  #panel{bottom:12px}
- #kitab{top:50px;left:12px;width:46px;height:46px}
- #pajakB{top:104px;left:14px;width:42px;height:42px}
+ #kitab{top:72px;left:12px;width:46px;height:46px}
+ #pajakB{top:126px;left:14px;width:42px;height:42px}
 }
+
+/* label Day di sebelah jam */
+#day{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+#day .dayn{font-size:.62em;font-weight:700;margin:0 0 .15em -.5em;padding:.08em .5em;border-radius:.6em;background:rgba(43,36,32,.55);letter-spacing:.3px}
