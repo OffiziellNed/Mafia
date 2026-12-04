@@ -140,7 +140,16 @@ case'kum':{const h=1.15+rnd()*.3;box(g,w,h,d,pick(['#b9a88d','#a8b1a5','#c4a07e'
   if(rnd()<.5)add(CYL(.15,.15,.4,8),'#3f7fb5',g,w/2+.25,.2,-d/4,{edge:false});if(rnd()<.3)tandon(g,0,h+.25,-d/4);top=h+.7;break}
 case'kantor':{plang(g,w,d,'#5e4636');for(const x of[-1.6,1.6])pot(g,x,d/2+1.1);box(g,2.2,.12,.5,'#e2dccd',0,0,d/2+1);box(g,w,3,d,'#f3efe5',0,0,0);for(let i=0;i<6;i++)box(g,.26,2.8,.26,'#ffffff',-w/2+.5+i*(w-1)/5,0,d/2+.45);box(g,w,.25,1.1,'#f3efe5',0,2.8,d/2+.45);hip(g,w,d,3,'#5e4636',1.8);win(g,w,d,3,2);
   add(CYL(.05,.05,5,6),'#ddd',g,0,2.5,d/2+2,{edge:false});box(g,1.1,.34,.04,'#d0342c',.55,4.3,d/2+2,{edge:false});box(g,1.1,.34,.04,'#ffffff',.55,3.96,d/2+2,{edge:false});top=5;break}
-case'gov':{box(g,w,2.6,d,b.c||'#ebe3d1',0,0,0);box(g,w+.04,.3,d+.04,'#cfc6b6',0,0,0,{edge:false,cs:false});(b.r==='flat'?flat:hip)(g,w,d,2.6,b.rc||'#7a5a45',1.3);win(g,w,d,2.6,2);door(g,d);plang(g,w,d,b.rc||'#34548a');pot(g,.65,d/2+.45);ac(g,w/2+.12,1.7,0);top=4;break}
+case'gov':if(b.satG){/* Markas Satpol PP + garasi mobil dinas (pintu gulung) di sisi kanan; b.garasi dipakai 45-sawah.js */
+  const w0=b.w0,ga=b.satG,S1=b.satS||1,cx=S1*(w/2-ga/2),gw=1.6,gh=1.25,H=1.75,c=b.c||'#ebe3d1',rc=b.rc||'#56624a',o=new THREE.Group();o.position.x=-S1*(w/2-w0/2);g.add(o);
+  box(o,w0,2.6,d,c,0,0,0);box(o,w0+.04,.3,d+.04,'#cfc6b6',0,0,0,{edge:false,cs:false});hip(o,w0,d,2.6,rc,1.3);win(o,w0,d,2.6,2);door(o,d);plang(o,w0,d,rc);
+  const pw=(ga-gw)/2;box(g,.14,H,d,c,S1*(w/2-.07),0,0);box(g,ga,H,.14,c,cx,0,-d/2+.07);box(g,ga+.14,.14,d+.12,rc,cx,H,0);
+  box(g,pw,gh,.14,c,S1*(w/2-ga+pw/2),0,d/2-.07);box(g,pw,gh,.14,c,S1*(w/2-pw/2),0,d/2-.07);box(g,ga,H-gh,.14,c,cx,gh,d/2-.07);box(g,ga,.08,.02,'#e8692c',cx,gh+.14,d/2+.005,{edge:false,cs:false});
+  box(g,ga-.2,.025,d-.25,'#8f8a82',cx,0,0,{edge:false,cs:false});box(g,ga-.3,H-.06,.02,'#4a4540',cx,0,-d/2+.15,{edge:false,cs:false});box(g,.02,H-.06,d-.3,'#4a4540',S1*(w/2-.15),0,0,{edge:false,cs:false});box(g,.02,H-.06,d-.3,'#4a4540',S1*(w/2-ga+.02),0,0,{edge:false,cs:false});
+  box(g,gw+.1,.03,1.2,'#5d5a56',cx,-.115,d/2+.6,{edge:false,cs:false});
+  {const dg=new THREE.Group();dg.position.set(cx,gh,d/2-.02);g.add(dg);box(dg,gw,gh,.04,'#d6d3cc',0,-gh,0,{edge:false});for(let i=1;i<10;i++)box(dg,gw,.012,.05,'#a9a59d',0,-gh+i*gh/10,0,{edge:false,cs:false});
+    if(!window.GRDM)window.GRDM={};dg.traverse(q=>{q.userData.keep=1;if(q.isMesh&&q.material&&q.material.type==='MeshToonMaterial'){const k=q.material.color.getHexString();q.material=GRDM[k]||(GRDM[k]=q.material.clone())}});b.garasi={x:cx,w:gw,h:gh,door:dg}}
+  top=4;break}{box(g,w,2.6,d,b.c||'#ebe3d1',0,0,0);box(g,w+.04,.3,d+.04,'#cfc6b6',0,0,0,{edge:false,cs:false});(b.r==='flat'?flat:hip)(g,w,d,2.6,b.rc||'#7a5a45',1.3);win(g,w,d,2.6,2);door(g,d);plang(g,w,d,b.rc||'#34548a');pot(g,.65,d/2+.45);ac(g,w/2+.12,1.7,0);top=4;break}
 case'polres':{/* Polres: gedung putih 2 lantai, lis cokelat, blok pintu masuk di tengah berlambang & kanopi, lantai atas mundur berjendela pita, pilar samping */
   const WH='#f3f1ec',BR='#8a5a3a',GY='#a9a59e',H=2.5,NI={edge:false,cs:false};plang(g,w,d,BR);fence(g,w,d,'#8a8379');
   box(g,w+.5,.08,d+.5,'#cfcac2',0,0,0,NI);box(g,w,H,d,WH,0,.08,0);box(g,w+.12,.14,d+.12,WH,0,H+.08,0);box(g,w+.14,.05,d+.14,BR,0,1.3,0,{edge:false});
@@ -892,6 +901,15 @@ const EDL=(()=>{let o={};try{const D=window.desktop,j=D&&D.load?D.load('editorla
 {for(const n of EDL.del||[]){const b=B.find(o=>o.name===n);if(!b)continue;b.gone=true;b.edDel=1;rmR(b)}}
 /* Rumah Elit dilebarkan untuk garasi lantai bawah: ukuran terbesar yang tidak menabrak bangunan/jalan (posisi tetap) */
 B.forEach(b=>{if(b.kind!=='elit'||b.gone)return;b.padC='#e8dcc4';/* alas/pondasi krem */const r0=rmR(b)||b.R;let ok=false;for(const[w,d]of[[4.6,3.3],[4.6,3],[4.2,3.2],[4.2,3],[3.8,3]]){const R=mkRect(b.x,b.z,w+.8,d+.8,b.ry||0);if(validRect(R)){b.w=w;b.d=d;b.R=R;ok=true;break}}if(!ok)b.R=r0;RECTS.push(b.R)});
+/* Markas Satpol PP dilebarkan ke kanan untuk garasi mobil dinas (kalau lahannya muat) */
+{const b=B.find(x=>x.name==='Markas Satpol PP');if(b&&!b.gone){const r0=rmR(b)||b.R,w0=b.w,d0=b.d,f=b.ry||0,x0=b.x,z0=b.z;let ok=false;
+  /* kantor tetap di tempat; garasi menempel di kanan (s=1) atau kiri (s=-1); bangunan boleh lebih dalam ke belakang */
+  /* posisi dari Editor Peta (EDL) = pusat bangunan yang SUDAH dilebarkan → jangan digeser lagi, dipakai apa adanya */
+  const fix=typeof EDL!=='undefined'&&EDL.bld&&EDL.bld[b.name];
+  out:for(const pad of fix?[.15]:[.8,.4,.15])for(const ga of[2.1,1.95])for(const s of fix?[-1,1]:[1,-1])for(const d of[2.6,2.4,2.2])for(const back of fix?[0]:[1,0]){const lx=fix?0:s*ga/2,lz=fix?0:back?-(d-d0)/2:0,cx=x0+Math.cos(f)*lx+Math.sin(f)*lz,cz=z0-Math.sin(f)*lx+Math.cos(f)*lz,w=w0+ga,R=mkRect(cx,cz,w+pad,d+pad,f);
+    if(validRect(R)){b.x=cx;b.z=cz;if(b.at)b.at=[cx,cz];b.w=w;b.d=d;b.R=R;b.w0=w0;b.satG=ga;b.satS=s;ok=true;break out}}
+  if(!ok&&fix){const ga=1.95,d=2.6;b.w=w0+ga;b.d=d;b.R=mkRect(x0,z0,b.w+.15,d+.15,f);b.w0=w0;b.satG=ga;b.satS=-1;ok=true}
+  if(!ok){b.R=r0;console.warn('Markas Satpol PP: lahan garasi tidak muat')}RECTS.push(b.R)}}
 B.forEach((b,i)=>b.id=i);BID=B.length;B.forEach(build);
 /* batch4: apron aspal garasi = material & warna jalan, menyambung sampai badan jalan */
 function GARAPRON(b){if(b.apron)world.remove(b.apron);const f=b.ry||0,W=Math.min(b.w-.2,b.bays>1?b.w-.2:2.8),L=Math.max(1.6,b.drive||2)+.45,c=Math.cos(f),sn=Math.sin(f),P=(lx,lz)=>[b.x+c*lx+sn*lz,b.z-sn*lx+c*lz];

@@ -15,10 +15,13 @@
   const fam=nm=>{const b=(BOSSES||[]).find(x=>x.nm===nm);return b?b.fam:''};
   /* kirim pesan: who 'b' (bos) | 'me' (pemain) | 'sys' (info); act = {terima, tolak, aktif()} */
   function pesan(nm,who,tx,act,diam){const T=thread(nm),m={who,tx,t:jam()};if(act){m.a=++aid;ACT[aid]=act}T.m.push(m);if(T.m.length>80)T.m.shift();
-    const lihat=SOS.open&&SOS.tab==='pesan'&&PS.cur===nm;if(who==='b'&&!lihat){T.un++;if(!(SOS.open&&SOS.tab==='pesan')){SOS.unread++;phoneBadge()}
+    const lihat=SOS.open&&SOS.tab==='pesan'&&PS.cur===nm;if(who==='b'&&!lihat){T.un++;phoneBadge()
       if(!diam)toast('💬','Pesan dari '+nm,tx,'Buka',()=>{PS.cur=nm;openPhone('pesan')})}
     if(SOS.open&&SOS.tab==='pesan')renderPhone()}
   window.pesanBos=pesan;
+  /* angka merah di ikon ponsel = jumlah pesan bos yang belum dibaca saja (Kabar & Sosmed tidak dihitung) */
+  const belum=()=>Object.values(PS.th).reduce((t,T)=>t+T.un,0);
+  phoneBadge=function(){const d=document.getElementById('phDot');if(!d)return;const n=belum();d.style.display=n>0&&!(SOS.open&&SOS.tab==='pesan'&&PS.cur)?'grid':'none';d.textContent=n>99?'99+':n};phoneBadge();
 
   /* ===== tampilan ===== */
   {const st=document.createElement('style');st.textContent=`
@@ -46,7 +49,7 @@
   renderPhone=function(){if(!SOS.open||SOS.tab!=='pesan')return rp0.apply(this,arguments);
     phone.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='pesan'));$('#phT').textContent=jam();
     const B=$('#phB');let h='';
-    if(PS.cur&&PS.th[PS.cur]){const T=PS.th[PS.cur];T.un=0;
+    if(PS.cur&&PS.th[PS.cur]){const T=PS.th[PS.cur];if(T.un){T.un=0;phoneBadge()}
       h='<div class="chd"><button type="button" data-k="back">‹</button>'+av(T.nm)+'<div><div class="nm">'+esc(T.nm)+'</div><div class="hd">'+esc(fam(T.nm))+'</div></div></div><div class="chat">';
       h+=T.m.map(m=>{const A=m.a&&ACT[m.a],on=A&&!A.selesai&&(!A.aktif||A.aktif());
         return'<div class="bb '+m.who+'">'+esc(m.tx)+(A?'<div class="ac"><button type="button" class="y" data-y="'+m.a+'" '+(on?'':'disabled')+'>✅ Terima</button><button type="button" data-n="'+m.a+'" '+(on?'':'disabled')+'>✖ Tolak</button></div>':'')+(m.who!=='sys'?'<div class="tm">'+esc(m.t)+'</div>':'')+'</div>'}).join('');
@@ -74,13 +77,12 @@
     if(OFFERS.length>n0){const o=OFFERS[OFFERS.length-1];pesan(o.bs.nm,'b',ajak(o),{terima:()=>terima(o),tolak:()=>tolak(o),aktif:()=>OFFERS.includes(o)&&!o.bs.out});o._pa=aid}};
 
   /* ===== bos bicara lewat pesan, bukan didatangi ===== */
-  let TB=null;/* tabrak lari: {b, mulai, car} */
   meetBoss=function(lines,cb){const bs=CURB||bossesInit()[0],nm=bs?bs.nm:'Bos';
     lines.forEach((l,i)=>pesan(nm,'b',String(l).replace(/^Ini bagianmu: (.*)$/,'Bagianmu $1 sudah aku transfer.'),null,i<lines.length-1));
-    if(TB&&!TB.mulai){TB.mulai=1;return ambilGarasi(TB,cb)}wait(.4,()=>cb&&cb())};
+    wait(.4,()=>cb&&cb())};
   const r0=report;report=function(pay,txt,cb){const bs=CURB||bossesInit()[0],t0=toast;
     pesan(bs?bs.nm:'Bos','me',String(txt).replace(/\s*(Lapor ke Bos\.?|Temui .*|Ambil bayaran.*)$/,'')||'Beres, Bos.');
-    let cb2=cb;if(TB&&TB.car){const T=TB;TB=null;cb2=()=>parkirGarasi(T.b,T.car,false)}
+    const cb2=cb;
     toast=()=>{};try{return r0.call(this,pay,txt,cb2)}finally{toast=t0}};
 
   /* ===== garasi rumah bos ===== */
@@ -100,14 +102,33 @@
     kosongkan(b,v);pintuGarasi(b,1,1);PARKV.delete(v);
     animJalan(v,jalurGarasi(b,[v.position.x,v.position.z],v.userData.len||2.1),false,lajuT,halus,()=>{G.mobil=v;PARKV.add(v);wait(1,()=>pintuGarasi(b,0,1.3));cb&&cb()})}
   /* tabrak lari: pemain ke garasi bos → pintu naik → sedan hitam keluar ke jalan → jobTabrak lanjut dengan mobil ini */
-  function ambilGarasi(T,cb){const b=T.b,G=b&&b.garasi;if(!G||!me.o){cb&&cb();return}const P=LW(b,G.x+.8,b.d/2+1.1);
-    log('Bos menyuruhmu ambil mobil hitam di garasi rumahnya.','hot');
-    meGo(P[0],P[1],()=>{if(!me.o){cb&&cb();return}me.busy=1;face(me.o,LW(b,G.x,b.d/2)[0],LW(b,G.x,b.d/2)[1]);pintuGarasi(b,1,1.3);
-      kosongkan(b);VCOL='#151515';const car=vehicle('sedan');VCOL=null;const len=car.userData.len||2.1,S0=spot(b,len);car.position.set(S0[0],y0(b),S0[1]);car.rotation.y=b.ry||0;world.add(car);T.car=car;
-      wait(1.5,()=>{const n0=nearestOnEdge(b.x,b.z),s0=n0.e.pts[n0.i];me.o.visible=false;cam.follow=car;
-        animJalan(car,jalurGarasi(b,s0,len).reverse(),false,lajuT,halus,()=>{car.position.set(s0[0],.04,s0[1]);
-          const v0=vehicle;vehicle=function(){vehicle=v0;return car};try{cb&&cb()}finally{vehicle=v0}wait(2,()=>pintuGarasi(b,0,1.3))})})})}
-  const jt0=jobTabrak;jobTabrak=function(){TB={b:bossB()};try{return jt0.apply(this,arguments)}finally{if(TB&&!TB.mulai)TB=null}};
+  /* tabrak lari (menggantikan jobTabrak 10-kriminal.js): pemain jalan ke garasi bos → pintu naik → sedan hitam keluar garasi dan
+     langsung belok di lajur jalan searah rute ke target (lintasan garasiJalur dari 41-garasi-elit.js), tanpa berhenti di tengah jalan,
+     lalu tancap gas menabrak target. Setelah lapor lewat pesan, mobil masuk lagi ke garasi bos. */
+  jobTabrak=function(){const C=agents.filter(a=>a.kind==='p'&&!a.dead&&a.st==='out'&&a.o.visible&&!a.fol&&a.o.parent===world);if(!C.length){pesan((CURB||bossesInit()[0]).nm,'b','Targetnya belum keluar rumah. Nanti saja.');JOB=null;return}
+    const a=C[Math.floor(R()*C.length)],nm=(a.id&&a.id.nama)||'si target',b=bossB();
+    meetBoss(['Ada yang tidak mau bayar utang: '+nm+'.','Bikin kayak kecelakaan. Ambil mobil hitam di garasiku.'],()=>{
+      const G=b&&b.garasi,mulai=(car,keluar)=>{if(a.dead||!a.o.parent){pesan((CURB||bossesInit()[0]).nm,'b','Targetnya sudah masuk rumah. Batal dulu.');if(me.o){me.busy=0;me.o.visible=true}if(G){G.mobil=car;wait(1,()=>pintuGarasi(b,0,1.3))}else world.remove(car);JOB=null;CURB=null;return}
+        if(me.o){me.busy=1;meFree();me.o.visible=false}cam.follow=car;bubble(car,'Kamu menyetir',2,'',1.6);
+        a.keepBody=1;removeAgent(a);const o=a.o,n1=nearestOnEdge(o.position.x,o.position.z),e=n1.e,X=e.pts[n1.i];walkP(o,[o.position.x,o.position.z],X,.8,()=>{});
+        keluar(X,()=>{const cx=car.position.x,cz=car.position.z,fx=Math.sin(car.rotation.y),fz=Math.cos(car.rotation.y);let r=route(cx,cz,X[0],X[1]);
+          while(r.length>2&&Math.hypot(r[0][0]-cx,r[0][1]-cz)<3.2&&(r[0][0]-cx)*fx+(r[0][1]-cz)*fz<.8)r.shift();
+          let pts=[[cx,cz],...r];const pv=pts.length>1?pts[pts.length-2]:pts[0],ja=e.pts[Math.min(e.pts.length-1,n1.i+4)],jb=e.pts[Math.max(0,n1.i-4)],E=Math.hypot(ja[0]-pv[0],ja[1]-pv[1])>Math.hypot(jb[0]-pv[0],jb[1]-pv[1])?ja:jb;pts=[...pts,X,E];
+          let hit=false;const doHit=()=>{if(hit)return;hit=true;const h=car.rotation.y;bubble(car,'BRAKK!',1.6,'bad',1.6);for(const m of movers)if(m.o===o){movers.splice(movers.indexOf(m),1);break}
+            const P0=[o.position.x,o.position.z];fall(o);tween(.5,q=>{o.position.x=P0[0]+Math.sin(h)*q*1.6+Math.cos(h)*q*.8;o.position.z=P0[1]+Math.cos(h)*q*1.6-Math.sin(h)*q*.8});
+            log(nm+' tertabrak mobil hitam yang langsung kabur. Warga berteriak minta tolong.','hot');S.heat=clamp(S.heat+15,0,100);S.dendam+=8;wait(2,()=>npcDeath(o));wait(6,()=>investigate([o.position.x,o.position.z]))};
+          const chk=()=>{if(hit||!car.parent)return;if(Math.hypot(car.position.x-o.position.x,car.position.z-o.position.z)<1.2)doHit();else wait(.05,chk)};chk();
+          car.userData.cv=7;mover(car,pts,10,.6,()=>{doHit();const Bf=G?LW(b,G.x,b.d/2+2.4):frontOf(b,0,2.2),q=route(car.position.x,car.position.z,Bf[0],Bf[1]);q.pop();
+            mover(car,q.length>1?q:[[car.position.x,car.position.z],Bf],10,.6,()=>{PARKV.add(car);if(me.o){const y=car.rotation.y;me.o.position.set(car.position.x+Math.cos(y)*.9,.04,car.position.z-Math.sin(y)*.9);me.o.visible=true;me.busy=0;cam.follow=me.o}
+              curiga(35);report(15,nm+' sudah "kecelakaan".',()=>{if(G)parkirGarasi(b,car,null);else wait(20,()=>{PARKV.delete(car);world.remove(car)})})})})})};
+      /* tanpa garasi: mobil muncul di jalan depan rumah seperti dulu */
+      if(!G||!me.o){const n0=nearestOnEdge(b.x,b.z),s0=n0.e.pts[n0.i];VCOL='#151515';const car=vehicle('sedan');VCOL=null;car.position.set(s0[0],.04,s0[1]);world.add(car);mulai(car,(X,go)=>go());return}
+      const P=LW(b,G.x+.8,b.d/2+1.1);log('Bos menyuruhmu ambil mobil hitam di garasi rumahnya.','hot');
+      meGo(P[0],P[1],()=>{if(!me.o)return;me.busy=1;face(me.o,LW(b,G.x,b.d/2)[0],LW(b,G.x,b.d/2)[1]);pintuGarasi(b,1,1.3);
+        kosongkan(b);VCOL='#151515';const car=vehicle('sedan');VCOL=null;const len=car.userData.len||2.1,S0=spot(b,len);car.position.set(S0[0],y0(b),S0[1]);car.rotation.y=b.ry||0;world.add(car);
+        wait(1.4,()=>mulai(car,(X,go)=>{car.userData.elit={b};const gp=garasiJalur(car,X);delete car.userData.elit;bubble(car,'Brrmm!',1,'',1.8);
+          animJalan(car,gp,false,t=>.35+t/4,k=>k*k*.55+k*.45,()=>{car.position.y=.04;wait(2,()=>pintuGarasi(b,0,1.3));go()})}))})})};
+  window.jalurMasukGarasi=jalurGarasi;window.parkirGarasi=parkirGarasi;
 
   /* ===== curi mobil pesanan: dijemput preman, curi di parkiran, cat ulang & plat baru, antar ke garasi bos ===== */
   const wp=v=>{const p=new THREE.Vector3();v.getWorldPosition(p);return p};
