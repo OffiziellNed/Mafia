@@ -6,7 +6,7 @@
      seperti dulu; setelah lapor, mobil masuk lagi ke garasi bos.
    - Curi mobil pesanan: preman NPC menjemput pemain naik motor ke Parkiran Padel / Parkiran Futsal (target ditandai cincin),
      joki menunggu di seberang. Mobil dibawa ke Showroom & Bengkel Jaya seperti biasa, tapi khusus pesanan bos: cat ulang &
-     ganti plat (30 detik), lalu orang bengkel mengantar mobil ke garasi rumah bos → misi selesai, bayaran lewat pesan.
+     ganti plat (15 detik, pemain tetap di dalam mobil), lalu PEMAIN sendiri menyetir mobil ke garasi rumah bos → misi selesai, bayaran lewat pesan.
    Pesan tidak ikut tersimpan di save (riwayat chat mulai kosong setiap load). */
 (function(){if(typeof meetBoss!=='function'||typeof renderPhone!=='function'){console.warn('43-pesan: modul mafia/ponsel tidak ada');return}
   const PS={th:{},urut:[],cur:null},ACT={};let aid=0;
@@ -69,7 +69,9 @@
     const i=OFFERS.indexOf(o);if(i<0||bs.out){pesan(nm,'sys','Tawaran ini sudah tidak berlaku.');return}
     OFFERS.splice(i,1);pesan(nm,'me','Siap, Bos. Gue ambil.');CURB=bs;JOB=o.job;
     const F={cargo:()=>jobCargo(),demo:()=>jobDemo(),rampok:()=>jobRampok(),tabrak:()=>jobTabrak(),bakar:()=>jobBakar(),cctv:()=>jobCctv(),tagih:()=>jobTagih(),curimobil:()=>curiPesanan(o)}[o.job];
-    try{F()}catch(e){console.error('pesan: kerjaan',o.job,e);JOB=null}render()}
+    const go=()=>{try{F()}catch(e){console.error('pesan: kerjaan',o.job,e);JOB=null}render()};
+    /* 46-ponsel-app.js: ojol gratis dari bos ke kendaraan pemain dulu, baru kerjaan dimulai */
+    if(typeof window.sebelumKerja==='function')window.sebelumKerja(o,go);else go()}
   function tolak(o){const i=OFFERS.indexOf(o);if(i>=0)OFFERS.splice(i,1);pesan(o.bs.nm,'me','Maaf Bos, gue lagi nggak bisa.');
     wait(1.2,()=>pesan(o.bs.nm,'b',pick(['Ya sudah. Jangan keseringan nolak.','Oke. Masih banyak yang mau.','Hmm. Aku ingat ini.']),null,true));S.mafiaRel=(S.mafiaRel||0)-1;render()}
   const ACTof=o=>ACT[o._pa]||{};
@@ -172,23 +174,27 @@
     return dt0.apply(this,arguments)};
   /* di bengkel: khusus pesanan lewat pesan → cat ulang & ganti plat, lalu antar ke garasi bos */
   const PLAT=()=>pick(['G','H','K','AD','B'])+' '+(1000+Math.floor(Math.random()*9000))+' '+pick(['TS','KS','RA','JY','MN','SR']);
+  /* pesanan bos lewat pesan: pemain TIDAK turun saat mobil masuk bengkel (driveOff tanpa actor → pemain tetap tersembunyi di mobil) */
+  const dO0=driveOff;driveOff=function(v,W,maf,actor){const O=S.curiPesan;if(O&&O.via==='pesan'&&!maf&&actor&&actor===me.o)return dO0.call(this,v,W,maf,null);return dO0.apply(this,arguments)};
   const pd0=penadahModal;penadahModal=function(c,v){const O=S.curiPesan;if(!(O&&O.via==='pesan'&&!c.crew))return pd0.apply(this,arguments);
     if(v)v.userData.atShow=1;S.curiPesan=null;const pay=Math.round(c.value*O.pct/100*10)/10,nm=CNAME[c.type]||c.type;
-    showModal(`<h2>🔧 Showroom & Bengkel Jaya</h2><p>${esc(O.bs)} sudah menelepon soal ${esc(nm)} ini: <b>tidak dijual</b>. Mobil dicat ulang dan diganti platnya, lalu orang bengkel mengantarnya ke garasi rumah ${esc(O.bs)}.<br>Bagianmu ${O.pct}% dari harga pasaran ${jt(c.value)} = <b>${jt(pay)}</b>, dibayar setelah mobil sampai.</p><div class="opts"><button class="opt main" type="button" id="ok"><b>🎨 Cat ulang & ganti plat</b><small>±30 detik, lalu diantar ke garasi ${esc(O.bs)}</small></button></div>`,
+    showModal(`<h2>🔧 Showroom & Bengkel Jaya</h2><p>${esc(O.bs)} sudah menelepon soal ${esc(nm)} ini: <b>tidak dijual</b>. Kamu tetap di dalam mobil selagi montir mengecat ulang dan mengganti platnya, lalu kamu sendiri yang mengantarnya ke garasi rumah ${esc(O.bs)}.<br>Bagianmu ${O.pct}% dari harga pasaran ${jt(c.value)} = <b>${jt(pay)}</b>, dibayar setelah mobil sampai.</p><div class="opts"><button class="opt main" type="button" id="ok"><b>🎨 Cat ulang & ganti plat</b><small>±15 detik, lalu kamu antar ke garasi ${esc(O.bs)}</small></button></div>`,
       ()=>{$('#ok').onclick=()=>{hideModal();catUlang(v,c,O,pay)}})};
   function catUlang(v,c,O,pay){const k=v&&v.userData.garasi,g=k&&GRS[k];if(g)g.out=1;if(!v||!v.parent){report(pay,'Mobil pesanan sudah di bengkel.');return}
     const sh=g?g.bay.sh:named['Showroom & Bengkel Jaya']||B.find(b=>b.kind==='show'),plat=PLAT(),nm=CNAME[c.type]||c.type;
     log('Montir Bengkel Jaya mulai mengecat ulang '+nm+' curian dan mengganti platnya.','hot');bubble(v,'Cat ulang… 🎨',2.4,'',1.8);
-    let n=0;const semprot=()=>{if(n++>=5||!v.parent)return;const p=v.position;sprayFx(p.x,.6,p.z,0x9aa3ad,3);wait(5,semprot)};semprot();
-    wait(16,()=>{if(!v.parent)return;const col=pick(['#1f1d1c','#c9ccd0','#f6f4ef','#2f3e52','#3d4a3a','#6b3a2a','#8a7f72'].filter(x=>x!==v.userData.col));VCOL=col;const nv=vehicle(c.type||'sedan');VCOL=null;
-      nv.userData.col=col;nv.position.copy(v.position);nv.rotation.copy(v.rotation);if(PARKV.has(v)){PARKV.delete(v);PARKV.add(nv)}world.remove(v);world.add(nv);if(g)g.v=nv;v=nv;bubble(nv,'Plat baru: '+plat,2.4,'ok',1.8)});
-    wait(30,()=>{if(!v.parent){if(k)lepasGarasi(k);report(pay,'Mobil pesanan sudah diurus bengkel.');return}
-      const bs=(BOSSES||[]).find(x=>x.nm===O.bs),b=bs&&bs.b;if(!b||!b.garasi){if(k)lepasGarasi(k);world.remove(v);report(pay,nm+' pesanan sudah dicat ulang, plat '+plat+'.');return}
+    cam.follow=v;let n=0;const semprot=()=>{if(n++>=4||!v.parent)return;const p=v.position;sprayFx(p.x,.6,p.z,0x9aa3ad,2.5);wait(3,semprot)};semprot();
+    wait(8,()=>{if(!v.parent)return;const col=pick(['#1f1d1c','#c9ccd0','#f6f4ef','#2f3e52','#3d4a3a','#6b3a2a','#8a7f72'].filter(x=>x!==v.userData.col));VCOL=col;const nv=vehicle(c.type||'sedan');VCOL=null;
+      nv.userData.col=col;nv.position.copy(v.position);nv.rotation.copy(v.rotation);if(PARKV.has(v)){PARKV.delete(v);PARKV.add(nv)}world.remove(v);world.add(nv);if(g)g.v=nv;if(cam.follow===v)cam.follow=nv;v=nv;bubble(nv,'Plat baru: '+plat,2.4,'ok',1.8)});
+    /* pemain turun di depan garasi bos (atau di tempat mobil kalau tidak ada garasi) */
+    const keluar=(P)=>{if(!me.o)return;world.add(me.o);me.o.visible=true;me.o.position.set(P[0],.04,P[1]);me.busy=0;cam.follow=me.o};
+    wait(15,()=>{if(!v.parent){if(k)lepasGarasi(k);keluar([v.position.x+1,v.position.z]);report(pay,'Mobil pesanan sudah diurus bengkel.');return}
+      const bs=(BOSSES||[]).find(x=>x.nm===O.bs),b=bs&&bs.b;if(!b||!b.garasi){if(k)lepasGarasi(k);keluar([v.position.x+1,v.position.z]);world.remove(v);report(pay,nm+' pesanan sudah dicat ulang, plat '+plat+'.');return}
       const n0=nearestOnEdge(...LW(b,b.garasi.x,b.d/2+1.2)),dst=n0.e.pts[n0.i];let pts=[];
       if(g){const{x,fz}=g.bay,G=LW(sh,x,sh.d/2+.6),mid=LW(sh,x+(x<0?1.2:-1.2),fz+1.8),n=nearestOnEdge(G[0],G[1]),r=n.e.pts[n.i];pts=[[v.position.x,v.position.z],LW(sh,x,fz+1.1),mid,G,...route(r[0],r[1],dst[0],dst[1])]}
       else{const r=route(v.position.x,v.position.z,dst[0],dst[1]);pts=[[v.position.x,v.position.z],...r]}
-      if(k)lepasGarasi(k);PARKV.delete(v);log('Orang Bengkel Jaya mengantar '+nm+' (plat '+plat+') ke garasi '+O.bs+'.','hot');
-      toast('🚗','Diantar ke garasi '+O.bs,nm+' cat baru, plat '+plat+'.','Lihat',()=>{cam.follow=v});
-      mover(v,pts,7,.6,()=>parkirGarasi(b,v,()=>{toast('✅','Misi selesai','Mobil pesanan sudah di garasi '+O.bs+'.');
+      if(k)lepasGarasi(k);PARKV.delete(v);log('Beres! '+nm+' cat baru, plat '+plat+'. Kamu menyetir sendiri ke garasi '+O.bs+'.','hot');
+      toast('🚗','Antar ke garasi '+O.bs,nm+' cat baru, plat '+plat+'. Kamu yang menyetir.');cam.follow=v;bubble(v,'Gas ke rumah Bos!',1.6,'',1.8);
+      mover(v,pts,9,.6,()=>parkirGarasi(b,v,()=>{keluar(LW(b,b.garasi.x+.9,b.d/2+1.1));toast('✅','Misi selesai','Mobil pesanan sudah di garasi '+O.bs+'.');
         report(pay,nm+' pesanan sudah di garasimu, Bos. Cat baru, plat '+plat+'.')}))})}
 })();

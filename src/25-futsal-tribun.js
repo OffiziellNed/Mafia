@@ -81,7 +81,9 @@ function juaraFoto(W,ft){const at=(x,z)=>LW(ft,x,z),ppl=[],D=[];const hide=(FUT.
       let got=0;team.concat(sup).forEach((p,k)=>wait(k*.25,()=>{const d=D.find(x=>x.p===p);if(d)d.on=false;if(p!==team[0])rest(p);
         walkP(p,[p.position.x,p.position.z],mid,2.6,()=>walkP(p,mid,entry,2.6,()=>{world.remove(p);if(++got===team.length+sup.length){hide.forEach(q=>q.visible=true);juaraKonvoi(W,ft)}}))}))})}}
 /* 2. konvoi keluar Sport Center menuju kampung juara */
-function juaraKonvoi(W,ft){const pt=W.pt(),last=TRB_EXIT[TRB_EXIT.length-1],n0=nearestOnEdge(last[0],last[1]),s0=n0.e.pts[n0.i];let rt=route(s0[0],s0[1],pt[0],pt[1]);if(!rt||rt.length<2)rt=[s0,pt];
+/* konvoi berhenti BERANTRE di jalan (bukan menumpuk di satu titik) di belakang pesta yang digelar di tengah jalan depan kampung juara;
+   kendaraan konvoi + penghalang pesta masuk PARKV → lalu lintas NPC ikut tertahan (macet) sampai pesta usai */
+function juaraKonvoi(W,ft){const pt0=W.pt(),nP=nearestOnEdge(pt0[0],pt0[1]),pt=nP.e.pts[nP.i].slice(0,2),last=TRB_EXIT[TRB_EXIT.length-1],n0=nearestOnEdge(last[0],last[1]),s0=n0.e.pts[n0.i];let rt=route(s0[0],s0[1],pt[0],pt[1]);if(!rt||rt.length<2)rt=[s0,pt];
   const pts=TRB_EXIT.concat(rt),vs=[],fl=[];
   {VCOL=W.c;const pk=vehicle('pickup');VCOL=null;for(let k=0;k<4;k++){const p=person({shirt:W.c,pants:'#f6f4ef',type:.7});p.scale.setScalar(.9);p.position.set((k%2-.5)*.3,.47,-.6+Math.floor(k/2)*.3);p.rotation.y=Math.PI*(k%2);
       if(k===0)trbCup(p);else flagOf(p,W.c);pk.add(p);if(k){const L=p.userData.limbs;L.aL.rotation.x=-2.7}}fl.push(flagPole(pk,W.c,.38,.6,-.95,1.1));vs.push(pk);if(TURN)TURN.cap=pk}
@@ -89,8 +91,14 @@ function juaraKonvoi(W,ft){const pt=W.pt(),last=TRB_EXIT[TRB_EXIT.length-1],n0=n
   for(let k=0;k<2;k++){VCOL=k?W.c:rpk(['#f6f4ef','#2b2420','#c2412f']);const sd=vehicle('sedan');VCOL=null;fl.push(flagPole(sd,W.c,0,.86,-.2,.8));vs.push(sd)}
   log('Konvoi juara '+W.tim+' — pickup, motor & mobil berbendera — keluar dari Sport Center menuju '+W.n+'!','ok');
   toast('🏁','Konvoi juara '+W.tim,'Keluar lewat gerbang Sport Center, menuju '+W.n+'.','Ikuti',()=>{cam.follow=vs[0];cam.dist=Math.min(cam.dist,20)});
-  let done=0;vs.forEach((v,k)=>wait(k*1.5,()=>{v.position.set(pts[0][0],.04,pts[0][1]);world.add(v);mover(v,pts,3.4,.6,()=>{bubble(v,rpk(['Tin tin!','JUARA!','Ole ole!']),1.6,'',1.6);if(++done===1)juaraPesta(W,pt,vs)})}));
-  let hk=0;tween(150,()=>{fl.forEach((f,k)=>f.rotation.x=Math.sin(T*6+k)*.25);if(T>hk){hk=T+2.6;const v=rpk(vs);if(v.parent)bubble(v,rpk(['Tin tin tin!','JUARA!',W.s+'!','Ole ole ole!']),1.4,'',1.7)}},()=>vs.forEach(v=>world.remove(v)))}
+  /* titik berhenti tiap kendaraan: berbaris ke belakang sepanjang rute, mulai 2,6 satuan sebelum pusat pesta */
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const L=cum[cum.length-1];
+  const potong=sEnd=>{sEnd=Math.max(1,sEnd);const out=[];for(let i=0;i<pts.length;i++){if(cum[i]<sEnd){out.push(pts[i]);continue}const a=pts[i-1]||pts[0],t=(sEnd-cum[i-1])/((cum[i]-cum[i-1])||1);out.push([a[0]+(pts[i][0]-a[0])*t,a[1]+(pts[i][1]-a[1])*t]);break}return out.length>1?out:[pts[0],pts[1]]};
+  let antre=L-2.6;const stopS=vs.map(v=>{const l=v.userData.len||1.2,s=antre-l/2;antre-=l+.45;return s});
+  /* penghalang tak terlihat di tengah jalan (pusat pesta): kendaraan NPC dari dua arah berhenti */
+  const blk=new THREE.Object3D();{const e=nP.e.pts,a=e[Math.max(0,nP.i-1)],b=e[Math.min(e.length-1,nP.i+1)];blk.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])}blk.userData.len=3.4;blk.userData.hw=1.4;blk.position.set(pt[0],.04,pt[1]);
+  let done=0;vs.forEach((v,k)=>wait(k*1.5,()=>{v.position.set(pts[0][0],.04,pts[0][1]);world.add(v);mover(v,potong(stopS[k]),3.4,.6,()=>{PARKV.add(v);bubble(v,rpk(['Tin tin!','JUARA!','Ole ole!']),1.6,'',1.6);if(++done===1){world.add(blk);PARKV.add(blk);juaraPesta(W,pt,vs)}})}));
+  let hk=0;tween(150,()=>{fl.forEach((f,k)=>f.rotation.x=Math.sin(T*6+k)*.25);if(T>hk){hk=T+2.6;const v=rpk(vs);if(v.parent)bubble(v,rpk(['Tin tin tin!','JUARA!',W.s+'!','Ole ole ole!']),1.4,'',1.7)}},()=>{vs.forEach(v=>{PARKV.delete(v);world.remove(v)});PARKV.delete(blk);world.remove(blk)})}
 /* 3. pesta + kembang api di kampung (tanpa kunjungan Bupati) */
 function juaraPesta(W,pt,vs){const grp=[],D=[];
   for(let i=0;i<9;i++){const pl=i<5,p=person({shirt:W.c,pants:pl?'#f6f4ef':undefined,type:pl?.7:undefined});if(i===0)trbCup(p);else if(i>=5&&i%2)flagOf(p,W.c);

@@ -99,7 +99,8 @@ $('#bStat').onclick=()=>{const p=$('#statP');p.classList.toggle('show');$('#bSta
 $('#kitab').onclick=()=>{const a=(ACTIONS.pemerintah||[]).find(q=>q.id==='kebijakan');if(a&&S.role==='pemerintah'){a.go();render()}};
 
 let last=performance.now(),acc=0,T=0;/* 1 hari game = 24 menit nyata (1 jam game ≈ 1 menit): siang 05–18 = 18 menit, malam 18–05 = 6 menit */
-const DAYLEN=1440,DAYPART=1080,ECON=30;let clk=DAYPART/13,HOUR=9;S.cal=1;
+/* 1 hari = 20 menit nyata: siang (05–18) 10 menit, malam (18–05) 10 menit */
+const DAYLEN=1200,DAYPART=600,ECON=30;let clk=DAYPART/13,HOUR=9;S.cal=1;
 let NIGHT=false,clockT=0;const CDAY=new THREE.Color(0xEFE6D2),CNIGHT=new THREE.Color(0x2c3854),CDUSK=new THREE.Color(0xf0a070),SKY=new THREE.Color();
 const hourOf=c=>{c=((c%DAYLEN)+DAYLEN)%DAYLEN;return c<DAYPART?5+13*c/DAYPART:(18+11*(c-DAYPART)/(DAYLEN-DAYPART))%24};
 const sst=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -112,8 +113,15 @@ function dayNight(dt){const h=S.role?hourOf(clk):9;HOUR=h;S.cal=1+Math.floor((cl
   sun.intensity=.2+.66*k;sun.color.setRGB(1,.94-.25*dusk,.84-.4*dusk);hemi.intensity=.4+.24*k;hemi.color.setRGB(.55+.45*k,.6+.36*k,.8+.1*k);
   const an=clamp((h-5.5)/13,0,1)*Math.PI;sun.position.set(sun.target.position.x+Math.cos(an)*70*k,Math.max(8+Math.sin(an)*78,(1-k)*75),sun.target.position.z+20);
   const nk=1-k;NIGHT=k<.3;const g=M('#566e7c');g.emissive.setHex(0xffc56a);g.emissiveIntensity=nk*1.15;const l=M('#fff1b8');l.emissive.setHex(0xffe6a0);l.emissiveIntensity=nk*1.4;POOLM.opacity=Math.max(0,nk-.15)*.75;
-  clockT-=dt;if(clockT<=0&&S.role){clockT=.5;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/5)*5;const ph=h<5?'dini hari':h<10?'pagi':h<15?'siang':h<18.5?'sore':'malam';
+  clockT-=dt;if(clockT<=0&&S.role){clockT=.5;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;/* jam di layar loncat per 10 menit */const ph=h<5?'dini hari':h<10?'pagi':h<15?'siang':h<18.5?'sore':'malam';
     {const el=$('#day'),tm=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),dl=tgl(S.cal);if(el.dataset.t!==tm||el.dataset.d!==dl){el.dataset.t=tm;el.dataset.d=dl;el.innerHTML='<small class="dayn">'+dl+'</small>'+tm}}}}
+/* bayangan halus: peta bayangan diperbarui tiap frame (turun ke tiap 2 frame kalau FPS < 35);
+   area bayangan mengikuti kamera & menyempit saat zoom-in (lebih tajam), titik pusat di-snap ke grid texel supaya tidak berkedip */
+let SHN=1,SHF=60,SHH=55;
+function shadowFollow(dt){SHF=SHF*.97+(1/Math.max(dt,.001))*.03;SHN=SHF<35?2:1;
+  const h=Math.round(clamp(cam.dist*.62,24,58));const C=sun.shadow.camera;if(h!==SHH){SHH=h;C.left=C.bottom=-h;C.right=C.top=h;C.updateProjectionMatrix()}
+  const tx=2*SHH/sun.shadow.mapSize.x,nx=Math.round(cam.t.x/tx)*tx,nz=Math.round(cam.t.z/tx)*tx,o=sun.target.position,dx=nx-o.x,dz=nz-o.z;
+  if(dx||dz){o.x=nx;o.z=nz;sun.position.x+=dx;sun.position.z+=dz;sun.target.updateMatrixWorld()}}
 function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  dayNight(dt);stepWeather(dt);stepLights(dt);stepBoats(dt);moveAgents(dt);stepFarm(dt);stepMovers(dt);stepTweens(dt);stepBubs(dt);
  if(me.o&&me.o.userData.star)me.o.userData.star.rotation.y+=dt*2;
@@ -125,7 +133,7 @@ function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-la
  if(selA&&!selA.dead)ring.position.set(selA.o.position.x,.2,selA.o.position.z);
  if(ring.visible)ring.material.opacity=.6+Math.sin(T*4)*.3;
  if(S.role&&!S.paused){const d=dt*S.speed;clk+=d;acc+=d;if(acc>=ECON){acc=0;tick()}}
- placeCam();if(++FRM%3===1)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}catch(err){console.error(err)}}
+ placeCam();shadowFollow(dt);if(++FRM%SHN===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}catch(err){console.error(err)}}
 render();syncSpeed();log('Selamat datang di Tanjung Sari. Kota kecil, urusan besar.');R=Math.random;fishMarket();sportInit();B.filter(b=>b.parkG&&!b.lane).forEach(b=>{const g=b.parkG,w=b.w,d=b.d,nc=b.nc||3,cols=['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96'],X=i=>-w/2+.2+(i+.5)*(w-.4)/nc;const sl=[];for(let i=0;i<nc;i++)for(const z of[-1,1]){if((b.skipX||[]).some(x=>Math.abs(X(i)-x)<1.6))continue;sl.push([i,z])}sl.sort(()=>Math.random()-.5);const nv=nc<=3?3:Math.round(sl.length*.55);sl.slice(0,nv).forEach(([i,z],k)=>{if(k===nv-1){const m=parkedMotor();m.position.set(X(i),.06,z*d*.25);m.rotation.y=z>0?Math.PI:0;g.add(m);return}VCOL=cols[Math.floor(Math.random()*cols.length)];const v=vehicle(Math.random()<.2?'pickup':'sedan');VCOL=null;v.position.set(X(i),.06,z*d*.25);v.rotation.y=z>0?Math.PI:0;g.add(v);PCARS.push(v)})});B.filter(b=>b.padelG).forEach(b=>{const g=b.padelG,d=b.d;for(const[x,z]of[[-.7,d*.3+.4],[.7,-d*.3-.4]]){const p=person({shirt:pick(['#f6f4ef','#e8692c','#2b9fa3'])});p.position.set(x,.06,z);p.rotation.y=z>0?Math.PI:0;p.scale.setScalar(.95);g.add(p);box(p.userData.limbs.aR,.14,.03,.2,'#2b2420',0,-.42,.06,{edge:false,cs:false});const L=p.userData.limbs;const ox=b.padelCx||0;p.position.x+=ox;tween(1e6,()=>{L.aR.rotation.x=-1+Math.sin(T*4+x)*.9;p.position.x=ox+x+Math.sin(T*1.3+z)*.6})}});BA.sewaBoat.push({r:'M',l:'Jemput barang di kapal yacht',s:'Barang masuk Gudang Tua · +Rp 5 jt',e:{heat:6},cd:6,ok:'Speedboat meluncur ke kapal yacht di tengah laut.',fn(){yacht(1)}},{r:'P',l:'Jemput titipan di kapal yacht',e:{heat:8},cd:6,ok:'Kamu sewa speedboat, jemput titipan bos di kapal yacht.',fn(){yacht(1)}},{r:'M',l:'Transaksi di pesawat amfibi',s:'Narkotika lewat laut',e:{w:6,heat:12},cd:6,ok:'Perahu sewaan meluncur menemui pesawat amfibi di tengah laut.',fn(){amphib(1)}});r29Init();startModal();requestAnimationFrame(loop);if(location.hash.includes('dbg')){{const rg=new THREE.Mesh(new THREE.RingGeometry(3,3.6,32),new THREE.MeshBasicMaterial({color:0xff0000,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.set(AML[0],.3,AML[1]);world.add(rg)}
   document.addEventListener('dbgcmd',e=>{const c=String(e.detail);try{if(c==='amphib')amphib(0);else if(c==='fire'){const b=B.find(x=>x.kind==='men'&&x.g&&x.g.parent);fire(b,12);document.body.dataset.fire=b.name+'@'+b.x.toFixed(0)+','+b.z.toFixed(0)}
     else if(c==='death'){const a=agents.find(x=>x.kind==='p'&&!x.dead&&x.st==='out'&&x.o.visible);a.keepBody=1;fall(a.o);removeAgent(a);npcDeath(a.o);document.body.dataset.death=a.o.position.x.toFixed(0)+','+a.o.position.z.toFixed(0)}

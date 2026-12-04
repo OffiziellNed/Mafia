@@ -182,8 +182,8 @@ function curiga(n,why){S.curiga=clamp((S.curiga||0)+n,0,120);if(why)log(why,'hot
 /* 1. jemput barang narkotika di pesawat amfibi / kapal yacht */
 function jobCargo(){const via=!amBusy?'amfibi':!yBusy?'yacht':null;if(!via){log('Bos: "Kapal dan pesawatnya belum datang. Tunggu kabar."');JOB=null;return}
   meetBoss(['Ada paket datang lewat laut.','Jemput pakai speedboat, bawa ke Gudang Tua.'],()=>{
-    JOBRIDE=o=>{JOBRIDE=null;if(!me.o)return;me.busy=1;meFree();o.add(me.o);me.o.position.set(0,.22,-.35);me.o.rotation.set(0,0,0);me.o.scale.setScalar(1);sitDown(me.o);cam.follow=o;bubble(o,'Kamu di speedboat',2,'',1.5)};
-    CARGOCB=()=>{CARGOCB=null;if(me.o){const wp=new THREE.Vector3();me.o.getWorldPosition(wp);world.add(me.o);me.o.scale.setScalar(1.2);rest(me.o);const G=[Math.min(wp.x,landMax(wp.z)-.6),wp.z];me.o.position.set(G[0],.04,G[1]);me.o.rotation.set(0,0,0);me.busy=0;cam.follow=me.o}
+    JOBRIDE=o=>{JOBRIDE=null;if(!me.o)return;me.busy=1;meFree();o.add(me.o);seatJet(me.o,true);/* duduk di jok jetski (sama seperti pengemudi NPC), bukan melayang */cam.follow=o;bubble(o,'Kamu di speedboat',2,'',1.5)};
+    CARGOCB=()=>{CARGOCB=null;if(me.o){const wp=new THREE.Vector3();me.o.getWorldPosition(wp);world.add(me.o);me.o.scale.setScalar(1.2);rest(me.o);{const L=me.o.userData.limbs;if(L){L.lL.rotation.z=L.lR.rotation.z=L.aL.rotation.z=L.aR.rotation.z=0;L.body.rotation.x=0}}const G=[Math.min(wp.x,landMax(wp.z)-.6),wp.z];me.o.position.set(G[0],.04,G[1]);me.o.rotation.set(0,0,0);me.busy=0;cam.follow=me.o}
       curiga(S.heat>40?14:8);log('Paket narkotika aman sampai darat. Saatnya lapor ke Bos.','hot');report(8,'Paket sudah aman. Bos menunggu di rumahnya.')};
     log('Kamu berangkat menjemput paket di '+(via==='amfibi'?'pesawat amfibi':'kapal yacht')+' di tengah laut.','hot');via==='amfibi'?amphib(2):yacht(2)})}
 

@@ -149,7 +149,7 @@ const BA={
 };
 BA.ikan=BA.pasar.concat([{r:'M',l:'Selundupkan lewat perahu',e:{w:2.5,heat:6},cd:2,ok:'Perahu nelayan membawa "ikan" yang tidak bisa dimakan.'}]);
 BA.loak=BA.pasar.concat([{r:'PM',l:'Jual barang curian',e:{w:1.5,heat:3},ok:'Penadah di {n} beli barangmu.'}]);
-BA.sawah=[{r:'P',l:'Palak hasil panen',e:{w:.7,heat:3,appr:-.4},ok:'Petani di {n} menyerahkan sebagian panennya.'},{r:'M',l:'Rampas lahan',e:{w:-4,heat:8,appr:-2},owns:1,inc:.6,ok:'{n} kini atas nama perusahaanmu. Petaninya jadi buruh tani.'},
+BA.sawah=[{r:'P',l:'Palak hasil panen',e:{w:.1,heat:3,appr:-.4},ok:'Petani di {n} menyerahkan sebagian panennya.'},{r:'M',l:'Rampas lahan',e:{w:-4,heat:8,appr:-2},owns:1,inc:.6,ok:'{n} kini atas nama perusahaanmu. Petaninya jadi buruh tani.'},
   {r:'G',l:'Subsidi pupuk',e:{kas:-3,appr:2.5,unemp:-.3},cd:4,ok:'Pupuk bersubsidi dibagikan ke {n}.'},{r:'A',l:'Kawal panen',e:{prestasi:2},ok:'Panen di {n} aman dari maling.'},{r:'all',l:'Beli hasil panen',e:{w:-.2,appr:.2},ok:'Kamu borong beras langsung dari petani.'}];
 BA.ladang=BA.sawah;
 BA.umkm=[{r:'P',l:'Minta uang keamanan',e:{w:.5,heat:3,appr:-.3},ok:'Pemilik {n} membayar "uang keamanan".'},{r:'all',l:'Belanja',e:{w:-.1,appr:.1},ok:'Kamu belanja di {n}.'},
