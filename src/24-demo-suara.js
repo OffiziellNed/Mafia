@@ -48,8 +48,8 @@ function demoNews(){SOS.mute=1;try{log(rpB(DEMO_NEWS),'hot')}finally{SOS.mute=0}
 function bubOverlap(p,dy,text){const P=p.position;V3.set(P.x,P.y+dy,P.z).project(camera);if(V3.z>1)return true;const x=(V3.x+1)/2*innerWidth,y=(1-V3.y)/2*innerHeight,w=text.length*7+30,h=30;
   /* kotak calon bubble vs kotak bubble yang sedang tampil (ukuran asli di layar), plus jarak aman 12 px */
   return bubs.some(b=>{const r=b.el.getBoundingClientRect();if(!r.width)return false;return x-w/2<r.right+12&&x+w/2>r.left-12&&y-h<r.bottom+12&&y+8>r.top-12})}
-function demoChant(D){const recent=[];let live=0,left=21;/* massa bubar 26 detik setelah yel-yel mulai: bubble terakhir selesai sebelum orang mulai berjalan pulang */
-  const say=()=>{if(DEMO!==D||left<=0)return;left-=.9;wait(.9,say);if(live>=3)return;
+function demoChant(D){const recent=[];let live=0;/* yel-yel terus selama demo (2 jam waktu game), berhenti saat massa bubar (D.bubar) */
+  const say=()=>{if(DEMO!==D||D.bubar)return;wait(.9,say);if(live>=3)return;
     const C=D.ppl.slice(3).filter(p=>p.visible&&p.parent&&p.userData.home&&Math.hypot(p.position.x-p.userData.home[0],p.position.z-p.userData.home[1])<.8).sort(()=>Math.random()-.5);
     const t=rpB(DEMO_CHANT.filter(x=>!recent.includes(x)));for(const p of C){const dy=1.35+Math.random()*.35;if(bubOverlap(p,dy,t))continue;recent.push(t);if(recent.length>5)recent.shift();
       live++;bubble(p,t,2.6,'bad',dy);wait(2.6,()=>live--);const L=limbs(p);if(L){L.aR.rotation.x=-2.9;wait(.6,()=>{if(DEMO===D)L.aR.rotation.x=-2.8})}break}};

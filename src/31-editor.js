@@ -8,6 +8,9 @@
      5 + Pohon     klik = tanam (pilih jenis; ukuran acak)
      6 Pindah      seret pohon
      7 Hapus       klik pohon
+     8 Objek       tambah objek dari file (.glb / .gltf / .obj) + beri nama; klik = pilih, seret = pindah,
+                   R / Shift+R = putar 15°, T = luruskan (kelipatan 90°), [ ] = putar 1°, + / - = skala, PageUp/PageDown = naik/turun, Delete = hapus
+   Bangunan: R / Shift+R memutar ke kelipatan 15° (jadi bisa tepat 0°/90°), T = luruskan ke kelipatan 90° terdekat, Delete / tombol 🗑 = hapus bangunan.
    Kuas: slider ukuran, atau [ ] saat alat kuas aktif. Tidak bisa mengecat jalan, trotoar, sungai, laut. Cat menempel rapat sampai tepi
    trotoar & lis kali (sel di tepi ikut tergambar di bawah trotoar/lis yang menutupinya, jadi tidak ada sisa hijau).
    Ctrl+Z = urungkan, Ctrl+S = simpan. Kamera: klik kanan seret = putar, WASD = geser, roda = zoom.
@@ -17,6 +20,8 @@
      "v": 2,
      "bld":   { "Nama Bangunan": [x, z, ry], ... },            // posisi & rotasi (radian), diterapkan sebelum bangunan dibangun
      "paint": { "i,j": "d" | "g" | "p", ... },                 // sel 0,5: x = i*0.5, z = j*0.5. d = tanah ladang, g = rumput, p = batu bata (PLZ)
+     "del":   [ "Nama Bangunan", ... ],                         // bangunan yang dihapus (tidak dibangun)
+     "obj":   { "Nama Objek": {slot, ext, x, z, y, ry, s}, ... }, // objek tambahan (lihat 42-objek.js)
      "trees": {
        "add": [[x, z, skala, jenis], ...],                     // jenis: "" acak | round | tall | flower | bush | palm
        "rm":  [[x, z], ...],                                   // posisi asli pohon bawaan yang dihapus
@@ -29,7 +34,8 @@
 (function(){try{
   const SLOT='editorlayout',DK=window.desktop,L=window.EDL||{v:2,bld:{},paint:{},trees:{add:[],rm:[],mv:[]}};
   const r3=v=>Math.round(v*1000)/1000;
-  const out=()=>({v:2,bld:L.bld,paint:L.paint,trees:{
+  L.del=L.del||[];L.obj=L.obj||{};
+  const out=()=>({v:2,bld:L.bld,paint:L.paint,del:L.del,obj:L.obj,trees:{
     add:TREES.filter(r=>r.src==='add'&&!r.dead).map(r=>[r3(r.x),r3(r.z),r3(r.s),r.kind||'']),
     rm:TREES.filter(r=>r.src==='gen'&&r.dead&&!r.sys).map(r=>[r3(r.ox),r3(r.oz)]),
     mv:TREES.filter(r=>r.src==='gen'&&!r.dead&&(Math.abs(r.x-r.ox)>.001||Math.abs(r.z-r.oz)>.001)).map(r=>[r3(r.ox),r3(r.oz),r3(r.x),r3(r.z)])}});
@@ -78,23 +84,26 @@
   for(const k of Object.keys(L.paint)){hideCell(k);mark(k)}cancelAnimationFrame(raf);flush();
 
   /* ===== status editor & UI ===== */
+  let osel=null,odrag=null,ohelp=null;
   let on=false,menu=false,tool='bld',kind='',bR=1.5,sel=null,drag=null,helper=null,stroke=null,tmv=null,dirtyF=false,pausedBefore=false;
   const BR=t=>t==='dirt'||t==='grass'||t==='brick',TV={dirt:'d',grass:'g',brick:'p'};
   const UNDO=[],pushU=a=>{UNDO.push(a);if(UNDO.length>40)UNDO.shift();dirtyF=true};
   const css=document.createElement('style');css.textContent=`#edP{position:fixed;top:12px;left:12px;z-index:9999;width:236px;background:#2b2420f2;color:#f6efe1;font:13px/1.35 sans-serif;padding:10px 12px;border-radius:12px;box-shadow:0 6px 18px #0007;display:none;user-select:none}
 #edP h3{margin:0 0 6px;font-size:14px;letter-spacing:.5px}#edP .g{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}#edP button{background:#4a3d35;color:#f6efe1;border:0;border-radius:7px;padding:6px 6px;cursor:pointer;font:12px sans-serif;text-align:left}
 #edP button:hover{background:#5d4c41}#edP button.on{background:#e3b23c;color:#2b2420;font-weight:bold}#edP .row{display:flex;gap:6px;align-items:center;margin:6px 0}#edP select,#edP input[type=range]{flex:1}#edP select{background:#f6efe1;border:0;border-radius:6px;padding:3px;font:12px sans-serif}
-#edP .act{display:flex;gap:5px;margin-top:8px}#edP .act button{flex:1;text-align:center}#edP .act .pri{background:#3f8a5e}#edP small{opacity:.75;display:block;margin-top:6px}#edMsg{color:#ffd98a;min-height:16px;margin-top:4px}#edSel{font-size:12px;opacity:.9;min-height:16px}`;document.head.appendChild(css);
-  const P=document.createElement('div');P.id='edP';const TL=[['bld','1 Bangunan'],['dirt','2 Tanah'],['grass','3 Rumput'],['brick','4 Batu bata'],['tadd','5 + Pohon'],['tmv','6 Pindah pohon'],['tdel','7 Hapus pohon']];
+#edP .act{display:flex;gap:5px;margin-top:8px}#edP .act button{flex:1;text-align:center}#edP .act .pri{background:#3f8a5e}#edP small{opacity:.75;display:block;margin-top:6px}#edMsg{color:#ffd98a;min-height:16px;margin-top:4px}#edSel{font-size:12px;opacity:.9;min-height:16px}#edBA button{flex:1;text-align:center;padding:5px 2px}#edOb{display:none}`;document.head.appendChild(css);
+  const P=document.createElement('div');P.id='edP';const TL=[['bld','1 Bangunan'],['dirt','2 Tanah'],['grass','3 Rumput'],['brick','4 Batu bata'],['tadd','5 + Pohon'],['tmv','6 Pindah pohon'],['tdel','7 Hapus pohon'],['obj','8 Objek']];
   P.innerHTML='<h3>🗺️ EDITOR PETA</h3><div class="g">'+TL.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('')+'</div>'+
     '<div class="row" id="edBr"><span>Kuas</span><input id="edSz" type="range" min="0.5" max="5" step="0.25" value="1.5"><span id="edSzV">1.5</span></div>'+
     '<div class="row" id="edKd"><span>Jenis</span><select id="edK"><option value="">Acak</option><option value="round">Bulat</option><option value="tall">Cemara</option><option value="flower">Berbunga</option><option value="bush">Semak</option><option value="palm">Kelapa</option></select></div>'+
+    '<div class="row" id="edBA"><button id="edRL">⟲ 15°</button><button id="edRR">⟳ 15°</button><button id="edLurus">⊾ Lurus</button><button id="edDel">🗑 Hapus</button></div>'+
+    '<div id="edOb"><div class="row"><input id="edOf" type="file" accept=".glb,.gltf,.obj" style="flex:1;min-width:0;color:#f6efe1;font-size:11px"></div><div class="row"><input id="edOn" type="text" placeholder="Nama objek (mis. Patung Kuda)" maxlength="40" style="flex:1;min-width:0;border:0;border-radius:6px;padding:4px"><button id="edOa">＋ Tambah</button></div><small style="margin-top:0">.glb disarankan (model + tekstur 1 file). Nama dipakai untuk logic: OBJEK["Nama"]</small></div>'+
     '<div id="edSel"></div><div class="act"><button id="edUndo">↶ Urungkan</button><button id="edSave" class="pri">💾 Simpan</button></div><div class="act"><button id="edExit">Kembali ke Menu</button></div><div id="edMsg"></div>'+
     '<small>Klik kanan seret = putar kamera · WASD = geser · roda = zoom · Ctrl+Z urungkan · Ctrl+S simpan</small>';
   document.body.appendChild(P);const $p=id=>P.querySelector('#'+id),msg=t=>{$p('edMsg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$p('edMsg').textContent='',2600)};
   const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:'#ffd24a',transparent:true,opacity:.9,depthTest:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.renderOrder=999;ring.visible=false;ring.raycast=()=>{};world.add(ring);
-  const showSel=()=>{$p('edSel').textContent=tool==='bld'?(sel?sel.name+' (x '+sel.x.toFixed(1)+', z '+sel.z.toFixed(1)+', '+Math.round((sel.ry||0)*180/Math.PI)+'°)':'Klik bangunan untuk memilih'):BR(tool)?'Klik/seret untuk mengecat':tool==='tadd'?'Klik untuk menanam pohon':tool==='tmv'?'Seret pohon untuk memindah':'Klik pohon untuk menghapus';if(helper)helper.update()};
-  const setTool=t=>{tool=t;P.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$p('edBr').style.display=BR(t)?'flex':'none';$p('edKd').style.display=t==='tadd'?'flex':'none';if(t!=='bld')pickB(null);showSel()};
+  const showSel=()=>{$p('edSel').textContent=tool==='bld'?(sel?sel.name+' (x '+sel.x.toFixed(1)+', z '+sel.z.toFixed(1)+', '+Math.round((sel.ry||0)*180/Math.PI)+'°)':'Klik bangunan untuk memilih'):BR(tool)?'Klik/seret untuk mengecat':tool==='tadd'?'Klik untuk menanam pohon':tool==='tmv'?'Seret pohon untuk memindah':tool==='obj'?(osel?'Objek: '+osel.userData.objek+' (x '+osel.position.x.toFixed(1)+', z '+osel.position.z.toFixed(1)+', '+Math.round(osel.rotation.y*180/Math.PI)+'°, skala '+osel.scale.x.toFixed(2)+')':'Pilih file + nama lalu Tambah, atau klik objek untuk memilih'):'Klik pohon untuk menghapus';if(helper)helper.update()};
+  const setTool=t=>{tool=t;P.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$p('edBr').style.display=BR(t)?'flex':'none';$p('edKd').style.display=t==='tadd'?'flex':'none';$p('edBA').style.display=t==='bld'||t==='obj'?'flex':'none';$p('edOb').style.display=t==='obj'?'block':'none';if(t!=='bld')pickB(null);if(t!=='obj')pickO(null);showSel()};
   P.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
   const setR=v=>{bR=Math.max(.5,Math.min(5,v));$p('edSz').value=bR;$p('edSzV').textContent=String(bR)};$p('edSz').oninput=e=>setR(+e.target.value);$p('edK').onchange=e=>kind=e.target.value;
   const save=()=>{const ok=wr();if(ok)dirtyF=false;msg(ok?'Tersimpan: '+Object.keys(L.bld).length+' bangunan, '+Object.keys(L.paint).length+' sel cat':'Gagal menyimpan');return ok};
@@ -105,6 +114,26 @@
   const pickB=b=>{sel=b;if(helper){world.remove(helper);helper=null}if(b&&b.g){helper=new THREE.BoxHelper(b.g,0xffcc33);world.add(helper)}showSel()};
   const markB=b=>{L.bld[b.name]=[r3(b.x),r3(b.z),Math.round((b.ry||0)*1e4)/1e4];dirtyF=true;showSel()};
   const bU=b=>({t:'b',b,x:b.x,z:b.z,ry:b.ry||0,had:L.bld[b.name]});
+
+  /* putar ke kelipatan 15° berikutnya (bukan +15° dari sudut miring) → bisa tepat 0°/90°; lurus = kelipatan 90° terdekat */
+  const Q=Math.PI/12,snapR=(ry,dir)=>{const k=ry/Q,n=dir>0?Math.floor(k+1e-6)+1:Math.ceil(k-1e-6)-1;return n*Q},lurus=ry=>Math.round(ry/(Math.PI/2))*(Math.PI/2);
+  const rotB=f=>{if(!sel)return;pushU(bU(sel));setPos(sel,sel.x,sel.z,f(sel.ry||0));markB(sel)};
+  const delB=()=>{if(!sel)return;const b=sel;if(!L.del.includes(b.name))L.del.push(b.name);if(b.g)b.g.visible=false;const i=RECTS.indexOf(b.R);if(i>=0)RECTS.splice(i,1);pushU({t:'bd',b});pickB(null);
+    msg('Dihapus: '+b.name+' (simpan untuk permanen; Ctrl+Z urungkan). Bangunan yang dipakai misi/fitur bisa membuat fitur itu rusak.')};
+  /* ===== objek tambahan (42-objek.js) ===== */
+  const pickO=g=>{osel=g;if(ohelp){world.remove(ohelp);ohelp=null}if(g){ohelp=new THREE.BoxHelper(g,0x66ddff);world.add(ohelp)}showSel()};
+  const markO=g=>{const r=L.obj[g.userData.objek];if(!r)return;r.x=r3(g.position.x);r.z=r3(g.position.z);r.y=r3(g.position.y);r.ry=Math.round(g.rotation.y*1e4)/1e4;r.s=Math.round(g.scale.x*1e4)/1e4;dirtyF=true;if(ohelp)ohelp.update();showSel()};
+  const hitO=(x,y)=>{const L2=Object.values(typeof OBJEK!=='undefined'?OBJEK:{}).filter(g=>g.parent);if(!L2.length)return null;const ray=new THREE.Raycaster(),v=new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(v,camera);
+    const h=ray.intersectObjects(L2,true)[0];if(!h)return null;let o=h.object;while(o&&!(o.userData.objek&&o.parent===world))o=o.parent;return o};
+  const delO=()=>{if(!osel)return;const n=osel.userData.objek;objekLib.hapus(n);delete L.obj[n];dirtyF=true;pickO(null);msg('Objek dihapus: '+n+' (simpan untuk permanen)')};
+  const addO=()=>{const f=$p('edOf').files[0],n=($p('edOn').value||'').trim();if(!f){msg('Pilih file .glb / .gltf / .obj dulu');return}if(!n){msg('Beri nama objeknya');return}
+    if(L.obj[n]||(typeof B!=='undefined'&&B.some(b=>b.name===n))){msg('Nama sudah dipakai');return}if(typeof objekLib==='undefined'){msg('Modul objek belum termuat');return}
+    msg('Memuat '+f.name+'…');objekLib.impor(f,n,[cam.t.x,cam.t.z],(g,err,rec)=>{if(!g){msg(err);return}L.obj[n]=rec;dirtyF=true;save();pickO(g);$p('edOn').value='';$p('edOf').value='';msg('Objek "'+n+'" ditambahkan. Logic: OBJEK["'+n+'"]')})};
+  $p('edOa').onclick=addO;
+  $p('edRL').onclick=()=>{if(tool==='obj'&&osel){osel.rotation.y=snapR(osel.rotation.y,-1);markO(osel)}else rotB(r=>snapR(r,-1))};
+  $p('edRR').onclick=()=>{if(tool==='obj'&&osel){osel.rotation.y=snapR(osel.rotation.y,1);markO(osel)}else rotB(r=>snapR(r,1))};
+  $p('edLurus').onclick=()=>{if(tool==='obj'&&osel){osel.rotation.y=lurus(osel.rotation.y);markO(osel)}else rotB(lurus)};
+  $p('edDel').onclick=()=>{if(tool==='obj')delO();else delB()};
 
   /* ===== pohon ===== */
   const findT=(x,z)=>{let b=null,bd=1e9;for(const r of TREES){if(r.dead)continue;const d=Math.hypot(r.x-x,r.z-z),lim=Math.max(.55,r.s*.55);if(d<lim&&d<bd){bd=d;b=r}}return b};
@@ -117,7 +146,8 @@
 
   /* ===== urungkan ===== */
   function undo(){const a=UNDO.pop();if(!a){msg('Tidak ada yang bisa diurungkan');return}
-    if(a.t==='b'){setPos(a.b,a.x,a.z,a.ry);if(a.had)L.bld[a.b.name]=a.had;else delete L.bld[a.b.name];showSel()}
+    if(a.t==='bd'){const i=L.del.indexOf(a.b.name);if(i>=0)L.del.splice(i,1);if(a.b.g)a.b.g.visible=true;if(a.b.R&&!RECTS.includes(a.b.R))RECTS.push(a.b.R);pickB(a.b)}
+    else if(a.t==='b'){setPos(a.b,a.x,a.z,a.ry);if(a.had)L.bld[a.b.name]=a.had;else delete L.bld[a.b.name];showSel()}
     else if(a.t==='p'){a.m.forEach((v,k)=>setCell(k,v))}
     else if(a.t==='ta'){a.r.dead=1;const i=TREES.indexOf(a.r);if(i>=0)TREES.splice(i,1);treeChunk(a.r.k)}
     else if(a.t==='td'){a.r.dead=0;treeChunk(a.r.k)}
@@ -133,6 +163,7 @@
     else if(tool==='tadd'){ring.visible=true;ring.position.set(g.x,.06,g.z);ring.scale.setScalar(.5);ring.material.color.set(gd(RG,g.x,g.z,4)<1.95?'#ff5a5a':'#9be36a')}else ring.visible=false};
   const cap=(e,id)=>{e.stopImmediatePropagation();e.preventDefault();try{cvs.setPointerCapture(id)}catch(_){}};
   cvs.addEventListener('pointerdown',e=>{if(!on||e.button!==0||e.shiftKey)return;const g=gp(e);
+    if(tool==='obj'){const o=hitO(e.clientX,e.clientY);pickO(o);if(!o)return;cap(e,e.pointerId);odrag=g?{ox:o.position.x-g.x,oz:o.position.z-g.z}:null;return}
     if(tool==='bld'){const r=hit(e.clientX,e.clientY);if(!r||!r.b)return;cap(e,e.pointerId);pickB(r.b);drag=g?{ox:r.b.x-g.x,oz:r.b.z-g.z,u:bU(r.b),mv:0}:null;return}
     if(!g)return;cap(e,e.pointerId);
     if(BR(tool)){stroke=new Map();paint(g.x,g.z);return}
@@ -141,11 +172,12 @@
     if(tool==='tdel'){r.dead=1;treeChunk(r.k);pushU({t:'td',r});ring.visible=false;return}
     if(tool==='tmv'){r.hold=1;treeChunk(r.k);const tg=treeMake(r);world.add(tg);tmv={r,g:tg,x:r.x,z:r.z,ox:r.x-g.x,oz:r.z-g.z}}},true);
   cvs.addEventListener('pointermove',e=>{if(!on)return;
-    if(drag&&sel){e.stopImmediatePropagation();const g=gp(e);if(g){if(!drag.mv){drag.mv=1;pushU(drag.u)}setPos(sel,g.x+drag.ox,g.z+drag.oz,sel.ry||0);markB(sel)}}
+    if(odrag&&osel){e.stopImmediatePropagation();const g=gp(e);if(g){osel.position.x=g.x+odrag.ox;osel.position.z=g.z+odrag.oz;markO(osel)}}
+    else if(drag&&sel){e.stopImmediatePropagation();const g=gp(e);if(g){if(!drag.mv){drag.mv=1;pushU(drag.u)}setPos(sel,g.x+drag.ox,g.z+drag.oz,sel.ry||0);markB(sel)}}
     else if(stroke){e.stopImmediatePropagation();const g=gp(e);if(g)paint(g.x,g.z)}
     else if(tmv){e.stopImmediatePropagation();const g=gp(e);if(g)tmv.g.position.set(g.x+tmv.ox,0,g.z+tmv.oz)}
     hover(e)},true);
-  const end=e=>{if(!on)return;let used=false;if(drag){drag=null;used=true}
+  const end=e=>{if(!on)return;let used=false;if(drag){drag=null;used=true}if(odrag){odrag=null;used=true}
     if(stroke){if(stroke.size)pushU({t:'p',m:stroke});stroke=null;used=true}
     if(tmv){const{r,g,x,z}=tmv;world.remove(g);const k0=r.k;r.x=g.position.x;r.z=g.position.z;r.k=chunkOf(r.x,r.z);r.hold=0;treeChunk(k0);if(r.k!==k0)treeChunk(r.k);pushU({t:'tm',r,x,z});tmv=null;used=true}
     if(used){e.stopImmediatePropagation();try{cvs.releasePointerCapture(e.pointerId)}catch(_){}}};
@@ -154,10 +186,19 @@
   addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();if(!menu)toggle(!on);return}if(!on||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.key;
     if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')){e.preventDefault();e.stopImmediatePropagation();undo();return}
     if((e.ctrlKey||e.metaKey)&&(k==='s'||k==='S')){e.preventDefault();e.stopImmediatePropagation();save();return}
-    if(/^[1-7]$/.test(k)&&!e.ctrlKey){setTool(TL[+k-1][0]);e.stopImmediatePropagation();return}
+    if(/^[1-8]$/.test(k)&&!e.ctrlKey){setTool(TL[+k-1][0]);e.stopImmediatePropagation();return}
     if((BR(tool))&&(k==='['||k===']')){setR(bR+(k===']'?.25:-.25));e.stopImmediatePropagation();return}
+    if(tool==='obj'&&osel){const o=osel,st2=e.shiftKey?.5:.1;let ok=true;
+      if(k==='r'||k==='R')o.rotation.y=snapR(o.rotation.y,e.shiftKey?-1:1);else if(k==='t'||k==='T')o.rotation.y=lurus(o.rotation.y);else if(k==='[')o.rotation.y-=Math.PI/180;else if(k===']')o.rotation.y+=Math.PI/180;
+      else if(k==='+'||k==='=')o.scale.multiplyScalar(1.05);else if(k==='-'||k==='_')o.scale.multiplyScalar(1/1.05);else if(k==='PageUp')o.position.y+=.05;else if(k==='PageDown')o.position.y-=.05;
+      else if(k==='Delete'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();delO();return}
+      else if(k.startsWith('Arrow')){const a=cam.az,ca=Math.cos(a),sa=Math.sin(a),f=k==='ArrowUp'?1:k==='ArrowDown'?-1:0,s2=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0;o.position.x+=(-sa*f+ca*s2)*st2;o.position.z+=(-ca*f-sa*s2)*st2}else ok=false;
+      if(ok){e.preventDefault();e.stopImmediatePropagation();markO(o)}return}
     if(tool!=='bld'||!sel)return;let dx=0,dz=0,dr=0;const st=e.shiftKey?.5:.1;
-    if(k==='r'||k==='R')dr=(e.shiftKey?-1:1)*Math.PI/12;else if(k==='[')dr=-Math.PI/180;else if(k===']')dr=Math.PI/180;
+    if(k==='Delete'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();delB();return}
+    if(k==='t'||k==='T'){e.preventDefault();e.stopImmediatePropagation();rotB(lurus);return}
+    if(k==='r'||k==='R'){e.preventDefault();e.stopImmediatePropagation();rotB(r=>snapR(r,e.shiftKey?-1:1));return}
+    if(k==='[')dr=-Math.PI/180;else if(k===']')dr=Math.PI/180;
     else if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown'){const a=cam.az,ca=Math.cos(a),sa=Math.sin(a),f=k==='ArrowUp'?1:k==='ArrowDown'?-1:0,s=k==='ArrowRight'?1:k==='ArrowLeft'?-1:0;dx=(-sa*f+ca*s)*st;dz=(-ca*f-sa*s)*st}else return;
     e.preventDefault();e.stopImmediatePropagation();pushU(bU(sel));setPos(sel,sel.x+dx,sel.z+dz,(sel.ry||0)+dr);markB(sel)},true);
 

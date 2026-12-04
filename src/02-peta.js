@@ -177,7 +177,7 @@ function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir
   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[dx/l,dz/l]}
 {const zg=new THREE.Group();EDGES.filter(e=>!e.nz).forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(NOZ.has(nk)||NZE.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);
   for(let k=-3;k<=3;k++)add(BX(.17,.02,.95),'#f4efe4',zg,cx+tz*k*.33,.045,cz-tx*k*.33,{ry,edge:false,cs:false});
-  add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);world.add(zg)}
+  add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);zg.userData.zebra=1;world.add(zg)}
 // lampu merah di simpang-simpang utama
 const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ffcc33','#4a3d14'],g:['#3ddc6a','#163d22']};
 ['N1','S1','W1','M1'].forEach(nk=>{const nd=ND[nk],app=[];EDGES.forEach(e=>{for(const[n2,dir]of[[e.a,1],[e.b,-1]])if(n2===nk){const[tx,tz]=dirFrom(e,dir,true);

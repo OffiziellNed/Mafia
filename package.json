@@ -21,7 +21,7 @@
   "build": {
     "appId": "id.offiziellned.mafiakotakecil",
     "productName": "Mafia Kota Kecil",
-    "files": ["index.html", "css/**", "src/**", "lib/**", "main.js", "preload.js", "build/icon.png"],
+    "files": ["index.html", "css/**", "src/**", "lib/**", "tex/**", "main.js", "preload.js", "build/icon.png"],
     "directories": { "output": "dist" },
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {

@@ -25,42 +25,84 @@ function sprayFx(tx,ty,tz,col,sec){const G0=new THREE.SphereGeometry(.07,5,4),P=
 function sprayDecal(parent,txt,col,w,h,pos,rot){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:grafTex(txt,col),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
   m.position.set(pos[0],pos[1],pos[2]);m.rotation.set(rot[0],rot[1],rot[2]);m.userData.keep=1;m.raycast=()=>{};parent.add(m);GRAFD.push([parent,m]);tween(4,k=>m.material.opacity=k);return m}
 function walkP(p,from,to,sp,done){let pts=route(from[0],from[1],to[0],to[1]);if(pts.length<2)pts=[from];pts=[from,...pts,to];p.position.set(from[0],.04,from[1]);if(!p.parent)world.add(p);const m=mover(p,pts,sp,1.3,done);return m.len/sp}
+/* ---- lempar batu & tomat ke Kantor Bupati saat demo ----
+   Ayunan tangan → proyektil melengkung → tomat pecah jadi cipratan di tembok (maks 30, dibersihkan saat cat ulang),
+   batu memantul jatuh ke tanah lalu hilang. Geometri & material dipakai bersama. */
+const LMP={batu:{g:new THREE.IcosahedronGeometry(.075,0),c:'#8a857d'},tomat:{g:new THREE.SphereGeometry(.085,8,6),c:'#d8352a'}},SPLAT=[];
+let SPLT=null;function splatTex(){if(SPLT)return SPLT;const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
+  c.fillStyle='#c42a20';c.beginPath();c.arc(32,32,13,0,7);c.fill();for(let i=0;i<11;i++){const a=i/11*6.28+Math.random()*.4,r=12+Math.random()*14;c.beginPath();c.arc(32+Math.cos(a)*r,32+Math.sin(a)*r,2+Math.random()*4,0,7);c.fill()}
+  c.fillStyle='#e8573f';c.beginPath();c.arc(29,29,6,0,7);c.fill();c.fillStyle='#f2d36b';for(let i=0;i<7;i++){c.beginPath();c.arc(24+Math.random()*16,24+Math.random()*16,1.3,0,7);c.fill()}
+  return SPLT=new THREE.CanvasTexture(cv)}
+function lempar(D,p,kb){const jenis=R()<.55?'tomat':'batu',J=LMP[jenis],L=limbs(p),f=kb.ry||0;face(p,kb.x,kb.z);
+  if(L){L.aR.rotation.x=.7;tween(.22,k=>{L.aR.rotation.x=.7-k*3.4},()=>wait(.35,()=>{if(DEMO===D&&!D.bubar)L.aR.rotation.x=-2.8}))}
+  if(R()<.12)bubble(p,pick(['Rasain!','Lempar!!','Keluar, Pak!','Tomat busuk buat Bupati!']),1.6,'bad',1.6);
+  wait(.18,()=>{if(DEMO!==D)return;const lx=(R()-.5)*Math.max(1,kb.w-.6),T0=frontOf(kb,lx,.07),ty=.5+R()*1.7,sx=p.position.x+Math.sin(p.rotation.y)*.2,sz=p.position.z+Math.cos(p.rotation.y)*.2,sy=1.45;
+    const dist=Math.hypot(T0[0]-sx,T0[1]-sz),dur=.45+dist*.05,peak=.6+dist*.08,o=new THREE.Mesh(J.g,M(J.c));o.castShadow=true;world.add(o);
+    tween(dur,k=>{o.position.set(sx+(T0[0]-sx)*k,sy+(ty-sy)*k+peak*4*k*(1-k),sz+(T0[1]-sz)*k);o.rotation.x+=.35;o.rotation.z+=.2},()=>{world.remove(o);
+      if(jenis==='tomat'){/* cipratan menempel di tembok */const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false}));
+        m.position.set(T0[0],ty,T0[1]);m.rotation.set(0,f,R()*6.28);m.scale.setScalar(.3);m.raycast=()=>{};world.add(m);GRAFD.push([world,m]);SPLAT.push(m);tween(.12,k=>m.scale.setScalar(.3+k*.8+R()*.05));
+        if(SPLAT.length>30){const old=SPLAT.shift();world.remove(old);const i=GRAFD.findIndex(q=>q[1]===old);if(i>=0)GRAFD.splice(i,1)}
+        /* serpihan tomat jatuh */for(let i=0;i<4;i++){const q=new THREE.Mesh(LMP.tomat.g,M('#d8352a'));q.scale.setScalar(.35);const vx=(R()-.5)*1.2,vz=(R()-.5)*1.2,ox=Math.sin(f)*.15,oz=Math.cos(f)*.15;world.add(q);
+          tween(.55,k=>q.position.set(T0[0]+ox+vx*k*.4,Math.max(.04,ty-k*k*ty),T0[1]+oz+vz*k*.4),()=>world.remove(q))}}
+      else{/* batu memantul ke tanah lalu hilang */const G0=frontOf(kb,lx+(R()-.5)*.6,.5+R()*.8),b=new THREE.Mesh(J.g,M(J.c));world.add(b);
+        tween(.5,k=>{b.position.set(T0[0]+(G0[0]-T0[0])*k,Math.max(.07,ty*(1-k)+.35*Math.sin(k*Math.PI)),T0[1]+(G0[1]-T0[1])*k);b.rotation.y+=.3},()=>wait(18,()=>world.remove(b)))}})})}
+/* pejalan kaki NPC tidak boleh masuk zona demo: di simpang perbatasan mereka berbalik */
+{const pn0=pickNext;pickNext=function(a,node,oe,od){const c=pn0(a,node,oe,od);
+  if(c&&a.kind==='p'&&DEMO&&DEMO.zona&&!DEMO.zona.has(node)&&DEMO.zona.has(c.dir>0?c.e.b:c.e.a)){const back=G[node].find(q=>q.e===oe);if(back)return back}return c}}
+/* aksi massa: simpang-simpang menuju alun-alun dijaga polisi + mobil polisi parkir di tengah simpang, alun-alun steril dari NPC
+   selain peserta demo (kendaraan cari jalur lain lewat ROADX), massa melempar batu & tomat, berlangsung 2 jam waktu game. */
 function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kantor Bupati'];if(!kb)return false;
-  const ps=named['Pasar Sembako Sukamaju']||kb,pol=named['Polres Tanjung Sari']||kb,RN=ringNodes(),D=DEMO={ppl:[],cops:[],ban:null};
+  const ps=named['Pasar Sembako Sukamaju']||kb,pol=named['Polres Tanjung Sari']||kb,RN=ringNodes(),ring=new Set(RN),
+    GN=[...new Set(RN.flatMap(n=>(G[n]||[]).map(q=>q.dir>0?q.e.b:q.e.a)))].filter(k=>!ring.has(k)&&ND[k]),
+    D=DEMO={ppl:[],cops:[],cars:[],ban:null,zona:new Set([...RN,...GN]),hid:new Set(),end:null,bubar:false};
   S.wallet+=pay;S.apprMod-=3;S.heat=clamp(S.heat+10,0,100);
   log('Atas pesanan '+klien+', massamu bergerak dari pasar ke Kantor Bupati. Dibayar '+jt(pay)+'.','hot');
-  toast('📢','Aksi massa di Kantor Bupati','Bundaran alun-alun ditutup. Polisi berjaga di tiap persimpangan.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1])});
-  RN.forEach(n=>ROADX.add(n));
-  /* polisi dari Polres ke tiap persimpangan bundaran */
+  toast('📢','Aksi massa di Kantor Bupati','Simpang-simpang menuju alun-alun ditutup polisi. Demo berlangsung 2 jam.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1])});
+  D.zona.forEach(n=>ROADX.add(n));
+  /* zona tertutup: kotak di antara simpang-simpang yang dijaga + lingkar 3,2 di tiap simpang */
+  const gp=GN.map(k=>ND[k]),zx0=Math.min(...gp.map(p=>p[0])),zx1=Math.max(...gp.map(p=>p[0])),zz0=Math.min(...gp.map(p=>p[1])),zz1=Math.max(...gp.map(p=>p[1]));
+  D.inZ=(x,z)=>(x>zx0+1.6&&x<zx1-1.6&&z>zz0+1.6&&z<zz1-1.6)||gp.some(p=>Math.hypot(x-p[0],z-p[1])<3.2);
+  /* satpam zona: warga & kendaraan NPC yang ada/muncul di dalam zona disembunyikan sampai demo selesai */
+  const satpam=()=>{if(DEMO!==D||D.bubar)return;for(const a of agents){if(a.dead||a.follow||a.hold||!a.o.visible||a.outT>0)continue;const p=a.o.position;if(D.inZ(p.x,p.z)){a.outT=1e6;a.o.visible=false;D.hid.add(a)}}wait(1,satpam)};satpam();
+  /* polisi: mobil dari Polres parkir di tengah tiap simpang, dua polisi turun berjaga menghadap jalan masuk */
   const P0=frontOf(pol,0,1.2);
-  RN.forEach((n,i)=>{const p0=ND[n],out=(G[n]||[]).find(q=>!ROADX.has(q.dir>0?q.e.b:q.e.a));let ox=p0[0]-RC[0],oz=p0[1]-RC[1];
-    if(out){const f2=ND[out.dir>0?out.e.b:out.e.a];if(f2){ox=f2[0]-p0[0];oz=f2[1]-p0[1]}}const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;
-    const tx=p0[0]+ox*3+oz*1.7,tz=p0[1]+oz*3-ox*1.7,c=person({shirt:'#7a6a45',pants:'#2f2a26'});c.userData.cop=1;D.cops.push(c);
-    wait(i*.5,()=>walkP(c,[P0[0]+(R()-.5),P0[1]+(R()-.5)],[tx,tz],3.4,()=>{if(DEMO!==D)return;face(c,p0[0]+ox*3,p0[1]+oz*3);const L=limbs(c);if(L)L.aR.rotation.x=-1.6;bubble(c,'Jalan ditutup!',3,'',1.4)}))});
-  /* massa dari pasar */
-  const f=kb.ry||0,N=Math.min(18,(nx||0)+5+Math.round(S.anak*.7)),S0=frontOf(ps,0,1.5);let tmax=0;
-  for(let i=0;i<N;i++){const p=person(),lx=((i%6)-2.5)*1,dz=1+Math.floor(i/6)*.9+(R()-.5)*.3,tgt=frontOf(kb,lx+(R()-.5)*.3,dz),dl=i*.3,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
+  GN.forEach((n,i)=>{const c0=ND[n];let ox=c0[0]-RC[0],oz=c0[1]-RC[1];const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;const v=vehicle('polisi');D.cars.push(v);
+    wait(i*1.2,()=>{if(DEMO!==D)return;v.position.set(P0[0],.04,P0[1]);world.add(v);let pts=route(P0[0],P0[1],c0[0],c0[1]);if(pts.length<2)pts=[P0,c0];
+      mover(v,pts,13,0,()=>{if(DEMO!==D)return;PARKV.add(v);bubble(v,'Polisi!',1.4,'',1.7);
+        const U=v.userData;if(U.siren){const kedip=()=>{if(!v.parent||(DEMO!==D&&!D.bubar))return;const b=Math.floor(T*4)%2;U.siren[0].visible=!!b;U.siren[1].visible=!b;wait(.25,kedip)};kedip()}
+        for(const s of[-1,1]){const c=person({shirt:'#7a6a45',pants:'#2f2a26'});c.userData.cop=1;c.userData.car=v;D.cops.push(c);const st=[c0[0]+ox*1.9-oz*s*1.4,c0[1]+oz*1.9+ox*s*1.4];
+          c.position.set(v.position.x,.04,v.position.z);world.add(c);mover(c,[[v.position.x,v.position.z],st],2,0,()=>{if(DEMO!==D)return;face(c,st[0]+ox*5,st[1]+oz*5);const L=limbs(c);if(L)L.aR.rotation.x=-1.6;bubble(c,'Jalan ditutup!',3,'',1.4)})}})})});
+  /* massa dari pasar: lebih ramai, berbaris di depan Kantor Bupati */
+  const f=kb.ry||0,N=Math.min(34,(nx||0)+12+Math.round(S.anak*1.2)),S0=frontOf(ps,0,1.5);let tmax=0;
+  for(let i=0;i<N;i++){const p=person(),lx=((i%8)-3.5)*.8+(R()-.5)*.2,dz=1+Math.floor(i/8)*.85+(R()-.5)*.25,tgt=frontOf(kb,lx,dz),dl=i*.25,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
     const t=walkP(p,[S0[0]+(R()-.5)*2,S0[1]+(R()-.5)*2],tgt,sp,()=>{if(DEMO!==D)return;face(p,kb.x,kb.z);armsUp(p)});tmax=Math.max(tmax,dl+t);if(dl)p.visible=false,wait(dl,()=>p.visible=true)}
-  if(me.o&&!me.busy&&S.role==='preman'){const q=frontOf(kb,0,3.4);walkTo(q[0],q[1],()=>{face(me.o,kb.x,kb.z);armsUp(me.o)})}
-  wait(Math.min(tmax+1,40),()=>{if(DEMO!==D)return;
+  if(me.o&&!me.busy&&S.role==='preman'){const q=frontOf(kb,0,3.4+Math.ceil(N/8)*.4);walkTo(q[0],q[1],()=>{face(me.o,kb.x,kb.z);armsUp(me.o)})}
+  wait(Math.min(tmax+1,45),()=>{if(DEMO!==D)return;
     /* spanduk & yel-yel */
-    const g=D.ban=new THREE.Group(),T2=['TURUNKAN BUPATI!','USUT KORUPSI!','RAKYAT LAPAR!'];for(let i=0;i<3;i++){const P=frontOf(kb,-2+i*2,3.9);for(const s2 of[-.75,.75])add(CYL(.03,.03,1.6,5),'#6d5a48',g,P[0]+Math.cos(f)*s2,.8,P[1]-Math.sin(f)*s2,{edge:false});
+    const g=D.ban=new THREE.Group(),T2=['TURUNKAN BUPATI!','USUT KORUPSI!','RAKYAT LAPAR!'],bz=4.1+Math.ceil(N/8)*.5;for(let i=0;i<3;i++){const P=frontOf(kb,-2+i*2,bz);for(const s2 of[-.75,.75])add(CYL(.03,.03,1.6,5),'#6d5a48',g,P[0]+Math.cos(f)*s2,.8,P[1]-Math.sin(f)*s2,{edge:false});
       const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.45),new THREE.MeshBasicMaterial({map:signTex(T2[i],'#f6f4ef','#c2412f'),side:THREE.DoubleSide}));m.position.set(P[0],1.35,P[1]);m.rotation.y=f;g.add(m)}world.add(g);
-    /* yel-yel massa: lihat demoChant() di 24-demo-suara.js (bergiliran, tidak saling menimpa) */
+    /* yel-yel massa: lihat demoChant() di 24-demo-suara.js (berhenti saat D.bubar) */
     if(typeof demoChant==='function')demoChant(D);
-    tween(24,()=>D.ppl.forEach((p,i)=>{if(i>2){const L=limbs(p);if(L)L.body.position.y=Math.abs(Math.sin(T*6+i))*.12}}));
+    tween(3600,()=>{if(DEMO!==D||D.bubar)return;D.ppl.forEach((p,i)=>{if(i>2){const L=limbs(p);if(L)L.body.position.y=Math.abs(Math.sin(T*6+i))*.12}})});
     /* tiga tukang coret: tembok kantor, tugu, jalan */
     const kf=frontOf(kb,0,0),dx=kf[0]-RC[0],dz=kf[1]-RC[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ang=Math.atan2(ux,uz);
     const jobs=[
       {st:frontOf(kb,-1.6,.7),aim:frontOf(kb,-1.6,0),y:.95,col:0xe8312f,mk:()=>sprayDecal(kb.g,'TURUNKAN!','#e8312f',2,.75,[-1.6,.95,kb.d/2+.05],[0,0,0])},
       {st:[RC[0]+ux*2,RC[1]+uz*2],aim:[RC[0],RC[1]],y:.6,col:0xffd34f,mk:()=>{sprayDecal(world,'ADILI!','#ffd34f',.95,.4,[RC[0]+ux*1.34,.3,RC[1]+uz*1.34],[0,ang,0]);sprayDecal(world,'RAKYAT','#ff4f9a',.55,.4,[RC[0]+ux*.62,1.0,RC[1]+uz*.62],[0,ang,0])}},
       {st:[RC[0]+ux*(RR+1),RC[1]+uz*(RR+1)],aim:[RC[0]+ux*RR,RC[1]+uz*RR],y:.1,col:0xf6f4ef,mk:()=>sprayDecal(world,'USUT KORUPSI','#f6f4ef',3.2,1,[RC[0]+ux*RR,.075,RC[1]+uz*RR],[-Math.PI/2,0,ang+Math.PI])}];
-    jobs.forEach((J,i)=>{const p=D.ppl[i];if(!p)return;const fr=[p.position.x,p.position.z];wait(i*.8,()=>{const t=walkP(p,fr,J.st,2.4,()=>{if(DEMO!==D)return;face(p,J.aim[0],J.aim[1]);const L=limbs(p);if(L){L.aR.rotation.x=-1.5;L.aL.rotation.x=0}bubble(p,'Sssst…',2,'',1.4);sprayFx(J.aim[0],J.y,J.aim[1],J.col,4.5);J.mk()})})});
-    /* bubar */
-    wait(26,()=>{if(DEMO!==D)return;if(D.ban)world.remove(D.ban);log('Massa bubar. Coretan di Kantor Bupati, tugu, dan jalan bundaran masih tertinggal.','hot');
-      const H0=frontOf(ps,0,1.5);D.ppl.forEach((p,i)=>wait(i*.2,()=>{if(limbs(p))rest(p);walkP(p,[p.position.x,p.position.z],[H0[0]+(R()-.5)*2,H0[1]+(R()-.5)*2],2.8,()=>world.remove(p))}));
-      wait(4,()=>{ROADX.clear();D.cops.forEach((c,i)=>{if(limbs(c))rest(c);wait(i*.3,()=>walkP(c,[c.position.x,c.position.z],[P0[0],P0[1]],3.4,()=>world.remove(c)))});DEMO=null;log('Polisi membuka lagi jalan di bundaran alun-alun.');render();onEnd&&onEnd()});
-      S.queue.push({d:S.day+2,f(){GRAFD.forEach(([pa,m])=>pa.remove(m));GRAFD.length=0;log('Petugas Pemkot mengecat ulang tembok Kantor Bupati, tugu, dan jalan bundaran.')}})})});
+    jobs.forEach((J,i)=>{const p=D.ppl[i];if(!p)return;const fr=[p.position.x,p.position.z];wait(i*.8,()=>{walkP(p,fr,J.st,2.4,()=>{if(DEMO!==D)return;face(p,J.aim[0],J.aim[1]);const L=limbs(p);if(L){L.aR.rotation.x=-1.5;L.aL.rotation.x=0}bubble(p,'Sssst…',2,'',1.4);sprayFx(J.aim[0],J.y,J.aim[1],J.col,4.5);J.mk()})})});
+    /* lempar batu & tomat terus-menerus selama demo */
+    const hujan=()=>{if(DEMO!==D||D.bubar)return;const C=D.ppl.slice(3).filter(p=>p.visible&&p.parent&&p.userData.home&&Math.hypot(p.position.x-p.userData.home[0],p.position.z-p.userData.home[1])<.8);
+      if(C.length)lempar(D,pick(C),kb);wait(.45+R()*.8,hujan)};wait(2,hujan);
+    /* durasi 2 jam waktu game sejak massa berkumpul */
+    D.end=clkAfter(2);const cek=()=>{if(DEMO!==D)return;if(clk>=D.end)bubar();else wait(1,cek)};
+    const bubar=()=>{D.bubar=true;if(D.ban)world.remove(D.ban);log('Dua jam berlalu. Massa bubar. Tembok Kantor Bupati penuh coretan dan cipratan tomat.','hot');
+      const H0=frontOf(ps,0,1.5);D.ppl.forEach((p,i)=>wait(i*.15,()=>{if(limbs(p))rest(p);walkP(p,[p.position.x,p.position.z],[H0[0]+(R()-.5)*2,H0[1]+(R()-.5)*2],2.8,()=>world.remove(p))}));
+      /* polisi kembali ke mobil, mobil pulang ke Polres, simpang dibuka, NPC yang disembunyikan muncul lagi bertahap */
+      wait(5,()=>{D.cops.forEach(c=>{const v=c.userData.car;if(limbs(c))rest(c);if(!c.parent)return;mover(c,[[c.position.x,c.position.z],[v.position.x,v.position.z]],2.2,0,()=>world.remove(c))});
+        wait(3,()=>{D.cars.forEach((v,i)=>wait(i*.8,()=>{PARKV.delete(v);if(!v.parent)return;if(v.userData.siren)v.userData.siren.forEach(s=>s.visible=false);let pts=route(v.position.x,v.position.z,P0[0],P0[1]);if(pts.length<2){world.remove(v);return}mover(v,pts,13,.6,()=>world.remove(v))}));
+          ROADX.clear();D.hid.forEach(a=>{if(a.outT>1e5)a.outT=1+R()*10});DEMO=null;log('Polisi membuka lagi simpang-simpang menuju alun-alun.');render();onEnd&&onEnd()})});
+      S.queue.push({d:S.day+2,f(){GRAFD.forEach(([pa,m])=>pa.remove(m));GRAFD.length=0;SPLAT.length=0;log('Petugas Pemkot membersihkan tembok Kantor Bupati, tugu, dan jalan bundaran.')}})};cek()});
   render();return true}
 
 /* nego properti untuk Mafia */
