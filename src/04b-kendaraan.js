@@ -186,16 +186,18 @@ function scooter(g,c,withBox){const CH='#cfcac2';wheel(g,0,.38,.12,.1,'#c9c4bc')
   if(withBox){vb(g,'skBx',[[-.66,.14,.13,.72,8],[-.64,.17,.16,.72,8],[-.32,.17,.16,.72,8],[-.3,.14,.13,.72,8]],c);box(g,.35,.012,.35,'#1d6b3c',0,.83,-.48,{edge:false,cs:false});for(const s of[-1,1])box(g,.04,.05,.02,'#2b2420',s*.08,.8,-.31,{edge:false,cs:false})}}
 
 /* ---- pengganti motor(), motorP(), + motor mafia & motor parkir ---- */
+/* pengendara ojol & preman dibuat di grup sendiri (digabung terpisah) supaya bisa diganti model GLB yang duduk & pegang stang (57-npc-glb) */
+function riderPisah(g,key,o){const r=new THREE.Group();rider(r,o);r.userData.inkAll=1;mergeGroup(r);r.userData.keepTree=1;g.add(r);g.userData.kgRider={r,key,I:null}}
 function motor(){const g=new THREE.Group();g.userData.wheels=[];const r=R();
-  if(r<.5){scooter(g,'#2f9e5b',R()<.7);rider(g,{jk:'#2f9e5b',hm:'#2f9e5b',sy:.52,sz:-.16,hy:.8,hz:.24});g.userData.ojol=true}
-  else if(r<.78){premanBike(g,R()<.5?0:1,rp(['#c8382c','#c8382c','#2b2420','#3a5a8a','#5a6b3a']));rider(g,{jk:rp(['#1d1b1a','#2b2420','#3a3532','#4a3b30','#5a2a22']),hm:R()<.4?null:rp(['#1d1b1a','#7a1f1f']),sy:.52,sz:-.14,hy:.66,hz:.3,lean:.14});g.userData.preman=true}
+  if(r<.5){scooter(g,'#2f9e5b',R()<.7);riderPisah(g,'gojek',{jk:'#2f9e5b',hm:'#2f9e5b',sy:.52,sz:-.16,hy:.8,hz:.24});g.userData.ojol=true}
+  else if(r<.78){premanBike(g,R()<.5?0:1,rp(['#c8382c','#c8382c','#2b2420','#3a5a8a','#5a6b3a']));riderPisah(g,'preman',{jk:rp(['#1d1b1a','#2b2420','#3a3532','#4a3b30','#5a2a22']),hm:R()<.4?null:rp(['#1d1b1a','#7a1f1f']),sy:.52,sz:-.14,hy:.66,hz:.3,lean:.14});g.userData.preman=true}
   else{scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);rider(g,{hm:rp(['#2b2420','#c2412f','#e9e4d8','#3f7fb5']),sy:.52,sz:-.16,hy:.8,hz:.24,short:R()<.5})}
   vehStyle(g,3);return g}
 KINDS.m[0]=motor;
 function motorP(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;premanBike(g,0,'#c8382c');vehStyle(g,3);return g}
 function motorMafia(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.35;g.userData.hw=.26;mafiaBike(g);vehStyle(g,3);return g}
 function parkedMotor(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;const r=Math.random();
-  if(r<.35)scooter(g,'#2f9e5b',Math.random()<.6);else if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else premanBike(g,Math.random()<.5?0:1);
+  if(r<.35){scooter(g,'#2f9e5b',Math.random()<.6);g.userData.ojolP=1/* Gojek parkir → Vespa (64) */}else if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else premanBike(g,Math.random()<.5?0:1);
   vehStyle(g,3);return g}
 
 /* =================== TRUK DAMKAR =================== */
@@ -269,7 +271,7 @@ function rowBoat(g){const W=rp(['#8a5a35','#8a5a35','#2f7fb8','#c2412f','#3f8a5e
   g.userData.y0=-.12}
 /* pose jongkok: paha naik ke depan, lutut menekuk penuh (lutut diatur otomatis), badan condong */
 function crouch(p){const L=p.userData.limbs;if(!L)return;L.lL.rotation.x=L.lR.rotation.x=-2.2;L.lL.rotation.z=.18;L.lR.rotation.z=-.18;L.aL.rotation.x=L.aR.rotation.x=-.7;L.body.rotation.x=.25}
-function boatman(g,y,z){const p=person({shirt:rp(['#3f7fb5','#8a6a44','#f6efe1','#3f8a5e','#c2412f','#2b2420']),type:.45});add(CONE(.13,.07,10),MP('#d8c08a'),p.userData.limbs.body,0,1.0,0,{edge:false,cs:false,ink:true});
+function boatman(g,y,z){const p=person({shirt:rp(['#3f7fb5','#8a6a44','#f6efe1','#3f8a5e','#c2412f','#2b2420']),type:.45});p.userData.kgSembunyi=[add(CONE(.13,.07,10),MP('#d8c08a'),p.userData.limbs.body,0,1.0,0,{edge:false,cs:false,ink:true})];p.userData.nelayan=1;if(typeof kgNpc==='function')kgNpc(p,'nelayan');/* 55-pemain-glb: model nelayan.glb */
   p.position.set(0,y,z);p.scale.setScalar(.95);crouch(p);p.userData.keep=1;g.add(p);return p}
 const _boat0=boat;
 boat=function(type){if(type!=='motor'&&type!=='jukung')return _boat0(type);const g=new THREE.Group();if(type==='motor')fishBoat(g);else rowBoat(g);g.userData.btype=type;mergeGroup(g);if(type==='jukung')boatman(g,-.22,-.15);return g};

@@ -1,6 +1,9 @@
 /* Mafia: Kota Kecil — karakter dari file .glb (model Meshy, di-rig di Blender dengan kerangka yang SAMA):
      pemain     model/pemain.glb     (D:\MAFIA\Blender\pemain_rig.blend)       — selalu dipakai pemain
      ibu hijab  model/ibu-hijab.glb  (D:\MAFIA\Blender\ibu_hijab_rig.blend)    — NPC ibu-ibu berhijab (person() type<.28), warna acak
+     nelayan    model/nelayan.glb    (D:\MAFIA\Blender
+elayan_rig.blend)      — NPC nelayan bercaping (boatman di jukung, nelayan pasar ikan,
+                peserta Festival Nelayan; ditandai userData.nelayan), warna kaos bergiliran dari palet acak supaya tiap nelayan beda
    Cara kerja: tubuh person() lama tetap dibuat sebagai "kerangka penggerak" (limbs lL,lR,aL,aR,body + lutut) tapi meshnya disembunyikan;
    model GLB ditempel di tulang body, lalu tiap frame rotasi paha/lutut/lengan lama disalin ke tulang GLB (rumus: A⁻¹·Δ·C·A·q0).
    Jadi semua animasi lama (jalan, duduk, tunjuk, jatuh, payung…) tetap jalan tanpa diubah. Kalau file gagal dibaca, model lama tetap dipakai.
@@ -16,16 +19,22 @@ const KG={jarak:18,jarakZoom:.4,maks:30,npc:[],aktif:[],T:{
     palet:{hijab:['#e8d5c4','#3f6e75','#c2412f','#2b2420','#8a5cc2','#6b4a6e','#2f4f6e','#b5523b','#d9a0b0','#4a5a3a','#f1ece2','#7a2f3f'],
       baju:['#a88bc0','#e0c9a6','#6f8fb0','#c97b63','#7fa07a','#e9e4d8','#b84a5c','#5a6e8c','#d8b45a','#8a6a44','#4f7f7a','#d98ca0'],
       rok:['#1f1f22','#2f3a55','#4a3b30','#3d4a3a','#5a2f3a','#6b5a48','#2b2420','#44506a','#7a6a58','#1f3a3a'],
-      sepatu:['#8a5cc2','#c2412f','#3f6e75','#2b2420','#e3b23c','#4a7a4a','#e9e4d8','#2f4f6e']}}}};
+      sepatu:['#8a5cc2','#c2412f','#3f6e75','#2b2420','#e3b23c','#4a7a4a','#e9e4d8','#2f4f6e']}},
+  /* nelayan: caping ada di model (caping kerucut lama disembunyikan lewat userData.kgSembunyi); mask .5 = kaos saja; beda:1 = warna kaos bergiliran */
+  nelayan:{f:'model/nelayan.glb',mask:'model/nelayan-mask.png',tinggi:1.07,lenganTurun:.42,lari:0,amp:.9,beda:1,
+    palet:{baju:['#3f7fb5','#c2412f','#3f8a5e','#e3b23c','#f6efe1','#7b5ea7','#2f4f6e','#e8692c','#8a6a44','#2b9fa3','#b84a5c','#6b8e23']}}}};
 function kgMuat(key){const T=KG.T[key],x=new XMLHttpRequest();x.open('GET',T.f);x.responseType='arraybuffer';
   x.onload=()=>{if(!x.response||!x.response.byteLength||(x.status&&x.status!==200)){console.warn('glb karakter tidak terbaca',T.f,x.status);return}
-    try{new THREE.GLTFLoader().parse(x.response,'',gl=>{try{kgSiap(key,gl.scene||gl.scenes[0])}catch(e){console.warn('glb karakter',T.f,e)}},e=>console.warn('glb karakter',T.f,e))}catch(e){console.warn('glb karakter',T.f,e)}};
+    try{new THREE.GLTFLoader().parse(x.response,'',gl=>{try{kgSiap(key,gl.scene||gl.scenes[0],gl.animations)}catch(e){console.warn('glb karakter',T.f,e)}},e=>console.warn('glb karakter',T.f,e))}catch(e){console.warn('glb karakter',T.f,e)}};
   x.onerror=()=>console.warn('glb karakter tidak terbaca',T.f);x.send()}
 /* shader warna acak: area dari tekstur mask (nearest) dikali warna per orang */
 function kgShader(sh){Object.assign(sh.uniforms,this.userData.u);
   sh.fragmentShader='uniform sampler2D tMask;uniform vec3 tH,tB,tR,tS;\n'+sh.fragmentShader.replace('#include <map_fragment>',
     '#include <map_fragment>\n{float rg=texture2D(tMask,vUv).r;diffuseColor.rgb*=rg<.125?vec3(1.):rg<.375?tH:rg<.625?tB:rg<.875?tR:tS;}')}
-function kgSiap(key,sc){const T=KG.T[key];
+function kgSiap(key,sc,anims){const T=KG.T[key];
+  /* pose diam dari aksi Blender (mis. "naik" = duduk di motor, tangan di stang): frame pertama tiap track tulang */
+  if(anims&&anims.length){T.pose={};for(const c of anims){const P={};for(const tr of c.tracks){const i=tr.name.lastIndexOf('.'),nm=tr.name.slice(0,i).replace(/[^a-z]/gi,'').toLowerCase(),pr=tr.name.slice(i+1),n=pr==='quaternion'?4:3;
+    (P[nm]=P[nm]||{})[pr]=Array.from(tr.values.slice(0,n))}T.pose[c.name]=P}}
   /* alas kaki di y=0, tinggi = T.tinggi (sebelum skala orang), depan +Z (sama dengan person()) */
   sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),s=T.tinggi/(bb.max.y-bb.min.y);
   const root=new THREE.Group();root.add(sc);sc.scale.setScalar(s);sc.position.y=-bb.min.y*s;root.userData.keep=1;
@@ -66,8 +75,11 @@ function kgBuat(key,root){const T=KG.T[key],I={key,T,root,run:{w:0,t:0,kL:0,kR:0
     m.userData.u={tMask:{value:T.tMask},tH:{value:new THREE.Color()},tB:{value:new THREE.Color()},tR:{value:new THREE.Color()},tS:{value:new THREE.Color()}};
     m.onBeforeCompile=kgShader;o.material=m;I.mat=m})}
   return I}
-function kgWarna(I){const u=I.mat&&I.mat.userData.u,P=I.T.palet;if(!u||!P)return;const k=1/.85,set=(c,a)=>c.value.set(a[Math.floor(Math.random()*a.length)]).multiplyScalar(k);
-  set(u.tH,P.hijab);set(u.tB,P.baju);set(u.tR,P.rok);set(u.tS,P.sepatu)}
+function kgWarna(I){const u=I.mat&&I.mat.userData.u,P=I.T.palet,T=I.T;if(!u||!P)return;const k=1/.85;
+  /* beda:1 → ambil berurutan dari palet yang diacak sekali, jadi nelayan yang muncul bersamaan selalu beda warna (sampai palet habis) */
+  const pilih=(a,nm)=>{if(!T.beda)return a[Math.floor(Math.random()*a.length)];T.urut=T.urut||{};let q=T.urut[nm];if(!q||!q.length){q=T.urut[nm]=a.slice().sort(()=>Math.random()-.5)}return q.shift()};
+  const set=(c,a,nm)=>{if(a&&a.length)c.value.set(pilih(a,nm)).multiplyScalar(k);else c.value.setRGB(1,1,1)};
+  set(u.tH,P.hijab,'h');set(u.tB,P.baju,'b');set(u.tR,P.rok,'r');set(u.tS,P.sepatu,'s')}
 function kgPasang(I,o){const L=o.userData.limbs;if(I.root.parent)I.root.parent.remove(I.root);L.body.add(I.root);I.root.visible=true;
   const kn=p=>p&&p.userData.kn;I.src={lL:L.lL,lR:L.lR,kL:kn(L.lL),kR:kn(L.lR),aL:L.aL,aR:L.aR};I.o=o;I.run.px=null;I.run.w=0;o.userData.kg=I;kgSinkron(I)}
 function kgLepas(I){if(I.root.parent)I.root.parent.remove(I.root);if(I.o&&I.o.userData.kg===I)delete I.o.userData.kg;I.o=null;I.src=null}
@@ -75,13 +87,13 @@ function kgLepas(I){if(I.root.parent)I.root.parent.remove(I.root);if(I.o&&I.o.us
 function kgPemain(o){const T=KG.T.pemain,L=o&&o.userData.limbs;if(!T.siap||!L||!L.body)return;const I=kgInstans('pemain');
   o.traverse(m=>{if(!m.isMesh||m===o.userData.star)return;m.visible=false;const i=INKD.indexOf(m);if(i>=0)INKD.splice(i,1)});kgPasang(I,o)}
 /* NPC: tubuh lama = SkinnedMesh anak langsung grup orang (skinPerson); disembunyikan lewat layer 31 */
-const kgTubuh=(o,lyr)=>{for(const m of o.children)if(m.isSkinnedMesh)m.layers.set(lyr)};
-function kgNpc(o){if(!o||!o.userData||!o.userData.limbs||o.userData.kgNpc)return;o.userData.kgNpc='ibu';KG.npc.push(o)}
+const kgTubuh=(o,lyr)=>{for(const m of o.children)if(m.isSkinnedMesh)m.layers.set(lyr);(o.userData.kgSembunyi||[]).forEach(m=>m&&m.traverse(x=>x.layers.set(lyr)))};
+function kgNpc(o,key){if(!o||!o.userData||!o.userData.limbs||o.userData.kgNpc)return;o.userData.kgNpc=key||'ibu';KG.npc.push(o)}
 const _kv=new THREE.Vector3();
-function kgLod(paksa){if(!KG.T.ibu.siap)return;const cp=(typeof cam!=='undefined'&&cam.t)||camera.position,rad=KG.jarak+KG.jarakZoom*((typeof cam!=='undefined'&&cam.dist)||60),cand=[];
+function kgLod(paksa){if(!KG.npc.length)return;const cp=(typeof cam!=='undefined'&&cam.t)||camera.position,rad=KG.jarak+KG.jarakZoom*((typeof cam!=='undefined'&&cam.dist)||60),cand=[];
   for(let i=KG.npc.length-1;i>=0;i--){const o=KG.npc[i];let up=o,vis=true;while(up){if(!up.visible){vis=false;break}if(up===scene)break;up=up.parent}
     if(!up){const I=o.userData.kg;if(I){kgLepas(I);kgTubuh(o,0);I.T.pool.push(I);const j=KG.aktif.indexOf(I);if(j>=0)KG.aktif.splice(j,1)}KG.npc.splice(i,1);continue}/* sudah dibuang dari dunia */
-    o.getWorldPosition(_kv);const d=_kv.distanceToSquared(cp);_kv.y=0;const dd=(_kv.x-cp.x)**2+(_kv.z-cp.z)**2;if(vis&&dd<rad*rad)cand.push([dd,o])}
+    if(!KG.T[o.userData.kgNpc].siap)continue;o.getWorldPosition(_kv);const d=_kv.distanceToSquared(cp);_kv.y=0;const dd=(_kv.x-cp.x)**2+(_kv.z-cp.z)**2;if(vis&&dd<rad*rad)cand.push([dd,o])}
   cand.sort((a,b)=>a[0]-b[0]);const ok=new Set(cand.slice(0,KG.maks).map(c=>c[1]));
   for(const o of KG.npc){const I=o.userData.kg;
     if(I&&!ok.has(o)){kgLepas(I);kgTubuh(o,0);I.T.pool.push(I);KG.aktif.splice(KG.aktif.indexOf(I),1)}
@@ -93,8 +105,10 @@ const _pq=new THREE.Quaternion(),_px=new THREE.Vector3(1,0,0);
 function kgSinkron(I){const o=I.o;if(!o||!I.root.parent)return;
   const R=I.run,now=performance.now(),dt=Math.min(.1,(now-(R.ts||now))/1000);R.ts=now;
   if(now-R.t>120){R.w+=(0-R.w)*Math.min(1,dt*8);R.v*=Math.max(0,1-dt*8);if(R.w<.01){R.w=0;R.px=null}}const w=R.w;
+  const ov=o.userData.kgPose;/* pose khusus (mis. berenang): siku & condong badan diatur langsung */
   for(const m of I.map){const s=I.src[m.src];
-    if(m.src==='kL'||m.src==='kR'){if(!s)continue;const a=s.rotation.x*(1-w)+R[m.src]*w;_pq.setFromAxisAngle(_px,a)}
+    if(ov&&(m.src==='eL'||m.src==='eR'||m.src==='sp')){_pq.setFromAxisAngle(_px,m.src==='sp'?(ov.sp||0):-(ov[m.src]||0));m.t.userData.z=0}
+    else if(m.src==='kL'||m.src==='kR'){if(!s)continue;const a=s.rotation.x*(1-w)+R[m.src]*w;_pq.setFromAxisAngle(_px,a)}
     else if(m.src==='eL'||m.src==='eR'){if(!w&&m.t.userData.z)continue;_pq.setFromAxisAngle(_px,-R.el*w);m.t.userData.z=!w}
     else if(m.src==='sp'){if(!w&&m.t.userData.z)continue;_pq.setFromAxisAngle(_px,R.lean*w);m.t.userData.z=!w}
     else{if(!s)continue;_pq.copy(s.quaternion).multiply(m.C)}
@@ -103,12 +117,12 @@ function kgSinkron(I){const o=I.o;if(!o||!I.root.parent)return;
 {const mk0=makeMe;makeMe=function(){const r=mk0.apply(this,arguments);try{kgPemain(me.o)}catch(e){console.warn('glb pemain',e)}return r}}
 /* NPC berhijab: person() menandai userData.hijab (03-bangunan). Yang sudah dibuat sebelum file ini dimuat dicari di dunia. */
 {const p0=person;person=function(){const g=p0.apply(this,arguments);try{if(g&&g.userData.hijab)kgNpc(g)}catch(e){}return g}}
-world.traverse(o=>{if(o.userData&&o.userData.hijab&&o.userData.limbs)kgNpc(o)});
+world.traverse(o=>{if(o.userData&&o.userData.limbs){if(o.userData.nelayan)kgNpc(o,'nelayan');else if(o.userData.hijab)kgNpc(o,'ibu')}});
 if(typeof ray!=='undefined'&&ray.layers)ray.layers.enable(31);/* klik tetap kena tubuh lama yang disembunyikan */
 /* setelah lutut diatur (KNEES di scene.onBeforeRender), salin pose ke tulang GLB; LOD NPC tiap 15 frame */
 {let f=0;const ob0=scene.onBeforeRender;scene.onBeforeRender=function(){if(ob0)ob0.apply(this,arguments);
   try{if(++f%15===0)kgLod();const P=KG.T.pemain.inst;if(P&&P.o&&P.o.parent&&P.o.visible)kgSinkron(P);for(const I of KG.aktif)if(I.o&&I.o.visible)kgSinkron(I)}catch(e){}}}
-kgMuat('pemain');kgMuat('ibu');
+kgMuat('pemain');kgMuat('ibu');kgMuat('nelayan');
 
 /* ---- jalan ke titik yang di-tap: dari posisi sekarang, lurus kalau tidak terhalang bangunan/air, berakhir tepat di titik tap ----
    Dulu: pemain langsung loncat ke tengah jalan terdekat, menyusuri jalan, lalu berhenti di jalan dekat tujuan.

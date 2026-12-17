@@ -57,20 +57,50 @@ function kaliCuci(done){const K=KALI,n=2+(Math.random()<.5?1:0),dur=100+Math.ran
           if(el>nx){nx=el+14+Math.random()*16;bubble(p,rpk(['Cucian numpuk, Bu…','Airnya dingin!','Anak saya bajunya kotor terus','Sabunnya habis, pinjem dong','Nanti sore jemur di gang']),2.4,'',1.1)}},
           ()=>{L.body.rotation.x=0;L.lL.rotation.z=L.lR.rotation.z=0;tween(.6,k=>{p.position.set(low[0]+(top[0]-low[0])*k,-.63+(.04+.63)*k,low[1]+(top[1]-low[1])*k)},()=>{world.remove(bs);kaliHome(p,()=>{if(--left===0)done()})})})})}))}
   log('Ibu-ibu mencuci baju di tepi kali belakang Pegadaian.')}
+/* gaya renang yang lebih manusiawi (anak-anak di kali):
+   - gaya bebas saat menuju titik: badan rebah di permukaan, lengan bergantian (tarikan di bawah air lebih cepat, ayunan balik di atas air
+     dengan siku tinggi), badan berguling ke sisi lengan yang menarik, kaki menendang kecil & cepat, laju naik-turun tiap kayuhan;
+   - sesekali berhenti mengapung tegak: lengan mendayung pelan ke samping, kaki mengayuh, kepala naik-turun.
+   Pose ditulis ke tulang orang lama (lL/lR/aL/aR/lutut); siku & badan lewat userData.kgPose sehingga model GLB anak ikut persis. */
+function renangAnak(p,s,dt){const L=p.userData.limbs,P=p.position,TAU=Math.PI*2;s.t+=dt;
+  if(s.mode==='apung'){s.tw-=dt;if(s.tw<=0){s.mode='bebas';s.goal=s.next()}}
+  else if(!s.goal||Math.hypot(s.goal[0]-P.x,s.goal[1]-P.z)<.35){const lama=!!s.goal;s.goal=s.next();if(lama&&Math.random()<.55){s.mode='apung';s.tw=1.6+Math.random()*3.2}else s.mode='bebas'}
+  const bebas=s.mode==='bebas',e=Math.min(1,dt*3);
+  s.pitch=(s.pitch===undefined?.2:s.pitch)+((bebas?1.38:.18)-(s.pitch===undefined?.2:s.pitch))*e;L.body.rotation.x=s.pitch;
+  s.v=(s.v||0)+((bebas?.62:0)-(s.v||0))*Math.min(1,dt*1.5);
+  const dx=s.goal[0]-P.x,dz=s.goal[1]-P.z,d=Math.hypot(dx,dz)||1;
+  if(bebas){let da=Math.atan2(dx,dz)-p.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));p.rotation.y+=da*Math.min(1,dt*2.5)}
+  const aY=-.5+(-.8+.5)*(1-(s.pitch-.18)/1.2);/* rebah: pinggul di permukaan; tegak: badan tenggelam sampai dada */
+  if(bebas){s.ph+=dt*4.4;const pu=x=>{const u=((x%TAU)+TAU)%TAU/TAU;/* 0..1: tarik .45, balik .55 */
+      return u<.45?{a:-Math.PI+u/.45*Math.PI,e:.45*Math.sin(u/.45*Math.PI),z:0,pull:Math.sin(u/.45*Math.PI)}:{a:(u-.45)/.55*Math.PI,e:1.35*Math.sin((u-.45)/.55*Math.PI),z:.4*Math.sin((u-.45)/.55*Math.PI),pull:0}};
+    const A=pu(s.ph),B=pu(s.ph+Math.PI);
+    L.aL.rotation.x=A.a;L.aL.rotation.z=-A.z;L.aR.rotation.x=B.a;L.aR.rotation.z=B.z;
+    L.body.rotation.y=.38*Math.sin(s.ph-.6);/* berguling ke sisi lengan yang sedang menarik */
+    const k=Math.sin(s.t*10.5);L.lL.rotation.x=.12+.26*k;L.lR.rotation.x=.12-.26*k;
+    if(L.lL.userData.kn)L.lL.userData.kn.rotation.x=.18+.22*Math.max(0,k);if(L.lR.userData.kn)L.lR.userData.kn.rotation.x=.18+.22*Math.max(0,-k);
+    p.userData.kgPose={eL:A.e,eR:B.e,sp:0};
+    const surge=.75+.5*Math.max(A.pull,B.pull);P.x+=dx/d*s.v*surge*dt;P.z+=dz/d*s.v*surge*dt;P.y=aY+Math.sin(s.t*8.8)*.012}
+  else{const w=s.t*2.6;L.body.rotation.y*=1-e;
+    L.aL.rotation.x=-.55+.2*Math.sin(w);L.aR.rotation.x=-.55+.2*Math.sin(w);L.aL.rotation.z=-(.85+.25*Math.sin(w*2));L.aR.rotation.z=.85+.25*Math.sin(w*2);
+    L.lL.rotation.x=-.75+.35*Math.sin(w*1.6);L.lR.rotation.x=-.75+.35*Math.sin(w*1.6+Math.PI);
+    if(L.lL.userData.kn)L.lL.userData.kn.rotation.x=1.05+.25*Math.sin(w*1.6+1);if(L.lR.userData.kn)L.lR.userData.kn.rotation.x=1.05+.25*Math.sin(w*1.6+1+Math.PI);
+    p.userData.kgPose={eL:.75+.2*Math.sin(w),eR:.75+.2*Math.sin(w),sp:-.05};
+    P.x+=dx/d*s.v*dt;P.z+=dz/d*s.v*dt;P.y=aY+Math.sin(w*2)*.035}}
+function renangSelesai(p){const L=p.userData.limbs;L.body.rotation.set(0,0,0);L.aL.rotation.z=L.aR.rotation.z=0;delete p.userData.kgPose}
 /* --- c. anak-anak berenang (bertelanjang dada) --- */
 function kaliRenang(done){const K=KALI,n=3,dur=90+Math.random()*50;let left=n;
   for(let i=0;i<n;i++){const sk=rp(SKIN),p=person({skin:sk,shirt:sk,pants:rpk(['#3f7fb5','#c2412f','#2b2420','#e3b23c']),type:.7});p.scale.setScalar(.62);
+    p.userData.anak=1;if(typeof kgNpcGanti==='function')kgNpcGanti(p,'anak');/* 57-npc-glb: model anak.glb, celana renang warna acak */
     const top=K.at(3.05,(i-1)*1.2);
     wait(i*1.3,()=>walkP(p,homePt(()=>true),top,2.6,()=>{p.rotation.y=K.face;bubble(p,rpk(['Byuurr!','Awas, aku lompat!','Satu, dua, tiga!']),1.4,'',.9);
       const tgt=K.at(.8-Math.random()*1.6,(i-1)*1.6);
       tween(.8,k=>{p.position.set(top[0]+(tgt[0]-top[0])*k,.04+(-.8-.04)*k+Math.sin(k*Math.PI)*.8,top[1]+(tgt[1]-top[1])*k)},()=>{splash(tgt[0],tgt[1],1.3);
-        const L=p.userData.limbs,ph=Math.random()*6;let goal=null,el=0,nx=8+Math.random()*10;
-        tween(dur,()=>{el+=1/60;const P=p.position;if(!goal||Math.hypot(goal[0]-P.x,goal[1]-P.z)<.3)goal=K.at((Math.random()-.5)*2.4,(Math.random()-.5)*9);
-          const dx=goal[0]-P.x,dz=goal[1]-P.z,d=Math.hypot(dx,dz)||1;P.x+=dx/d*.6/60;P.z+=dz/d*.6/60;P.y=-.8+Math.sin(T*3+ph)*.03;p.rotation.y=Math.atan2(dx,dz);
-          L.aL.rotation.x=-Math.PI+((T*4.5+ph)%(Math.PI*2));L.aR.rotation.x=-Math.PI+((T*4.5+ph+Math.PI)%(Math.PI*2));L.lL.rotation.x=Math.sin(T*9+ph)*.35;L.lR.rotation.x=-Math.sin(T*9+ph)*.35;
-          if(Math.random()<.02)splash(P.x+(Math.random()-.5)*.3,P.z+(Math.random()-.5)*.3,.7);
+        const ph=Math.random()*6,st={ph,t:ph,next:()=>K.at((Math.random()-.5)*2.4,(Math.random()-.5)*9)};let el=0,nx=8+Math.random()*10,t0=performance.now();
+        tween(dur,()=>{const now=performance.now(),dt=Math.min(.1,(now-t0)/1000);t0=now;el+=1/60;const P=p.position;
+          renangAnak(p,st,dt);
+          if(Math.random()<(st.mode==='bebas'?.035:.01))splash(P.x+(Math.random()-.5)*.3,P.z+(Math.random()-.5)*.3,st.mode==='bebas'?.5:.7);
           if(el>nx){nx=el+10+Math.random()*12;bubble(p,rpk(['Ayo balapan!','Airnya seger!','Hahaha!','Siram, siram!','Awas ada ikan!']),1.6,'',.9)}},
-          ()=>{const P=p.position,from=[P.x,P.z];tween(.7,k=>{p.position.set(from[0]+(top[0]-from[0])*k,-.8+(.04+.8)*k,from[1]+(top[1]-from[1])*k)},()=>{splash(from[0],from[1],.8);kaliHome(p,()=>{if(--left===0)done()})})})})}))}
+          ()=>{const P=p.position,from=[P.x,P.z];renangSelesai(p);tween(.7,k=>{p.position.set(from[0]+(top[0]-from[0])*k,-.8+(.04+.8)*k,from[1]+(top[1]-from[1])*k)},()=>{splash(from[0],from[1],.8);kaliHome(p,()=>{if(--left===0)done()})})})})}))}
   log('Anak-anak berenang di kali belakang Pegadaian, ramai sekali.')}
 /* --- bergiliran --- */
 function stepKali(dt){const K=KALI;if(!K||!S.role)return;if(typeof RB!=='undefined'&&RB)RB.forEach(q=>{if(Math.hypot(q.x-K.c[0],q.z-K.c[1])<9)q.b=1});

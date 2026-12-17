@@ -168,7 +168,7 @@ try{if(KD.s1&&KD.s2)sellersLife()}catch(e){console.error(e)}
     const open=inH(9,21);for(const V of SL){if(!open&&V.st==='on')pack(V);else if(open&&V.st==='off')come(V)}});
   /* Gojek sesekali jemput pesanan, antar ke Perumnas Deret Asri atau Perumahan Bukit Indah */
   const ojol=()=>{if(!inH(10,20.5)||!KD.s1||KD.s1.userData.away){wait(60,ojol);return}const pec=Math.random()<.65,sel=pec?KD.s1:KD.s2,stop=pec?[-4.8,60.6]:[-7.6,60.5];
-    const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;scooter(g,'#2f9e5b',true);rider(g,{jk:'#2f9e5b',hm:'#2f9e5b',sy:.52,sz:-.16,hy:.8,hz:.24});vehStyle(g,3);
+    const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;scooter(g,'#2f9e5b',true);rider(g,{jk:'#2f9e5b',hm:'#2f9e5b',sy:.52,sz:-.16,hy:.8,hz:.24});vehStyle(g,3);if(typeof vespaGanti==='function')vespaGanti(g);/* Vespa Gojek (64) */
     const H=B.filter(b=>/^Rumah Deret/.test(b.name)||b.kind==='elit');const dst=H.length?frontOf(rpk(H),0,1):homePt();const src=homePt();
     g.position.set(src[0],.04,src[1]);world.add(g);const r1=route(src[0],src[1],stop[0],stop[1]);
     mover(g,[src,...r1,stop],2.2,0,()=>{bubble(g,rpk(['GoFood atas nama Bu Rina!','Pesanan online, Bang!','Order 2 porsi, udah siap?']),2.4,'',1.4);wait(2.5,()=>{if(sel.visible)bubble(sel,rpk(['Siap, ini pesanannya!','Udah dibungkus, Mas!','Hati-hati di jalan!']),2.2,'',1.6)});

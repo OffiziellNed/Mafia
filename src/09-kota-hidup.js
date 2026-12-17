@@ -32,8 +32,8 @@ function animal(kind){const g=new THREE.Group(),L=[];const leg=(x,y,z,w,h,c,hoof
   g.userData.legs=L;return g}
 PENS.forEach(p=>{const n=p.kind==='ayam'?8:p.kind==='domba'?6:3;for(let i=0;i<n;i++){const o=animal(p.kind),a=R()*6.28,r=R()*p.r;o.position.set(p.x+Math.cos(a)*r,.12,p.z+Math.sin(a)*r);o.rotation.y=R()*6.28;world.add(o);
   animals.push({o,pen:p,tx:o.position.x,tz:o.position.z,wait:R()*3,sp:p.kind==='ayam'?.9:.4})}});
-B.filter(b=>b.kind==='sawah'||b.kind==='ladang').forEach((b,i)=>{const p=person({shirt:pick(['#6b8f4e','#8a6a44','#3f6e75']),pants:'#4a3b30',type:.7});add(CONE(.34,.18,10),'#d8c08a',p.userData.limbs.body,0,1.1,.006,{edge:false});
-  p.position.set(b.x+(R()-.5)*b.w*.5,.12,b.z+(R()-.5)*b.d*.5);p.rotation.y=R()*6.28;p.scale.setScalar(1.05);world.add(p);farmers.push({o:p,ph:R()*6})});
+B.filter(b=>b.kind==='sawah'||b.kind==='ladang').forEach((b,i)=>{const p=person({shirt:pick(['#6b8f4e','#8a6a44','#3f6e75']),pants:'#4a3b30',type:.7});p.userData.kgSembunyi=[add(CONE(.34,.18,10),'#d8c08a',p.userData.limbs.body,0,1.1,.006,{edge:false})];p.userData.petani=1;/* 57-npc-glb: model petani.glb (caping sudah ada di model) */
+  p.position.set(b.x+(R()-.5)*b.w*.5,.12,b.z+(R()-.5)*b.d*.5);p.rotation.y=R()*6.28;p.scale.setScalar(1.05);world.add(p);farmers.push({o:p,ph:R()*6,b})});
 B.filter(b=>['pkl','cafeP','umkmP','sewaBoat'].includes(b.kind)).forEach(b=>{const f=b.ry,cnt=b.kind==='cafeP'?4:1;for(let i=0;i<cnt;i++){const p=person();
   const lx=b.kind==='cafeP'?[0,-.8,.9,-1.2][i]:(b.w/2+.45),lz=b.kind==='cafeP'?[-.2,1.15,1.35,1.6][i]:0;p.position.set(b.x+lx*Math.cos(f)+lz*Math.sin(f),.12,b.z-lx*Math.sin(f)+lz*Math.cos(f));
   p.rotation.y=f+(b.kind==='cafeP'&&i?Math.PI:0);world.add(p);farmers.push({o:p,ph:R()*6,idle:1})}});
@@ -41,7 +41,7 @@ function stepFarm(dt){for(const a of animals){const o=a.o,dx=a.tx-o.position.x,d
   if(a.wait>0){a.wait-=dt;if(hd)hd.rotation.x=.5+Math.sin(T*3)*.1;L.forEach(l=>l.rotation.x=0);if(a.wait<=0){const an=R()*6.28,r=R()*a.pen.r;a.tx=a.pen.x+Math.cos(an)*r;a.tz=a.pen.z+Math.sin(an)*r}continue}
   if(hd)hd.rotation.x=0;if(dd<.05){a.wait=1+R()*4;continue}const st=Math.min(dd,a.sp*dt);o.position.x+=dx/dd*st;o.position.z+=dz/dd*st;
   let d=Math.atan2(dx,dz)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*5);a.ph=(a.ph||0)+dt*a.sp*14;L.forEach((l,i)=>l.rotation.x=Math.sin(a.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.5)}
-  for(const f of farmers){f.ph+=dt*3;const L=f.o.userData.limbs;if(f.idle){L.aR.rotation.x=-.4+Math.sin(f.ph*.7)*.3;L.body.position.y=Math.abs(Math.sin(f.ph*.3))*.02;continue}L.aL.rotation.x=L.aR.rotation.x=-1+Math.sin(f.ph)*.6;L.body.rotation.x=.25+Math.sin(f.ph)*.08}}
+  for(const f of farmers){if(f.gerak)continue;/* petani sawah: 61-petani-gerak */f.ph+=dt*3;const L=f.o.userData.limbs;if(f.idle){L.aR.rotation.x=-.4+Math.sin(f.ph*.7)*.3;L.body.position.y=Math.abs(Math.sin(f.ph*.3))*.02;continue}L.aL.rotation.x=L.aR.rotation.x=-1+Math.sin(f.ph)*.6;L.body.rotation.x=.25+Math.sin(f.ph)*.08}}
 const SPEED=[];
 function speedboat0(){const g=new THREE.Group(),c=pick(['#e8692c','#2b9fa3','#c2412f','#3f7fb5']);add(hullGeo(2.6,.95,.42),M2('#f6f4ef'),g,0,0,0);add(deckGeo(2.6,.95,.4),M2('#d9d1c2'),g,0,0,0,{edge:false});
   box(g,.97,.1,1.6,c,0,.3,-.2,{edge:false});add(BX(.8,.32,.06),'#9cc9d9',g,0,.48,.35,{rx:-.5,edge:false});box(g,.5,.2,.4,'#3a3532',0,.4,-.25);box(g,.3,.55,.3,'#2b2420',0,.05,-1.35);
@@ -191,7 +191,7 @@ const FMKS=['Berapa sekilo?','Murah, murah!','Kakapnya segar, Bu!','Tawar dikit 
 const FSLOT=[{busy:0,dz:-4},{busy:0,dz:0},{busy:0,dz:4}];let fishT=25;
 function stepFisher(dt){if(!S.role)return;fishT-=dt;if(fishT>0)return;fishT=30+Math.random()*40;const pi=named['Pasar Ikan Tanjung'];if(!pi)return;const sl=FSLOT.find(s=>!s.busy),cand=boats.filter(b=>b.userData.orb&&!b.userData.trip);if(!sl||!cand.length)return;
   const bt=cand[Math.floor(Math.random()*cand.length)];sl.busy=1;bt.userData.trip=1;const orb=bt.userData.orb;bt.userData.orb=null;const z=pi.z+sl.dz,sx=coastX(z)+9,st=[bt.position.x,bt.position.z],pts=crSample([st,[(st[0]+sx)/2+5,(st[1]+z)/2+sl.dz],[sx+3,z],[sx,z]],1);
-  mover(bt,pts,3.5,0,()=>{const f=person({shirt:'#3f7fb5',type:.45});box(f.userData.limbs.body,.32,.2,.26,'#8a6a44',0,.5,.2,{edge:false});const shore=[coastX(z)+5.5,z];f.position.set(sx-1.2,.04,z);world.add(f);
+  mover(bt,pts,3.5,0,()=>{const f=person({shirt:'#3f7fb5',type:.45});box(f.userData.limbs.body,.32,.2,.26,'#8a6a44',0,.5,.2,{edge:false});f.userData.nelayan=1;if(typeof kgNpc==='function')kgNpc(f,'nelayan');const shore=[coastX(z)+5.5,z];f.position.set(sx-1.2,.04,z);world.add(f);
     mover(f,[[sx-1.2,z],shore,frontOf(pi,(Math.random()-.5)*2,-pi.d/2-.5)],1.4,0,()=>{say(f,['Ikan segar!','Tongkol, kakap, cumi!','Hasil melaut hari ini','Ombak tinggi, tapi dapat banyak','Kakap merah, Bu, langka!'],'fmk',3.4,2);
       wait(3,()=>mover(f,[[f.position.x,f.position.z],shore,[sx-1.2,z]],1.4,0,()=>{world.remove(f);mover(bt,pts.slice().reverse(),3.5,0,()=>{orb.a=Math.atan2(bt.position.z-orb.cz,bt.position.x-orb.cx);bt.userData.orb=orb;bt.userData.trip=0;sl.busy=0})}))})})}
 // ---- kebakaran acak ----

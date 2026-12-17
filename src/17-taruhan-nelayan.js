@@ -64,7 +64,7 @@ function festNelayan(){if(FN)return;S.kas-=1;const N=6,P=[],grp=[],D=[];FN={P,gr
   for(let i=0;i<N;i++){const z=ZS[i],cx=coastX(z),park=[cx+9.8,z],c=rpk(['#2f7fb8','#c2412f','#3f8a5e','#e3b23c','#7b5ea7','#2b9fa3']);
     const bt=festBoat();bt.userData.fw=1;bt.position.set(cx+30+i*2,seaY(),z+(i-2.5)*3);bt.rotation.y=-Math.PI/2;world.add(bt);grp.push(bt);
     mover(bt,[[bt.position.x,bt.position.z],[cx+16,z],[park[0],z]],4,0,()=>{bt.rotation.y=Math.PI/2});
-    const f=person({shirt:rpk(['#3f7fb5','#8a6a44','#f6efe1','#3f8a5e','#c2412f']),type:.7});add(CONE(.13,.07,10),MP('#d8c08a'),f.userData.limbs.body,0,1.0,0,{edge:false,cs:false,ink:true});
+    const f=person({shirt:rpk(['#3f7fb5','#8a6a44','#f6efe1','#3f8a5e','#c2412f']),type:.7});f.userData.kgSembunyi=[add(CONE(.13,.07,10),MP('#d8c08a'),f.userData.limbs.body,0,1.0,0,{edge:false,cs:false,ink:true})];f.userData.nelayan=1;if(typeof kgNpc==='function')kgNpc(f,'nelayan');
     const p={nm:names[i],f,bt,park,best:0,fish:'',spot:null,stat:'Menuju pantai'};P.push(p);grp.push(f);
     wait(i*.8,()=>walkP(f,homePt(b=>b.kampung==='Kampung Nelayan Pesisir'),[cx+7.4,z+.15],2.2,()=>{f.rotation.y=Math.PI/2;D.push({p:f,ph:Math.random()*6,mode:'clap',amp:.04,on:true})}))}
   /* penonton */

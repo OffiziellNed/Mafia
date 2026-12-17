@@ -97,7 +97,7 @@ function kdChicken(c){const g=new THREE.Group(),body=add(SPH(.13,8),c,g,0,.18,0,
   const head=new THREE.Group();head.position.set(0,.3,.12);g.add(head);add(SPH(.07,8),c,head,0,0,0,{edge:false});box(head,.025,.06,.06,'#d23b2e',0,.06,0,{edge:false,cs:false});
   box(head,.03,.03,.05,'#e3a23c',0,-.01,.07,{edge:false,cs:false});box(head,.02,.04,.02,'#d23b2e',0,-.06,.04,{edge:false,cs:false});
   const tail=box(g,.03,.14,.1,c==='#f6f4ef'?'#e9e4d8':'#5a3a22',0,.2,-.18,{edge:false});tail.rotation.x=-.5;
-  for(const s of[-1,1])box(g,.015,.1,.015,'#e3a23c',s*.05,0,0,{edge:false,cs:false});g.userData.head=head;world.add(g);return g}
+  for(const s of[-1,1])box(g,.015,.1,.015,'#e3a23c',s*.05,0,0,{edge:false,cs:false});g.userData.head=head;g.userData.ayam=1;/* 60-hewan2-glb: model ayam.glb */world.add(g);return g}
 const CHK=[];
 function kdChickens(){const n=1+(Math.random()<.6?1:0),cols=['#f6f4ef','#8a5a35','#c26a2e'];
   for(let i=0;i<n;i++){const o=kdChicken(rpk(cols)),side=Math.random()<.5?-1:1;const zone=()=>[GANG.x+side*(.95+Math.random()*.6),46+Math.random()*11];

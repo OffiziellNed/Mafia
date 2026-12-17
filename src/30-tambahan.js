@@ -6,7 +6,7 @@ function clearArea(Rr){const mt=new THREE.Matrix4(),v=new THREE.Vector3(),Z=new 
 /* parkir motor di samping Rumah Warga 12, tempat motor warga yang tinggal di situ */
 try{(function(){const h=B.find(b=>b.name==='Rumah Warga 12');if(!h)return;let pw=1.5,pd=2.3;
   /* diperbesar sampai menutup lahan hijau di sampingnya (berhenti sebelum jalan / bangunan lain) */
-  const okR=(sx,w,d,oz)=>{const p=LW(h,sx*(h.w/2+.1+w/2),oz),Rr=mkRect(p[0],p[1],w,d,h.ry||0);return B.every(o=>o===h||!o.R||o.kind==='park'||!overlap(Rr,mkRect(o.x,o.z,o.w,o.d,o.ry||0)))&&corners(Rr).every(c=>gd(RG,c[0],c[1],3)>=1.95&&okPt(c[0],c[1],false,0))?p:null};
+  const okR=(sx,w,d,oz)=>{if(oz-d/2<-h.d/2-1.2)return null;/* boleh melewati garis belakang rumah maks 1,2 (mengisi lahan kosong), sisanya tetap jalan masuk gang perumahan */const p=LW(h,sx*(h.w/2+.1+w/2),oz),Rr=mkRect(p[0],p[1],w,d,h.ry||0);return B.every(o=>o===h||!o.R||o.kind==='park'||!overlap(Rr,mkRect(o.x,o.z,o.w,o.d,o.ry||0)))&&corners(Rr).every(c=>gd(RG,c[0],c[1],3)>=1.95&&okPt(c[0],c[1],false,0))?p:null};
   const grow=sx=>{if(!okR(sx,1.5,2.3,0))return null;let w=1.5,d=2.3,oz=0;while(w<6&&okR(sx,w+.1,d,oz))w+=.1;for(let k=0;k<30;k++){let g2=0;if(okR(sx,w,d+.1,oz+.05)){d+=.1;oz+=.05;g2=1}if(okR(sx,w,d+.1,oz-.05)){d+=.1;oz-=.05;g2=1}if(!g2)break}return{w,d,oz}};
   let sx=1,G=grow(1),G2=grow(-1);if(!G||(G2&&G2.w*G2.d>G.w*G.d)){sx=-1;G=G2}if(!G){sx=1;G={w:1.5,d:2.3,oz:0}}pw=G.w;pd=G.d;const p=LW(h,sx*(h.w/2+.1+pw/2),G.oz);
   const g=new THREE.Group();g.position.set(p[0],.02,p[1]);g.rotation.y=h.ry||0;world.add(g);
@@ -17,24 +17,55 @@ try{(function(){const h=B.find(b=>b.name==='Rumah Warga 12');if(!h)return;let pw
   const nm=Math.max(3,Math.floor((pd-.3)/.7))*Math.max(1,Math.floor(pw/1.2));for(let i=0;i<nm;i++){const cols=Math.max(1,Math.floor(pw/1.2)),rows=Math.ceil(nm/cols),ci=i%cols,ri=Math.floor(i/cols);if(i%5===3)continue;const m=parkedMotor();m.position.set(-pw/2+(ci+.5)*pw/cols,.05,-pd/2+.4+ri*(pd-.8)/Math.max(1,rows-1));m.rotation.y=Math.PI/2*(sx>0?1:-1);m.scale.setScalar(.95);g.add(m)}
   h.motorPark=g})()}catch(e){console.error(e)}
 
-/* ayam (3-4) & angsa (2) mondar-mandir di tanah kiri-kanan TPU Kampung Bawah */
+/* ayam (3-4) & angsa (2) mondar-mandir di tanah kiri-kanan TPU Kampung Bawah, sesekali masuk TPU dengan melompati tembok (pose lompat: 69-unggas-lompat) */
 function goose(){const g=new THREE.Group(),W='#f6f4ef',OR='#e8902c';const bd=add(SPH(.17,10),W,g,0,.26,0,{edge:false});bd.scale.set(.95,.8,1.35);
   const tl=add(new THREE.ConeGeometry(.08,.16,6),W,g,0,.32,-.24,{rx:-1.9,edge:false});for(const s of[-1,1]){const wg=add(SPH(.1,8),'#e9e4d8',g,s*.13,.3,-.02,{edge:false});wg.scale.set(.35,.6,1.2)}
   const nk=new THREE.Group();nk.position.set(0,.34,.17);g.add(nk);add(CYL(.035,.045,.32,6),W,nk,0,.15,0,{rx:.25,edge:false});
   const hd=new THREE.Group();hd.position.set(0,.32,.05);nk.add(hd);add(SPH(.06,8),W,hd,0,0,0,{edge:false});add(new THREE.ConeGeometry(.03,.1,6),OR,hd,0,-.01,.08,{rx:1.57,edge:false});
   for(const s of[-1,1])box(hd,.012,.012,.012,'#1d1b1a',s*.045,.015,.02,{edge:false,cs:false});
   const legs=[];for(const s of[-1,1]){const l=box(g,.025,.12,.025,OR,s*.06,0,0,{edge:false,cs:false});box(g,.07,.01,.08,OR,s*.06,0,.03,{edge:false,cs:false});legs.push(l)}
-  g.userData.head=nk;g.userData.legs=legs;world.add(g);return g}
+  g.userData.head=nk;g.userData.legs=legs;g.userData.angsa=1;/* 58-hewan-glb: model angsa.glb */world.add(g);return g}
 try{(function(){const tp=named['TPU Kampung Bawah']||B.find(b=>b.kind==='tpu');if(!tp||typeof kdChicken!=='function')return;const F=[];
   const pkD=named['Parkiran Sawah Pak Darto'],inPk=(pk,avoid)=>{for(let k=0;k<12;k++){const lx=(Math.random()-.5)*(pk.w-.8),lz=(Math.random()-.5)*(pk.d-.8);if(avoid&&avoid(lx,lz))continue;return LW(pk,lx,lz)}return LW(pk,0,0)};
-  /* 65% di sekitar TPU, 35% jalan-jalan ke parkiran sawah Pak Darto (menghindari truk) */
-  const zone=()=>{if(pkD&&Math.random()<.35)return inPk(pkD,(lx,lz)=>Math.abs(lx-1.15)<.95&&Math.abs(lz-(-pkD.d/2+2.3))<2.2);const sd=Math.random()<.5?-1:1;return LW(tp,sd*(tp.w/2+.5+Math.random()*1.6),(Math.random()-.5)*(tp.d-.6))};
-  const n=3+(Math.random()<.5?1:0);for(let i=0;i<n;i++){const o=kdChicken(rpk(['#f6f4ef','#8a5a35','#c26a2e','#2b2420'])),p=zone();o.position.set(p[0],.02,p[1]);F.push({o,tgt:zone(),wait:Math.random()*2,sp:.5,peck:1})}
-  for(let i=0;i<2;i++){const o=goose(),p=zone();o.position.set(p[0],.02,p[1]);F.push({o,tgt:zone(),wait:Math.random()*3,sp:.32,peck:0})}
+  /* 45% di sekitar TPU, 25% di dalam TPU (masuk/keluar dengan melompati tembok, 68-tpu-makam), 30% jalan-jalan ke parkiran sawah Pak Darto (menghindari truk) */
+  const luar=()=>{if(pkD&&Math.random()<.4)return inPk(pkD,(lx,lz)=>Math.abs(lx-1.15)<.95&&Math.abs(lz-(-pkD.d/2+2.3))<2.2);const sd=Math.random()<.5?-1:1;return LW(tp,sd*(tp.w/2+.5+Math.random()*1.6),(Math.random()-.5)*(tp.d-.6))};
+  const dlm=()=>{const W=tp.tpuW,hw=(W?W.hw:tp.w/2)-.55,hd=(W?W.hd:tp.d/2)-.55,r=Math.random();let lx,lz;
+    if(r<.45){lx=(Math.random()-.5)*.45;lz=(Math.random()*2-1)*hd}else if(r<.75){lx=(Math.random()*2-1)*hw;lz=(W?W.cz:.86)+(Math.random()-.5)*.2}else{lx=(Math.random()*2-1)*hw;lz=(Math.random()*2-1)*hd}return LW(tp,lx,lz)};
+  const zone=()=>tp.tpuW&&Math.random()<.25?dlm():luar();
+  const toL=(x,z)=>{const f=tp.ry||0,c=Math.cos(f),s=Math.sin(f),dx=x-tp.x,dz=z-tp.z;return[c*dx-s*dz,s*dx+c*dz]};
+  const dalam=(x,z)=>{const W=tp.tpuW;if(!W)return false;const q=toL(x,z);return Math.abs(q[0])<W.hw&&Math.abs(q[1])<W.hd};
+  /* titik lompat: di tembok terdekat dari sisi luar, tepat di tengah antara dua tiang (tidak di gapura); A = berdiri sebelum lompat, L = mendarat */
+  const lintas=(px,pz,qx,qz,masuk)=>{const W=tp.tpuW,a=toL(px,pz),b2=toL(qx,qz),O=masuk?a:b2,I=masuk?b2:a,ex=Math.abs(O[0])-W.hw,ez=Math.abs(O[1])-W.hd;
+    const sisiX=ex>ez,sg=Math.sign(sisiX?O[0]:O[1])||1;let t=sisiX?(O[1]+I[1])/2:(O[0]+I[0])/2,t0,t1;
+    if(sisiX){t0=-W.hd;t1=W.hd}else if(sg>0){/* tembok depan terbelah gapura */if(t<0){t0=-W.hw;t1=-W.gp}else{t0=W.gp;t1=W.hw}}else{t0=-W.hw;t1=W.hw}
+    const L=t1-t0,n=Math.max(1,Math.round(L/1.3)),st=L/n,k=Math.max(0,Math.min(n-1,Math.floor((t-t0)/st)));t=t0+(k+.5)*st;
+    const wl=(o)=>sisiX?[sg*(W.hw+o),t]:[t,sg*(W.hd+o)],A=masuk?wl(.36):wl(-.36),Lp=masuk?wl(-.36):wl(.36);return{A:LW(tp,A[0],A[1]),L:LW(tp,Lp[0],Lp[1])}};
+  const n=3+(Math.random()<.5?1:0);for(let i=0;i<n;i++){const o=kdChicken(rpk(['#f6f4ef','#8a5a35','#c26a2e','#2b2420'])),p=luar();o.position.set(p[0],.02,p[1]);F.push({o,tgt:luar(),wait:Math.random()*2,sp:.5,peck:1})}
+  for(let i=0;i<2;i++){const o=goose(),p=luar();o.position.set(p[0],.02,p[1]);F.push({o,tgt:luar(),wait:Math.random()*3,sp:.32,peck:0})}
+  /* apakah garis lurus a→b (keduanya di luar) memotong area TPU (tembok + tebal) */
+  const potong=(a,b2)=>{const W=tp.tpuW,P=toL(a[0],a[1]),Q=toL(b2[0],b2[1]),dx=Q[0]-P[0],dz=Q[1]-P[1],hx=W.hw+.25,hz=W.hd+.25;let t0=0,t1=1;
+    for(const[p,q]of[[-dx,P[0]+hx],[dx,hx-P[0]],[-dz,P[1]+hz],[dz,hz-P[1]]]){if(Math.abs(p)<1e-9){if(q<0)return false;continue}const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}return t1>t0};
+  /* rute: daftar lompatan berurutan (masuk dan/atau keluar); tidak pernah menembus tembok */
+  const tuju=(c,t)=>{const o=c.o,P=[o.position.x,o.position.z];c.tgt=t;c.vias=[];c.via=null;c.rencana=!!tp.tpuW;if(!tp.tpuW)return;
+    const a=dalam(P[0],P[1]),b2=dalam(t[0],t[1]),C=[tp.x,tp.z];
+    if(a&&!b2)c.vias.push(lintas(P[0],P[1],t[0],t[1],false));
+    else if(!a&&b2)c.vias.push(lintas(P[0],P[1],t[0],t[1],true));
+    else if(!a&&!b2&&potong(P,t)){if(Math.random()<.5){/* lewat dalam: lompat masuk lalu lompat keluar di sisi seberang */c.vias.push(lintas(P[0],P[1],C[0],C[1],true),lintas(C[0],C[1],t[0],t[1],false))}
+      else{/* atau batal menyeberang: pilih tujuan lain di sisi yang sama */c.tgt=LW(tp,Math.sign(toL(P[0],P[1])[0]||1)*(tp.tpuW.hw+.6+Math.random()*1.4),(Math.random()-.5)*(tp.d-.6));
+        if(potong(P,c.tgt))c.vias.push(lintas(P[0],P[1],C[0],C[1],true),lintas(C[0],C[1],c.tgt[0],c.tgt[1],false))}}
+    c.vias.forEach(v=>v.st='dekat');c.via=c.vias.shift()||null};
   let lt=T;tween(1e12,()=>{const dt=Math.min(.1,Math.max(0,T-lt));lt=T;for(const c of F){const o=c.o,h=o.userData.head;
+    /* lompat tembok: ancang-ancang (merunduk menatap tembok) → melayang melengkung sambil mengepak → mendarat (badan mengempis) */
+    if(!c.rencana&&tp.tpuW&&!c.jmp)tuju(c,c.tgt);
+    if(c.jmp){const J=c.jmp,goo=!c.peck,TA=goo?.45:.32,TU=goo?.78:.56,TM=goo?.3:.24,HJ=goo?.5:.46;J.t+=dt;const V=c.via;
+      if(J.f==='ancang'){const u=Math.min(1,J.t/TA);o.userData.lompat={f:'ancang',u};if(u>=1){J.f='udara';J.t=0}}
+      else if(J.f==='udara'){const u=Math.min(1,J.t/TU),e=u;o.position.x=V.A[0]+(V.L[0]-V.A[0])*e;o.position.z=V.A[1]+(V.L[1]-V.A[1])*e;o.position.y=.02+HJ*4*u*(1-u);o.userData.lompat={f:'udara',u,t:J.t};if(u>=1){J.f='mendarat';J.t=0;o.position.y=.02}}
+      else{const u=Math.min(1,J.t/TM);o.userData.lompat={f:'mendarat',u};if(u>=1){c.jmp=null;c.via=c.vias&&c.vias.shift()||null;o.userData.lompat=null;c.wait=Math.random()<.4?.6+Math.random():0}}
+      if(o.userData.legs&&J.f==='udara')o.userData.legs.forEach(l=>l.rotation.x=-.9);continue}
     if(c.wait>0){c.wait-=dt;if(h){if(c.peck){h.position.y=.3-(Math.sin(T*14)>.3?.1:0);h.rotation.x=Math.sin(T*14)>.3?.8:0}else h.rotation.x=Math.sin(T*2+o.id||0)*.25}continue}
-    const dx=c.tgt[0]-o.position.x,dz=c.tgt[1]-o.position.z,d=Math.hypot(dx,dz);
-    if(d<.08){c.wait=1.5+Math.random()*3.5;c.tgt=zone();continue}
+    const V=c.via,G=V&&V.st==='dekat'?V.A:c.tgt;const dx=G[0]-o.position.x,dz=G[1]-o.position.z,d=Math.hypot(dx,dz);
+    if(d<.08){if(V&&V.st==='dekat'){V.st='lompat';c.jmp={f:'ancang',t:0};o.rotation.y=Math.atan2(V.L[0]-V.A[0],V.L[1]-V.A[1]);o.position.y=.02;continue}
+      c.wait=1.5+Math.random()*3.5;tuju(c,zone());continue}
     const s=Math.min(d,c.sp*dt);o.position.x+=dx/d*s;o.position.z+=dz/d*s;o.rotation.y=Math.atan2(dx,dz);o.position.y=.02+Math.abs(Math.sin(T*(c.peck?16:9)))*.02;
     if(o.userData.legs)o.userData.legs.forEach((l,k)=>l.rotation.x=Math.sin(T*9+k*3.14)*.5);if(h&&c.peck){h.rotation.x=0;h.position.y=.3+Math.sin(T*16)*.015}}})})()}catch(e){console.error(e)}
 
@@ -228,25 +259,34 @@ try{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh&&sh.bays3){const bz=-s
     const parked=BAYS.filter(b=>b.v&&!b.busy),free=BAYS.filter(b=>!b.v&&!b.busy&&!b.lock);if(parked.length&&(Math.random()<.5||!free.length||!open))leave(pick(parked));else if(open&&free.length)arrive(pick(free))}})}}catch(e){console.error('showroom hidup',e)}
 /* parkiran padel (gaya futsal): beberapa mobil terparkir di petak belakang */
 try{const pk=B.find(b=>b.name==='Parkiran Padel'&&b.lane&&b.g);if(pk){const nc=pk.nc||3;for(let i=0;i<nc;i++){if(Math.random()<.4)continue;const lx=-pk.w/2+.2+(i+.5)*(pk.w-.4)/nc;const p=LW(pk,lx,-pk.d*.25);VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(carMix());VCOL=null;v.position.set(p[0],.17,p[1]);/* menghadap keluar (ke jalur & pintu): dicuri tinggal gas (37-padel-akses.js) */v.rotation.y=(pk.ry||0);world.add(v);PARKV.add(v);PCARS.push(v)}}}catch(e){console.error('parkir padel',e)}
-/* burung pelikan: terbang datang, berdiri di sawah beberapa saat, lalu terbang lagi (siang hari saja) */
+/* burung kuntul/bangau (model 60-hewan2-glb): terbang datang dari jauh, berdiri di pematang sawah beberapa saat, lalu terbang jauh lagi (siang hari saja) */
 try{const FIELDS=B.filter(b=>b.kind==='sawah'&&b.g&&!b.gone);if(FIELDS.length){const NB=Math.min(5,FIELDS.length*2),WH='#f4f1ea',OR='#e89a3a';
   const mk=()=>{const g=new THREE.Group(),bd=add(SPH(.16,10),WH,g,0,.42,0,{edge:false});bd.scale.set(1,.9,1.6);add(SPH(.09,8),WH,g,0,.38,-.26,{edge:false});
     const nk=add(CYL(.035,.045,.26,6),WH,g,0,.6,.18,{rx:-.5,edge:false}),hd=new THREE.Group();hd.position.set(0,.74,.26);g.add(hd);add(SPH(.065,8),WH,hd,0,0,0,{edge:false});
     box(hd,.04,.035,.3,OR,0,-.03,.17,{edge:false,cs:false});box(hd,.035,.06,.22,'#f2b45a',0,-.08,.13,{edge:false,cs:false});box(hd,.012,.012,.012,'#1f1d1c',.045,.01,.03,{edge:false,cs:false});box(hd,.012,.012,.012,'#1f1d1c',-.045,.01,.03,{edge:false,cs:false});
     const legs=[];for(const s of[-1,1]){const l=add(CYL(.012,.012,.3,5),OR,g,s*.05,.15,.02,{edge:false,cs:false});legs.push(l)}
     const W=[];for(const s of[-1,1]){const p=new THREE.Group();p.position.set(s*.12,.48,0);g.add(p);box(p,.5,.025,.24,WH,s*.25,0,0,{edge:false});box(p,.16,.026,.24,'#2b2420',s*.46,0,0,{edge:false,cs:false});W.push(p)}
-    g.scale.setScalar(.95);world.add(g);g.visible=false;return{g,hd,W,legs,st:'off',t:Math.random()*8,a:null,b:null,u:0,dur:1}};
-  const spot=f=>{const lx=(Math.random()-.5)*(f.w-1),lz=(Math.random()-.5)*(f.d-1),c=Math.cos(f.ry||0),s=Math.sin(f.ry||0);return[f.x+c*lx+s*lz,f.z-s*lx+c*lz]};
-  const far=(x,z)=>{const a=Math.random()*6.283;return[x+Math.cos(a)*28,z+Math.sin(a)*28]};
+    g.scale.setScalar(.95);g.userData.bangau={W,hd,legs};/* 60-hewan2-glb: model bangau.glb */world.add(g);g.visible=false;return{g,hd,W,legs,st:'off',t:Math.random()*8,a:null,b:null,u:0,dur:1}};
+  /* titik mendarat di pematang: tepi petak (pematang keliling) atau pematang tengah (sawah biasa, bukan bedeng Pak Darto/Bu Ijah) */
+  /* hanya sawah berpematang (bukan bedeng Pak Darto/Bu Ijah yang tanpa pematang); titik tepat di garis tengah pematang, tinggi = puncak pematang
+     (keliling 0,14, tengah 0,12); hindari pojok dangau (x>w/2−1,1 & z<−d/2+1,1) */
+  const PMT=FIELDS.filter(f=>!/Pak Darto|Bu Ijah/.test(f.name||''));
+  const spot=f=>{for(let n=0;n<8;n++){const u=Math.random()-.5,r=Math.random();let lx,lz,y=.14;
+      if(r<.4){lx=0;lz=u*(f.d-.6);y=.12}else if(r<.7){lx=(Math.random()<.5?-1:1)*f.w/2;lz=u*(f.d-.6)}else{lz=(Math.random()<.5?-1:1)*f.d/2;lx=u*(f.w-.6)}
+      if(lx>f.w/2-1.1&&lz<-f.d/2+1.1&&lz>-f.d/2+.15)continue;
+      const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0);return[f.x+c*lx+s*lz,f.z-s*lx+c*lz,y]}
+    const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0),lz=(Math.random()-.5)*(f.d-.6);return[f.x+s*lz,f.z+c*lz,.12]};
+  /* datang/pergi dari jauh & tinggi supaya muncul/hilang di luar pandangan, tidak tiba-tiba lenyap */
+  const far=(x,z)=>{const a=Math.random()*6.283;return[x+Math.cos(a)*75,z+Math.sin(a)*75]};
   const fold=(P,on)=>{P.W.forEach((w,i)=>{w.rotation.z=on?(i?-1:1)*1.25:0;w.scale.x=on?.45:1});P.legs.forEach(l=>l.visible=on)};
   const fly=(P,A,Bp,ya,yb,next)=>{P.st='fly';P.a=[A[0],ya,A[1]];P.b=[Bp[0],yb,Bp[1]];P.u=0;P.dur=Math.hypot(Bp[0]-A[0],Bp[1]-A[1])/3.2+1;P.next=next;P.g.visible=true;fold(P,false);P.g.rotation.y=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])};
   const BIRDS=Array.from({length:NB},mk),day=()=>HOUR>=6&&HOUR<18;
   VIS.push({b:{},c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){if(!S.role&&!window.EDITOR_ON){}
-    for(const P of BIRDS){if(P.st==='off'){P.t-=dt;if(P.t>0||!day())continue;const f=pick(FIELDS),sp=spot(f);fly(P,far(sp[0],sp[1]),sp,7+Math.random()*3,0,'land');continue}
+    for(const P of BIRDS){if(P.st==='off'){P.t-=dt;if(P.t>0||!day())continue;const f=pick(PMT.length?PMT:FIELDS),sp=spot(f);fly(P,far(sp[0],sp[1]),sp,18+Math.random()*4,sp[2],'land');continue}
       if(P.st==='fly'){P.u+=dt/P.dur;const k=Math.min(1,P.u),e=P.next==='land'?1-Math.pow(1-k,2):k*k;const x=P.a[0]+(P.b[0]-P.a[0])*k,z=P.a[2]+(P.b[2]-P.a[2])*k,y=P.a[1]+(P.b[1]-P.a[1])*e;P.g.position.set(x,y,z);
         const glide=P.next==='land'&&k>.75;P.W.forEach((w,i)=>w.rotation.z=(i?-1:1)*(glide?-.15:Math.sin(T*11+P.dur)*.75));P.g.rotation.z=Math.sin(T*1.7)*.06;
         if(k>=1){if(P.next==='land'){P.st='stand';P.t=10+Math.random()*25;fold(P,true);P.g.rotation.z=0}else{P.st='off';P.g.visible=false;P.t=8+Math.random()*25}}continue}
-      if(P.st==='stand'){P.t-=dt;P.hd.rotation.x=Math.max(0,Math.sin(T*.9+P.dur))*.5;P.g.rotation.y+=Math.sin(T*.3+P.dur)*.002;if(P.t<=0||!day()){const p=P.g.position;fly(P,[p.x,p.z],far(p.x,p.z),.05,8+Math.random()*3,'away')}}}}})}}catch(e){console.error('pelikan',e)}
+      if(P.st==='stand'){P.t-=dt;P.hd.rotation.x=Math.max(0,Math.sin(T*.9+P.dur))*.5;P.g.rotation.y+=Math.sin(T*.3+P.dur)*.002;if(P.t<=0||!day()){const p=P.g.position;fly(P,[p.x,p.z],far(p.x,p.z),p.y,20+Math.random()*4,'away')}}}}})}}catch(e){console.error('pelikan',e)}
 
 /* ayam & angsa mondar-mandir di parkiran + jalur masuk Sawah Bu Ijah */
 try{(function(){const pk=named['Parkiran Sawah Bu Ijah'];if(!pk||typeof kdChicken!=='function'||typeof goose!=='function')return;const F=[],cor=pk.zx&&pk.zx[0];
