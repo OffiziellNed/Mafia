@@ -150,19 +150,29 @@ case'gov':if(b.satG){/* Markas Satpol PP + garasi mobil dinas (pintu gulung) di 
   {const dg=new THREE.Group();dg.position.set(cx,gh,d/2-.02);g.add(dg);box(dg,gw,gh,.04,'#d6d3cc',0,-gh,0,{edge:false});for(let i=1;i<10;i++)box(dg,gw,.012,.05,'#a9a59d',0,-gh+i*gh/10,0,{edge:false,cs:false});
     if(!window.GRDM)window.GRDM={};dg.traverse(q=>{q.userData.keep=1;if(q.isMesh&&q.material&&q.material.type==='MeshToonMaterial'){const k=q.material.color.getHexString();q.material=GRDM[k]||(GRDM[k]=q.material.clone())}});b.garasi={x:cx,w:gw,h:gh,door:dg}}
   top=4;break}{box(g,w,2.6,d,b.c||'#ebe3d1',0,0,0);box(g,w+.04,.3,d+.04,'#cfc6b6',0,0,0,{edge:false,cs:false});(b.r==='flat'?flat:hip)(g,w,d,2.6,b.rc||'#7a5a45',1.3);win(g,w,d,2.6,2);door(g,d);plang(g,w,d,b.rc||'#34548a');pot(g,.65,d/2+.45);ac(g,w/2+.12,1.7,0);top=4;break}
-case'polres':{/* Polres: gedung putih 2 lantai, lis cokelat, blok pintu masuk di tengah berlambang & kanopi, lantai atas mundur berjendela pita, pilar samping */
-  const WH='#f3f1ec',BR='#8a5a3a',GY='#a9a59e',H=2.5,NI={edge:false,cs:false};plang(g,w,d,BR);fence(g,w,d,'#8a8379');
-  box(g,w+.5,.08,d+.5,'#cfcac2',0,0,0,NI);box(g,w,H,d,WH,0,.08,0);box(g,w+.12,.14,d+.12,WH,0,H+.08,0);box(g,w+.14,.05,d+.14,BR,0,1.3,0,{edge:false});
-  win(g,w,d,H*.9,2);
-  const uw=w*.62,ud=d*.6;box(g,uw,.85,ud,WH,0,H+.22,-.1);box(g,uw-.05,.36,.03,'#566e7c',0,H+.45,-.1+ud/2+.01,NI);for(let i=0;i<=8;i++)box(g,.03,.36,.04,'#e9e6df',-uw/2+i*uw/8,H+.45,-.1+ud/2+.02,NI);
-  box(g,uw+.3,.12,ud+.3,BR,0,H+1.07,-.1);box(g,uw*.7,.3,ud*.6,WH,0,H+1.19,-.25);box(g,uw*.74,.05,ud*.64,'#d9d4ca',0,H+1.49,-.25,NI);
-  const ew=w*.26;box(g,ew,H+.45,.4,'#ece9e2',0,.08,d/2+.05);box(g,ew-.2,.32,.02,'#566e7c',0,1.75,d/2+.26,NI);
-  add(CYL(.17,.17,.04,14),'#c9b26a',g,0,H-.1,d/2+.27,{rx:Math.PI/2,edge:false});add(CYL(.11,.11,.05,10),'#e9e3cf',g,0,H-.1,d/2+.28,{rx:Math.PI/2,edge:false,cs:false});
-  box(g,ew+.35,.08,.75,BR,0,1.22,d/2+.45,{edge:false});for(const sx of[-1,1])box(g,.07,1.14,.07,'#3a3532',sx*(ew/2+.1),.08,d/2+.75,{edge:false});
-  box(g,.62,1.05,.04,'#3a3532',0,.08,d/2+.26,NI);box(g,.26,.95,.05,'#4f78a8',-.14,.1,d/2+.28,NI);box(g,.26,.95,.05,'#4f78a8',.14,.1,d/2+.28,NI);
-  box(g,.28,H+.25,.3,GY,w*.3,.08,d/2+.08);for(let k=1;k<6;k++)box(g,.3,.02,.31,'#8f8b84',w*.3,.08+k*(H+.25)/6,d/2+.08,NI);
-  for(const sx of[-1,1]){const x=sx*(w/2-.45);for(let k=0;k<3;k++)add(new THREE.IcosahedronGeometry(.18,1),'#5d6b4f',g,x+(k-1)*.24,.22,d/2+.32,{edge:false})}
-  top=H+2;break}
+case'polres':{/* Polres (desain garasi, ukuran tetap): kiri kantor 2 lantai + pintu utama berkanopi, kanan garasi mobil patroli berpintu gulung
+   (b.garDoor: grup terpisah tidak di-merge, digulung naik lewat garasi() di 10-kriminal.js), pita biru polisi, papan POLRES TANJUNG SARI */
+  const WH='#f3f1ec',BL='#2b3f6b',GY='#a9a59e',H=2.5,NI={edge:false,cs:false},fz=d/2,gx=w/4+.05,gw=1.5,gh=1.15,ex=-1.0;
+  {const L=w+1.2,n=Math.ceil(L/.35),z=fz+.6;for(let i=0;i<=n;i++){const x=-L/2+i*L/n;if(Math.abs(x-ex)<.55||Math.abs(x-gx)<1)continue;box(g,.05,.5,.05,'#8a8379',x,0,z,NI)}}
+  box(g,w+.5,.08,d+.5,'#cfcac2',0,0,0,NI);box(g,w,H,d,WH,0,.08,0);box(g,w+.12,.14,d+.12,WH,0,H+.08,0);box(g,w+.14,.08,d+.14,BL,0,1.32,0,{edge:false});
+  {const q=new THREE.Group();q.rotation.y=Math.PI;g.add(q);win(q,w,d,H*.9,2,false)}/* jendela belakang */
+  for(const x of[-1.75,-.55,.65,1.75]){box(g,.6,.55,.04,'#f4efe4',x,1.62,fz+.02,NI);box(g,.46,.42,.05,'#566e7c',x,1.68,fz+.035,NI)}
+  box(g,.5,.6,.04,'#f4efe4',-1.95,.45,fz+.02,NI);box(g,.38,.48,.05,'#566e7c',-1.95,.51,fz+.035,NI);
+  /* pintu utama kantor (kiri) */
+  box(g,.95,1.22,.35,'#ece9e2',ex,.08,fz+.12);box(g,.56,.95,.04,'#3a3532',ex,.08,fz+.3,NI);box(g,.24,.88,.05,'#4f78a8',ex-.13,.1,fz+.32,NI);box(g,.24,.88,.05,'#4f78a8',ex+.13,.1,fz+.32,NI);
+  box(g,1.25,.07,.75,BL,ex,1.33,fz+.42,{edge:false});for(const sx of[-1,1])box(g,.06,1.25,.06,'#3a3532',ex+sx*.55,.08,fz+.74,{edge:false});
+  add(CYL(.14,.14,.04,14),'#c9b26a',g,ex,1.52,fz+.03,{rx:Math.PI/2,edge:false});add(CYL(.09,.09,.05,10),'#e9e3cf',g,ex,1.52,fz+.04,{rx:Math.PI/2,edge:false,cs:false});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(2.1,.3),new THREE.MeshBasicMaterial({map:signTex('POLRES TANJUNG SARI',BL)}));m.position.set(-1.15,2.32,fz+.03);g.add(m)}
+  /* garasi (kanan): kusen, ruang dalam gelap, kotak gulungan, pintu gulung bersirip */
+  for(const sx of[-1,1])box(g,.08,gh+.1,.06,GY,gx+sx*(gw/2+.04),.08,fz+.03,NI);
+  box(g,gw,gh,.02,'#1d1f24',gx,.08,fz+.008,NI);box(g,gw+.16,.17,.14,'#cfd3d8',gx,gh+.1,fz+.07);
+  {const dr=new THREE.Group();dr.position.set(gx,.08+gh,fz+.03);g.add(dr);const n=8;for(let i=0;i<n;i++)add(BX(gw-.02,gh/n-.012,.025),i%2?'#c9ced4':'#b7bec6',dr,0,-(i+.5)*gh/n,0,{edge:false});
+    add(BX(gw-.02,.05,.035),'#4a4f57',dr,0,-gh+.03,0,{edge:false});dr.userData.keepTree=1;dr.userData.k=0;b.garDoor=dr}
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(.9,.16),new THREE.MeshBasicMaterial({map:signTex('GARASI',BL)}));m.position.set(gx,1.5,fz+.03);g.add(m)}
+  box(g,gw+.3,.085,1.25,'#c4bfb7',gx,0,fz+.62,NI);/* jalur masuk garasi */
+  for(let k=0;k<3;k++)add(new THREE.IcosahedronGeometry(.17,1),'#5d6b4f',g,-2.05+k*.2,.22,fz+.32,{edge:false});
+  box(g,1.1,.45,.9,WH,-1.2,H+.22,-.9);add(CYL(.025,.025,1,5),'#6d6a66',g,1.6,H+.72,-1.2,{edge:false,cs:false});
+  top=H+.7;break}
 case'pos':{/* pos polisi: kabin putih bergaris biru diagonal, teras terbuka dengan meja jaga, atap biru bertuliskan POS POLISI, alas berlis catur */
   const BL='#2c4f9e',WH='#f4f2ec',NI={edge:false,cs:false};
   const stripe=(()=>{const k='__posStripe';if(GC[k])return GC[k];const cv=document.createElement('canvas');cv.width=128;cv.height=64;const c=cv.getContext('2d');c.fillStyle=WH;c.fillRect(0,0,128,64);c.fillStyle=BL;
@@ -359,7 +369,7 @@ break}
 case'tpu':{for(let i=0;i<4;i++){const v=i<2,s=i%2?1:-1;box(g,v?.15:w,.5,v?d:.15,'#8b8b80',v?s*w/2:0,0,v?0:s*d/2,{cs:false})}
   for(let i=0;i<5;i++)for(let j=0;j<4;j++)box(g,.35,.45,.15,'#d9d6cc',-2.6+i*1.3,0,-2.2+j*1.4,{cs:false});tree(g,2.9,2.9,.8,'b');tree(g,-2.9,-2.9,.7,'b');top=1.2;break}
 case'galian':{if(!window.SANDM){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#d9b97f';c.fillRect(0,0,128,128);for(let i=0;i<1600;i++){c.fillStyle=['#c9a76a','#e6c98f','#bf9c5e','#efd8a6','#b38f55'][i%5];c.fillRect((i*37.7)%128,(i*91.3)%128,1+(i%3),1+(i%2))}const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);window.SANDM=new THREE.MeshToonMaterial({map:t,gradientMap:gm})}
-  {const f=new THREE.Mesh(BX(w,.05,d),SANDM);f.position.y=-.03;f.receiveShadow=true;g.add(f)}for(const[x,z,s]of[[-1.8,-1.5,1.3],[1.2,-1.8,1],[-.5,1.8,1.6]]){const m=new THREE.Mesh(new THREE.ConeGeometry(s*1.15,s*1.05,18,1),SANDM);m.position.set(x,s*.52,z);m.castShadow=m.receiveShadow=true;g.add(m)}box(g,1.2,.9,1.6,'#e3b23c',2.2,0,1.6);add(BX(.25,.25,1.8),'#e3b23c',g,2.2,1.4,.6,{rx:.6});top=2.4;break}
+  {const f=new THREE.Mesh(BX(w,.05,d),SANDM);f.position.y=-.03;f.receiveShadow=true;g.add(f)}for(const[x,z,s]of[[-1.8,-1.5,1.3],[1.2,-1.8,1],[-.5,1.8,1.6]]){const m=new THREE.Mesh(new THREE.ConeGeometry(s*1.15,s*1.05,18,1),SANDM);m.position.set(x,s*.52,z);m.castShadow=m.receiveShadow=true;g.add(m)}/* ekskavator: dipasang & digerakkan oleh 52-ekskavator.js (model/excavator.glb) */top=2.4;break}
 case'constr':{for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])for(let k=0;k<3;k++)box(g,.18,2.4,.18,'#e3b23c',x*(w/2-.4)*(k?.5:1),0,z*(d/2-.4));box(g,w-.6,.15,d-.6,'#c9bfae',0,2.4,0);
   box(g,.3,7,.3,'#e3b23c',w/2-.3,0,-d/2+.3);box(g,4.5,.25,.25,'#e3b23c',w/2-2,7,-d/2+.3);top=7.5;break}
 case'show':{if(!b.lot){box(g,w,2.6,d,'#a9c8d6',0,0,0);flat(g,w,d,2.6,'#e9e5dc');box(g,1,.55,1.6,'#c2412f',-.8,0,1.2);box(g,1,.55,1.6,'#2b2420',.8,0,1.2);top=3.4;break}
@@ -398,43 +408,9 @@ case'show':{if(!b.lot){box(g,w,2.6,d,'#a9c8d6',0,0,0);flat(g,w,d,2.6,'#e9e5dc');
   top=2.6;break}
 case'warnet':{box(g,w,1.8,d,'#d6e2ea',0,0,0);flat(g,w,d,1.8,'#8aa0ae');glowBox(g,w*.7,.25,.06,'#46b4e6',0,1.35,d/2+.04);door(g,d);top=2.6;break}
 case'ormas':{box(g,w,2,d,'#d9c39a',0,0,0);flat(g,w,d,2,'#8c6a50');box(g,w*.9,.5,.06,'#c33a2a',0,1.3,d/2+.04,{edge:false});door(g,d);top=2.8;break}
-case'park':{add(new THREE.CylinderGeometry(4.3,4.3,.1,40),'#9cc06a',g,0,0,0,{cs:false});
-  box(g,8.4,.04,1,'#e3d7bd',0,.08,0,{edge:false,cs:false});box(g,1,.04,8.4,'#e3d7bd',0,.08,0,{edge:false,cs:false});
-  add(CYL(1.1,1.3,.5,12),'#e9e4d8',g,0,.3,0,{});
-  /* batch3: tugu diganti patung perunggu berpatina: pria bermantel panjang & topi pet di atas alas persegi */
-  {const PA='#6f8f87',PD='#58766f',PL='#86a49b',y0=1.54,NE={edge:false};box(g,1.2,.85,1.2,'#d9d2c2',0,.55,0);box(g,1.34,.08,1.34,'#c9c1b0',0,1.4,0,NE);
-    /* batch4: patung lebih manusiawi: mantel bubut halus, bahu bulat, kepala bertopi pet, lengan meruncing */
-    const st=new THREE.Group();st.position.y=y0;g.add(st);box(st,1.0,.1,1.0,PD,0,-.06,0,NE);
-    const SP=(r,ws=14,hs=10)=>new THREE.SphereGeometry(r,ws,hs),V=(a)=>new THREE.Vector3(...a);
-    const limb=(a,b,r1,r2,c)=>{const A=V(a),Bv=V(b),L=A.distanceTo(Bv),m=add(new THREE.CylinderGeometry(r2,r1,L,14),c||PA,st,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,NE);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),Bv.clone().sub(A).normalize());return m};
-    const ball=(r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(SP(r),c,st,x,y,z,NE);m.scale.set(sx,sy,sz);return m};
-    /* kaki & sepatu bot di bawah ujung mantel */
-    for(const sx of[-1,1]){limb([sx*.15,.08,0],[sx*.15,.62,0],.1,.12,PD);ball(.11,PD,sx*.15,.07,.09,1,.6,1.7)}
-    /* mantel panjang: profil bubut, agak pipih depan-belakang, melebar di ujung */
-    {const P=[[.001,.42],[.44,.42],[.47,.55],[.45,.9],[.41,1.3],[.37,1.7],[.37,1.95],[.4,2.15],[.38,2.3],[.28,2.44],[.14,2.5],[.001,2.51]].map(q=>new THREE.Vector2(q[0],q[1]));
-      const c=add(new THREE.LatheGeometry(P,28),PA,st,0,0,0,NE);c.scale.z=.74}
-    /* belahan mantel, ikat pinggang tipis, kancing dua baris */
-    box(st,.03,1.9,.02,PD,.04,1.42,.335,{edge:false,cs:false});
-    for(let r=0;r<5;r++)for(const sx of[-1,1])ball(.03,PD,.05+sx*.12,2.12-r*.24,.3-r*.004+(r>2?.01:0));
-    for(const sx of[-1,1])box(st,.16,.03,.1,PD,sx*.22,1.5,.27,{edge:false,cs:false,ry:sx*.4});
-    /* bahu bulat & kerah tegak */
-    for(const sx of[-1,1])ball(.17,PA,sx*.33,2.3,0,1,.8,.9);
-    add(new THREE.CylinderGeometry(.13,.17,.14,16),PL,st,0,2.55,.01,NE);
-    /* leher, kepala, kumis, hidung, telinga */
-    limb([0,2.55,0],[0,2.7,.01],.09,.085,PA);ball(.17,PA,0,2.86,.02,1,1.12,1.02);
-    ball(.035,PA,0,2.87,.18,1,1,1.3);ball(.05,PD,-.045,2.8,.16,1.3,.45,.6);ball(.05,PD,.045,2.8,.16,1.3,.45,.6);
-    for(const sx of[-1,1])ball(.04,PA,sx*.17,2.86,0,.5,1,.8);
-    /* topi pet: mahkota, pita, pelindung mata */
-    add(new THREE.CylinderGeometry(.2,.17,.1,20),PA,st,0,3.03,0,NE);add(new THREE.CylinderGeometry(.215,.2,.03,20),PL,st,0,3.09,0,NE);
-    add(new THREE.CylinderGeometry(.172,.172,.04,20),PD,st,0,2.98,0,NE);{const v=add(new THREE.CylinderGeometry(.14,.14,.02,16,1,false,-Math.PI/2,Math.PI),PD,st,0,2.96,.08,NE);v.rotation.x=.18}
-    /* lengan kanan (sisi -x): tangan diselipkan di dada mantel */
-    limb([-.36,2.3,0],[-.44,1.9,.14],.1,.11);ball(.1,PA,-.44,1.9,.14);limb([-.44,1.9,.14],[-.13,2.08,.3],.1,.085);ball(.07,PA,-.11,2.09,.3,1.2,.8,.7);
-    /* lengan kiri (sisi +x): menjuntai memegang gulungan kertas */
-    limb([.36,2.3,0],[.45,1.83,-.03],.1,.11);ball(.1,PA,.45,1.83,-.03);limb([.45,1.83,-.03],[.43,1.36,.05],.1,.085);ball(.07,PA,.43,1.3,.06,.9,1.1,.9);
-    {const pp=add(new THREE.CylinderGeometry(.05,.05,.46,12),PL,st,.45,1.3,.09,NE);pp.rotation.set(.45,0,.3)}}
-  const fl=['#e86a8a','#f6d36b','#ffffff','#d878c8','#f2a7c3'];for(let q=0;q<4;q++){const a0=q*Math.PI/2+Math.PI/4;for(let i=0;i<14;i++){const an=a0+(i/14-.5)*1.1,r=2+(i%3)*.55;
-    add(ICO(.16),i%2?'#6fa85c':'#5f9a52',g,Math.cos(an)*r,.18,Math.sin(an)*r,{edge:false,cs:false});add(SPH0(.06),fl[(i+q)%5],g,Math.cos(an)*r,.33,Math.sin(an)*r,{edge:false,cs:false})}}
-  for(const[x,z,r]of[[1.7,1.2,.6],[-1.2,-1.7,2.2],[1.4,-1.6,-.8],[-1.6,1.4,2.6]])box(g,.9,.25,.3,'#8c6a50',x,.05,z,{ry:r});top=5.6;break}
+case'park':{/* alun-alun: lapangan rumput polos (tanpa patung, jalan setapak, semak & bangku) supaya acara/kegiatan tidak terhalang */
+  /* permukaan = bahan tanah rumput yang sama persis dengan sekitarnya (GROUNDM), menutup trotoar dalam bundaran; tanpa garis tinta */
+  {const m=new THREE.Mesh(new THREE.CircleGeometry(4.3,64),GROUNDM);m.rotation.x=-Math.PI/2;m.position.y=.024;m.receiveShadow=true;m.userData.keep=1;m.userData.noink=1;g.add(m)}top=1.2;break}
 case'spbu':{/* SPBU gaya modern: kanopi putih-merah, pulau pompa berbingkai merah, minimarket kaca, papan harga BBM */
   const RD='#d23a30',WH='#f6f4ef',GR='#cfcac2',DK='#2b2420',NI={edge:false,cs:false},cz=d*.12;
   /* alas SPBU aspal seperti jalan, menyambung landai sampai badan jalan */box(g,w,.05,d,'#7b766f',0,0,0,{cs:false,edge:false});for(let i=-2;i<=2;i++)box(g,.04,.004,d-.2,'#8e8981',i*1.15,.05,0,NI);
@@ -618,7 +594,7 @@ case'padel':{/* lapangan padel: alas merah, lapangan biru bergaris putih, rangka
     for(const z of[-d*.35-.05,d*.35+.05])box(g,1.38,.66,.05,'#7d776e',tx+.68,.06,z,{edge:false})}
   b.padelG=g;b.padelCx=cx;top=2.8;break}
 case'parkir':{box(g,w,.05,d,'#5d5a55',0,0,0,{edge:false,cs:false});const nc=b.nc=Math.max(3,Math.round((w-.4)/1.9));for(let i=0;i<=nc;i++)box(g,.06,.01,d*.42,'#f6f4ef',-w/2+.2+i*(w-.4)/nc,.06,-d*.25,{edge:false,cs:false});for(let i=0;i<=nc;i++)if(!b.lane)box(g,.06,.01,d*.42,'#f6f4ef',-w/2+.2+i*(w-.4)/nc,.06,d*.25,{edge:false,cs:false});
-  if(b.lane){for(let x=-w/2+.8;x<w/2-.8;x+=1.6)box(g,.8,.01,.1,'#efe6d2',x,.06,d*.25,{edge:false,cs:false});(b.fence||[]).forEach(f=>fenceSeg(g,...f))}
+  if(b.lane){/* garis putus-putus jalur: tidak di Parkiran Sport Center (permintaan pemilik) */if(b.name!=='Parkiran Sport Center')for(let x=-w/2+.8;x<w/2-.8;x+=1.6)box(g,.8,.01,.1,'#efe6d2',x,.06,d*.25,{edge:false,cs:false});(b.fence||[]).forEach(f=>fenceSeg(g,...f))}
   if(b.ent!=null){const L=.75,a=Math.atan2(.14,L);add(BX(2.4,.04,L+.04),'#7b766f',g,b.ent,-.02,d/2+L/2,{rx:a,edge:false,cs:false})}
   b.parkG=g;box(g,.8,.35,.06,'#3f7fb5',w/2-.4,1.6,d/2,{edge:false});box(g,.05,1.6,.05,'#5d5a55',w/2-.4,0,d/2,{edge:false});top=1.8;break}
 case'billboard':{for(const x of[-.9,.9])add(CYL(.07,.09,3.4,6),'#5d5a55',g,x,1.7,-.1,{edge:false});box(g,2.9,.12,.5,'#5d5a55',0,1.75,0,{edge:false});box(g,2.9,1.6,.1,'#2b2420',0,1.9,0);
@@ -908,6 +884,8 @@ const EDL=(()=>{let o={};try{const D=window.desktop,j=D&&D.load?D.load('editorla
 {for(const[n,[x,z,ry]]of Object.entries(EDL.bld)){const b=B.find(o=>o.name===n);if(!b)continue;rmR(b);b.x=x;b.z=z;b.ry=ry;if(b.at)b.at=[x,z];b.R=mkRect(x,z,b.w+.8,b.d+.8,ry);RECTS.push(b.R)}}
 /* bangunan yang dihapus lewat Editor Peta (EDL.del): tidak dibangun, lahannya dibebaskan */
 {for(const n of EDL.del||[]){const b=B.find(o=>o.name===n);if(!b)continue;b.gone=true;b.edDel=1;rmR(b)}}
+/* Gudang Pelabuhan A dihapus (lahannya untuk Gudang Tua yang diperbesar). Tetap di daftar B supaya urutan/id bangunan di save tidak bergeser */
+{const b=B.find(o=>o.name==='Gudang Pelabuhan A');if(b){b.gone=true;rmR(b)}}
 /* Rumah Elit dilebarkan untuk garasi lantai bawah: ukuran terbesar yang tidak menabrak bangunan/jalan (posisi tetap) */
 B.forEach(b=>{if(b.kind!=='elit'||b.gone)return;b.padC='#e8dcc4';/* alas/pondasi krem */const r0=rmR(b)||b.R;let ok=false;for(const[w,d]of[[4.6,3.3],[4.6,3],[4.2,3.2],[4.2,3],[3.8,3]]){const R=mkRect(b.x,b.z,w+.8,d+.8,b.ry||0);if(validRect(R)){b.w=w;b.d=d;b.R=R;ok=true;break}}if(!ok)b.R=r0;RECTS.push(b.R)});
 /* Markas Satpol PP dilebarkan ke kanan untuk garasi mobil dinas (kalau lahannya muat) */
@@ -1071,7 +1049,7 @@ if(MERGEB)Object.values(TCHS).forEach(g=>mergeGroup(g));
     used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);
     if(t===0){add(CYL(.15,.13,.42,10),'#3f8a5e',fg,x,.21,z,{});add(CYL(.16,.16,.05,10),'#2f6b4e',fg,x,.44,z,{edge:false})}
     else if(t===1){add(CYL(.08,.09,.32,8),'#d23b2e',fg,x,.16,z,{});add(SPH0(.08),'#d23b2e',fg,x,.34,z,{edge:false});box(fg,.22,.05,.05,'#f6f4ef',x,.2,z,{ry,edge:false,cs:false})}
-    else if(t===2){box(fg,.9,.06,.3,'#8c5a3c',x,.32,z,{ry});box(fg,.9,.28,.05,'#8c5a3c',x-Math.sin(ry)*.15,.38,z-Math.cos(ry)*.15,{ry,edge:false});for(const s2 of[-1,1])box(fg,.05,.32,.25,'#3a3532',x+Math.cos(ry)*s2*.38,0,z-Math.sin(ry)*s2*.38,{ry,edge:false,cs:false})}
+    else if(t===2){bangkuTaman(fg,x,z,ry)}/* kursi taman: model 3D (02x-bangku.js) */
     else if(t===3){add(CYL(.2,.15,.3,10),'#b8673f',fg,x,.15,z,{});add(ICO(.22),['#5f9a55','#7fb84f','#d26a8f'][k%3],fg,x,.42,z,{edge:false})}
     else{box(fg,.3,.5,.25,'#e3b23c',x,0,z,{ry});box(fg,.32,.06,.27,'#3a3532',x,.5,z,{ry,edge:false})}}});
   mergeGroup(fg);world.add(fg);
@@ -1174,7 +1152,7 @@ function person(spec={}){const g=new THREE.Group(),body=new THREE.Bone();g.add(b
   P(BX(.019,.0032,.004),fem?'#a8504a':'#7a4038',body,0,.9035,.0565,'baju',NI); // mulut
   /* rambut / penutup kepala */
   const cap=()=>P(headGeo('hair'+F,fem,1.1,{tl:Math.PI*.5,tilt:-.5}),hairC,body,0,.932,.006,'kilap');
-  if(type<.28){const hj=rp(['#e8d5c4','#3f6e75','#c2412f','#2b2420','#8a5cc2']); // hijab
+  if(type<.28){g.userData.hijab=1;const hj=rp(['#e8d5c4','#3f6e75','#c2412f','#2b2420','#8a5cc2']); // hijab (55-pemain-glb: NPC ini pakai model ibu-hijab.glb saat dekat kamera)
     add(headGeo('hijab',true,1.16,{ps:Math.PI/2+.9,pl:Math.PI*2-1.8,tl:Math.PI*.82}),MP(hj,'baju',{ds:true}),body,0,.932,.004,NI);
     P(loftGeo('drape',[[.89,.045,.046,-.006],[.85,.075,.06,-.004],[.81,.125,.075],[.78,.13,.077]],10),hj,body,0,0,0)}
   else{cap();

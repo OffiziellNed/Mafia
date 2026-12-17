@@ -49,6 +49,48 @@ function lempar(D,p,kb){const jenis=R()<.55?'tomat':'batu',J=LMP[jenis],L=limbs(
 /* pejalan kaki NPC tidak boleh masuk zona demo: di simpang perbatasan mereka berbalik */
 {const pn0=pickNext;pickNext=function(a,node,oe,od){const c=pn0(a,node,oe,od);
   if(c&&a.kind==='p'&&DEMO&&DEMO.zona&&!DEMO.zona.has(node)&&DEMO.zona.has(c.dir>0?c.e.b:c.e.a)){const back=G[node].find(q=>q.e===oe);if(back)return back}return c}}
+/* garasi Polres: pintu gulung (b.garDoor) digulung naik/turun; dihitung (garN) supaya beberapa mobil bisa lewat bergantian */
+function garasi(pr,buka,cb){const D0=pr&&pr.garDoor;if(!D0){cb&&cb();return}pr.garN=Math.max(0,(pr.garN||0)+(buka?1:-1));const tgt=pr.garN>0?1:0,k0=D0.userData.k||0;if(Math.abs(k0-tgt)<.01){cb&&cb();return}
+  const id=D0.userData.tw=(D0.userData.tw||0)+1;tween(Math.abs(tgt-k0)*1.1,k=>{if(D0.userData.tw!==id)return;const v=k0+(tgt-k0)*k;D0.userData.k=v;D0.scale.y=1-v*.9},()=>cb&&cb())}
+const PGX=pr=>pr.w/4+.05;/* posisi x lokal garasi (lihat case'polres' di 03-bangunan.js) */
+/* antrean garasi: satu mobil lewat pintu garasi sekali jalan (keluar/masuk); pintu tetap terbuka selama antrean, tutup setelah mobil terakhir */
+const GQ=[];let gqB=0;
+function garQ(fn){GQ.push(fn);garPump()}
+function garPump(){if(gqB||!GQ.length)return;gqB=1;GQ.shift()(()=>{gqB=0;garPump()})}
+function vehNear(x,z,r,self){for(const b of VEH||[])if(!b.dead&&b.o.visible&&b.st==='out'&&b.o!==self&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<r)return true;
+  for(const q of[...MOVV,...PARKV])if(q!==self&&q.parent&&Math.hypot(q.position.x-x,q.position.z-z)<r)return true;return false}
+function tungguKosong(x,z,r,self,cb,t=0){if(!vehNear(x,z,r,self)||t>25){cb();return}wait(.3,()=>tungguKosong(x,z,r,self,cb,t+.3))}
+/* mobil polisi keluar dari garasi Polres (lewat antrean): pintu terbuka → tunggu depan pintu kosong → keluar pelan → tunggu celah di jalan → jalan ke tujuan.
+   antrean dilepas setelah mobil > 7 dari pintu. opt.dar: mode darurat (sirene, abaikan lampu merah & satu arah, cepat, menyalip tanpa tembus — ovStep di 08);
+   opt.tengah: berhenti tepat di titik tujuan */
+function polresKeluar(v,to,sp,cb,opt={}){const pr=named['Polres Tanjung Sari'],U=v.userData;U.lewatDemo=1;
+  const jalan=from=>{if(opt.dar)U.noTraffic=1;let r=route(from[0],from[1],to[0],to[1]);if(r.length<2)r=[from,to];const m=mover(v,r,sp,.6,()=>{if(opt.dar)U.noTraffic=0;cb&&cb()});if(opt.dar)m.dar=1;if(opt.tengah)m.c1=0;return m};
+  if(!pr||!pr.garDoor){const P0=pr?frontOf(pr,0,1.2):to;v.position.set(P0[0],.04,P0[1]);world.add(v);return jalan(P0)}
+  const x=PGX(pr),A=frontOf(pr,x,-1.75),Bp=frontOf(pr,x,.25),C=frontOf(pr,x,1.6),Rd=frontOf(pr,x,2.9);
+  garQ(rel=>garasi(pr,1,()=>tungguKosong(C[0],C[1],2.8,v,()=>{v.position.set(A[0],.04,A[1]);v.rotation.y=pr.ry||0;world.add(v);
+    mover(v,[A,Bp,C],3,0,()=>{MOVV.add(v);tungguKosong(Rd[0],Rd[1],3.4,v,()=>{MOVV.delete(v);jalan(C);
+      const lepas=(t=0)=>{if(t>14||!v.parent||Math.hypot(v.position.x-C[0],v.position.z-C[1])>7){rel();garasi(pr,0);return}wait(.3,()=>lepas(t+.3))};lepas()})})})))}
+/* mobil polisi pulang: ke depan garasi, antre, pintu terbuka, masuk pelan, hilang ke dalam, pintu menutup (kalau tidak ada antrean lagi) */
+function polresMasuk(v,sp,cb){const pr=named['Polres Tanjung Sari'];v.userData.lewatDemo=1;const done=()=>{world.remove(v);MOVV.delete(v);cb&&cb()};
+  if(!pr){done();return}if(!pr.garDoor){const P0=frontOf(pr,0,1.2);let pts=route(v.position.x,v.position.z,P0[0],P0[1]);if(pts.length<2){done();return}mover(v,pts,sp,0,done);return}
+  const x=PGX(pr),A=frontOf(pr,x,-1.75),Bp=frontOf(pr,x,.25),C=frontOf(pr,x,1.6);let pts=route(v.position.x,v.position.z,C[0],C[1]);if(pts.length<2)pts=[[v.position.x,v.position.z],C];
+  const m=mover(v,pts,sp,.6,()=>{MOVV.add(v);garQ(rel=>garasi(pr,1,()=>{MOVV.delete(v);mover(v,[C,Bp,A],2.2,0,()=>{done();rel();wait(.6,()=>garasi(pr,0))})}))});m.noGh=1}
+/* mobil patroli (agen lalu lintas) dipinjam untuk tugas: dibekukan sebagai agen (outT besar, hold=2) lalu dikendalikan sebagai mover;
+   kembaliPatroli memasangnya lagi ke ruas terdekat searah hadapnya, lanjut patroli biasa */
+function pinjamPatroli(a){const U=a.o.userData;a.outT=1e9;a.hold=2;a.st='dinas';/* bukan 'out': tidak ikut dipindah unjam / dihitung agen biasa */U.dinas=a;U.lewatDemo=1;U.cv=a.v||0}
+function kembaliPatroli(a){const v=a.o,U=v.userData;PARKV.delete(v);for(let j=movers.length-1;j>=0;j--)if(movers[j].o===v)movers.splice(j,1);MOVV.delete(v);
+  const st=nearestOnEdge(v.position.x,v.position.z),e=st.e;let s=0;for(let k=1;k<=st.i;k++)s+=Math.hypot(e.pts[k][0]-e.pts[k-1][0],e.pts[k][1]-e.pts[k-1][1]);
+  const i2=Math.min(e.pts.length-1,st.i+1),i1=Math.max(0,i2-1),tx=e.pts[i2][0]-e.pts[i1][0],tz=e.pts[i2][1]-e.pts[i1][1],h=v.rotation.y,dir=Math.sin(h)*tx+Math.cos(h)*tz>=0?1:-1;
+  a.e=e;a.dir=dir;a.s=Math.max(.3,Math.min(e.len-.3,dir>0?s:e.len-s));a.next=null;a.prev=null;a.q=null;a.outT=0;a.hold=0;a.st='out';delete U.dinas;U.lewatDemo=0;U.noTraffic=0;placeNow(a);v.visible=true}
+/* kendaraan (mover) yang rutenya menembus zona tertutup dialihkan ke jalan lain (kecuali mobil polisi / tujuan di dalam zona) */
+{const mv0=mover;mover=function(o,pts,sp,lat,cb){try{const U=o&&o.userData;if(JTX.size&&JTX.inZ&&U&&U.wheels&&!U.lewatDemo&&pts&&pts.length>1){const a=pts[0],z=pts[pts.length-1];
+    if(pts.some(p=>JTX.inZ(p[0],p[1]))&&!JTX.inZ(a[0],a[1])&&!JTX.inZ(z[0],z[1])){JTX.kend=1;let p2;try{p2=route(a[0],a[1],z[0],z[1])}finally{JTX.kend=0}if(p2&&p2.length>1&&!p2.some(p=>JTX.inZ(p[0],p[1])))pts=p2}}}catch(e){}
+  return mv0.call(this,o,pts,sp,lat,cb)}}
+/* polisi jaga simpang: berdiri menghadap jalan masuk, kadang memberi isyarat stop, sesekali jalan kecil lalu kembali ke posnya */
+function copJaga(c,st,ox,oz,D){if(DEMO!==D||D.bubar||!c.parent)return;face(c,st[0]+ox*5,st[1]+oz*5);const L=limbs(c);if(L)L.aR.rotation.x=R()<.45?-1.6:0;
+  wait(5+R()*9,()=>{if(DEMO!==D||D.bubar||!c.parent)return;if(L)L.aR.rotation.x=0;const a=R()*6.28,r=.5+R()*.9,q=[st[0]+Math.cos(a)*r,st[1]+Math.sin(a)*r];
+    mover(c,[[c.position.x,c.position.z],q],.9,0,()=>{if(DEMO!==D||D.bubar||!c.parent)return;if(R()<.5)face(c,st[0]+ox*5,st[1]+oz*5);
+      wait(1.5+R()*3,()=>{if(DEMO!==D||D.bubar||!c.parent)return;mover(c,[[c.position.x,c.position.z],st],.9,0,()=>copJaga(c,st,ox,oz,D))})})})}
 /* aksi massa: simpang-simpang menuju alun-alun dijaga polisi + mobil polisi parkir di tengah simpang, alun-alun steril dari NPC
    selain peserta demo (kendaraan cari jalur lain lewat ROADX), massa melempar batu & tomat, berlangsung 2 jam waktu game. */
 function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kantor Bupati'];if(!kb)return false;
@@ -58,20 +100,32 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
   S.wallet+=pay;S.apprMod-=3;S.heat=clamp(S.heat+10,0,100);
   log('Atas pesanan '+klien+', massamu bergerak dari pasar ke Kantor Bupati. Dibayar '+jt(pay)+'.','hot');
   toast('📢','Aksi massa di Kantor Bupati','Simpang-simpang menuju alun-alun ditutup polisi. Demo berlangsung 2 jam.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1])});
-  D.zona.forEach(n=>ROADX.add(n));
+  D.zona.forEach(n=>ROADX.add(n));ROADX.ring=ring;
   /* zona tertutup: kotak di antara simpang-simpang yang dijaga + lingkar 3,2 di tiap simpang */
   const gp=GN.map(k=>ND[k]),zx0=Math.min(...gp.map(p=>p[0])),zx1=Math.max(...gp.map(p=>p[0])),zz0=Math.min(...gp.map(p=>p[1])),zz1=Math.max(...gp.map(p=>p[1]));
   D.inZ=(x,z)=>(x>zx0+1.6&&x<zx1-1.6&&z>zz0+1.6&&z<zz1-1.6)||gp.some(p=>Math.hypot(x-p[0],z-p[1])<3.2);
+  /* tutup semua ruas yang menyentuh bundaran & simpang jaga: lalu lintas, truk pasar, bajaj dll. otomatis memakai jalan lain */
+  for(const e of EDGES)if(D.zona.has(e.a)||D.zona.has(e.b))JTX.add(e);JTX.inZ=D.inZ;if(typeof owRefresh==='function')owRefresh();
   /* satpam zona: warga & kendaraan NPC yang ada/muncul di dalam zona disembunyikan sampai demo selesai */
-  const satpam=()=>{if(DEMO!==D||D.bubar)return;for(const a of agents){if(a.dead||a.follow||a.hold||!a.o.visible||a.outT>0)continue;const p=a.o.position;if(D.inZ(p.x,p.z)){a.outT=1e6;a.o.visible=false;D.hid.add(a)}}wait(1,satpam)};satpam();
-  /* polisi: mobil dari Polres parkir di tengah tiap simpang, dua polisi turun berjaga menghadap jalan masuk */
+  const satpam=()=>{if(DEMO!==D||D.bubar)return;for(const a of agents){if(a.dead||a.follow||a.hold||!a.o.visible||a.outT>0)continue;const p=a.o.position;if(D.inZ(p.x,p.z)){if(a.kind!=='p'&&(a.bj||cam.follow===a.o||Math.hypot(p.x-cam.t.x,p.z-cam.t.z)<cam.dist*1.4))continue;/* kendaraan di depan kamera: dibiarkan keluar zona */a.outT=1e6;a.o.visible=false;D.hid.add(a)}}wait(1,satpam)};satpam();
+  /* polisi: mobil keluar bergantian dari garasi Polres, parkir di pinggir sisi luar tiap simpang jaga; dua polisi turun, berdiri di tengah simpang
+     menghadap jalan masuk dan sesekali jalan kecil (copJaga) */
+  /* tiap simpang: pakai mobil patroli bebas terdekat (agen lalu lintas 'polisi'); kalau tidak ada, mobil keluar dari garasi Polres (antre) */
   const P0=frontOf(pol,0,1.2);
-  GN.forEach((n,i)=>{const c0=ND[n];let ox=c0[0]-RC[0],oz=c0[1]-RC[1];const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;const v=vehicle('polisi');D.cars.push(v);
-    wait(i*1.2,()=>{if(DEMO!==D)return;v.position.set(P0[0],.04,P0[1]);world.add(v);let pts=route(P0[0],P0[1],c0[0],c0[1]);if(pts.length<2)pts=[P0,c0];
-      mover(v,pts,13,0,()=>{if(DEMO!==D)return;PARKV.add(v);bubble(v,'Polisi!',1.4,'',1.7);
-        const U=v.userData;if(U.siren){const kedip=()=>{if(!v.parent||(DEMO!==D&&!D.bubar))return;const b=Math.floor(T*4)%2;U.siren[0].visible=!!b;U.siren[1].visible=!b;wait(.25,kedip)};kedip()}
-        for(const s of[-1,1]){const c=person({shirt:'#7a6a45',pants:'#2f2a26'});c.userData.cop=1;c.userData.car=v;D.cops.push(c);const st=[c0[0]+ox*1.9-oz*s*1.4,c0[1]+oz*1.9+ox*s*1.4];
-          c.position.set(v.position.x,.04,v.position.z);world.add(c);mover(c,[[v.position.x,v.position.z],st],2,0,()=>{if(DEMO!==D)return;face(c,st[0]+ox*5,st[1]+oz*5);const L=limbs(c);if(L)L.aR.rotation.x=-1.6;bubble(c,'Jalan ditutup!',3,'',1.4)})}})})});
+  const pat=agents.filter(a=>a.kind!=='p'&&!a.dead&&a.st==='out'&&a.init&&a.o.visible&&a.o.parent&&!(a.outT>0)&&!a.follow&&!a.hold&&cam.follow!==a.o&&a.o.userData.vtype==='polisi'&&!a.o.userData.dinas&&!movers.some(m=>m.o===a.o)&&!D.inZ(a.o.position.x,a.o.position.z));
+  const sisa=[];GN.forEach((n,i)=>{const c0=ND[n];let ox=c0[0]-RC[0],oz=c0[1]-RC[1];const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;const px=-oz,pz=ox,park=[c0[0],c0[1]];/* mobil berhenti tepat di tengah simpang: jadi bagian blokade */
+    const tiba=v=>{if(DEMO!==D)return;PARKV.add(v);bubble(v,'Polisi!',1.4,'',1.7);
+        const U=v.userData;if(U.siren){const kedip=()=>{if(!v.parent||!U.siren||!PARKV.has(v))return;const b=Math.floor(T*4)%2;U.siren[0].visible=!!b;U.siren[1].visible=!b;wait(.25,kedip)};kedip()}
+        if(D.bubar)return;
+        for(const s of[-1,1]){const c=person({shirt:'#7a6a45',pants:'#2f2a26'});c.userData.cop=1;c.userData.car=v;D.cops.push(c);const st=[c0[0]+ox*1.6+px*s*.9,c0[1]+oz*1.6+pz*s*.9],q0=[v.position.x+px*s*.7,v.position.z+pz*s*.7];/* berdiri di depan mobil, menghadap jalan masuk */
+          c.position.set(q0[0],.04,q0[1]);world.add(c);wait(.4+(s>0?.5:0),()=>{if(DEMO!==D||D.bubar||!c.parent)return;mover(c,[q0,st],1.6,0,()=>{if(DEMO!==D||D.bubar)return;bubble(c,'Jalan ditutup!',3,'',1.4);copJaga(c,st,ox,oz,D)})})}};
+    let bi=-1,bd=70;pat.forEach((a,k)=>{const d=Math.hypot(a.o.position.x-c0[0],a.o.position.z-c0[1]);if(d<bd){bd=d;bi=k}});
+    if(bi>=0){const a=pat.splice(bi,1)[0],v=a.o,U=v.userData;pinjamPatroli(a);U.noTraffic=1;D.cars.push(v);bubble(v,'Meluncur!',1.4,'',1.7);
+      const p0=[v.position.x,v.position.z];let r=route(p0[0],p0[1],park[0],park[1]);if(r.length<2)r=[p0,park];else if(Math.hypot(r[0][0]-p0[0],r[0][1]-p0[1])>.3)r=[p0,...r];
+      const m=mover(v,r,12,.6,()=>{U.noTraffic=0;tiba(v)});m.dar=1;m.c1=0}
+    else sisa.push({park,tiba,L:(()=>{const r=route(P0[0],P0[1],park[0],park[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(park[0]-P0[0],park[1]-P0[1])})()})});
+  /* sisa simpang diisi dari garasi: yang keluar duluan ke simpang terjauh (rute), terakhir ke yang terdekat — tidak saling menyusul */
+  sisa.sort((p,q)=>q.L-p.L).forEach(t=>{const v=vehicle('polisi');v.userData.lewatDemo=1;D.cars.push(v);polresKeluar(v,t.park,12,()=>t.tiba(v),{dar:1,tengah:1})});
   /* massa dari pasar: lebih ramai, berbaris di depan Kantor Bupati */
   const f=kb.ry||0,N=Math.min(34,(nx||0)+12+Math.round(S.anak*1.2)),S0=frontOf(ps,0,1.5);let tmax=0;
   for(let i=0;i<N;i++){const p=person(),lx=((i%8)-3.5)*.8+(R()-.5)*.2,dz=1+Math.floor(i/8)*.85+(R()-.5)*.25,tgt=frontOf(kb,lx,dz),dl=i*.25,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
@@ -84,11 +138,11 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
     /* yel-yel massa: lihat demoChant() di 24-demo-suara.js (berhenti saat D.bubar) */
     if(typeof demoChant==='function')demoChant(D);
     tween(3600,()=>{if(DEMO!==D||D.bubar)return;D.ppl.forEach((p,i)=>{if(i>2){const L=limbs(p);if(L)L.body.position.y=Math.abs(Math.sin(T*6+i))*.12}})});
-    /* tiga tukang coret: tembok kantor, tugu, jalan */
+    /* tiga tukang coret: tembok kantor, rumput alun-alun, jalan */
     const kf=frontOf(kb,0,0),dx=kf[0]-RC[0],dz=kf[1]-RC[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ang=Math.atan2(ux,uz);
     const jobs=[
       {st:frontOf(kb,-1.6,.7),aim:frontOf(kb,-1.6,0),y:.95,col:0xe8312f,mk:()=>sprayDecal(kb.g,'TURUNKAN!','#e8312f',2,.75,[-1.6,.95,kb.d/2+.05],[0,0,0])},
-      {st:[RC[0]+ux*2,RC[1]+uz*2],aim:[RC[0],RC[1]],y:.6,col:0xffd34f,mk:()=>{sprayDecal(world,'ADILI!','#ffd34f',.95,.4,[RC[0]+ux*1.34,.3,RC[1]+uz*1.34],[0,ang,0]);sprayDecal(world,'RAKYAT','#ff4f9a',.55,.4,[RC[0]+ux*.62,1.0,RC[1]+uz*.62],[0,ang,0])}},
+      {st:[RC[0]+ux*2.6,RC[1]+uz*2.6],aim:[RC[0]+ux*1.2,RC[1]+uz*1.2],y:.1,col:0xffd34f,mk:()=>{/* alun-alun kini rumput polos: coretan di rumput */sprayDecal(world,'ADILI!','#ffd34f',1.9,.75,[RC[0]+ux*1.5,.08,RC[1]+uz*1.5],[-Math.PI/2,0,ang+Math.PI]);sprayDecal(world,'RAKYAT','#ff4f9a',1.3,.6,[RC[0]+ux*.5,.08,RC[1]+uz*.5],[-Math.PI/2,0,ang+Math.PI])}},
       {st:[RC[0]+ux*(RR+1),RC[1]+uz*(RR+1)],aim:[RC[0]+ux*RR,RC[1]+uz*RR],y:.1,col:0xf6f4ef,mk:()=>sprayDecal(world,'USUT KORUPSI','#f6f4ef',3.2,1,[RC[0]+ux*RR,.075,RC[1]+uz*RR],[-Math.PI/2,0,ang+Math.PI])}];
     jobs.forEach((J,i)=>{const p=D.ppl[i];if(!p)return;const fr=[p.position.x,p.position.z];wait(i*.8,()=>{walkP(p,fr,J.st,2.4,()=>{if(DEMO!==D)return;face(p,J.aim[0],J.aim[1]);const L=limbs(p);if(L){L.aR.rotation.x=-1.5;L.aL.rotation.x=0}bubble(p,'Sssst…',2,'',1.4);sprayFx(J.aim[0],J.y,J.aim[1],J.col,4.5);J.mk()})})});
     /* lempar batu & tomat terus-menerus selama demo */
@@ -99,9 +153,12 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
     const bubar=()=>{D.bubar=true;if(D.ban)world.remove(D.ban);log('Dua jam berlalu. Massa bubar. Tembok Kantor Bupati penuh coretan dan cipratan tomat.','hot');
       const H0=frontOf(ps,0,1.5);D.ppl.forEach((p,i)=>wait(i*.15,()=>{if(limbs(p))rest(p);walkP(p,[p.position.x,p.position.z],[H0[0]+(R()-.5)*2,H0[1]+(R()-.5)*2],2.8,()=>world.remove(p))}));
       /* polisi kembali ke mobil, mobil pulang ke Polres, simpang dibuka, NPC yang disembunyikan muncul lagi bertahap */
-      wait(5,()=>{D.cops.forEach(c=>{const v=c.userData.car;if(limbs(c))rest(c);if(!c.parent)return;mover(c,[[c.position.x,c.position.z],[v.position.x,v.position.z]],2.2,0,()=>world.remove(c))});
-        wait(3,()=>{D.cars.forEach((v,i)=>wait(i*.8,()=>{PARKV.delete(v);if(!v.parent)return;if(v.userData.siren)v.userData.siren.forEach(s=>s.visible=false);let pts=route(v.position.x,v.position.z,P0[0],P0[1]);if(pts.length<2){world.remove(v);return}mover(v,pts,13,.6,()=>world.remove(v))}));
-          ROADX.clear();D.hid.forEach(a=>{if(a.outT>1e5)a.outT=1+R()*10});DEMO=null;log('Polisi membuka lagi simpang-simpang menuju alun-alun.');render();onEnd&&onEnd()})});
+      wait(5,()=>{D.cops.forEach(c=>{const v=c.userData.car;if(limbs(c))rest(c);if(!c.parent)return;for(let j=movers.length-1;j>=0;j--)if(movers[j].o===c)movers.splice(j,1);mover(c,[[c.position.x,c.position.z],[v.position.x,v.position.z]],2.2,0,()=>world.remove(c))});
+        wait(3,()=>{/* pulang: patroli langsung kembali ke lalu lintas; mobil garasi berangkat dari simpang TERDEKAT ke Polres dulu, yang lebih jauh menyusul 5 dtk kemudian */
+          const P1=frontOf(pol,PGX(pol),1.6),jr=v=>{const r=route(v.position.x,v.position.z,P1[0],P1[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(v.position.x-P1[0],v.position.z-P1[1])};
+          const urut=D.cars.filter(v=>v.userData.dinas).concat(D.cars.filter(v=>!v.userData.dinas).map(v=>[v,jr(v)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]));let gi=0;
+          urut.forEach(v=>wait(v.userData.dinas?0:(gi++)*5,()=>{PARKV.delete(v);if(!v.parent)return;const U=v.userData;if(U.dinas){if(U.siren)U.siren.forEach(s=>s.visible=false);kembaliPatroli(U.dinas);return}if(U.siren){U.siren.forEach(s=>s.visible=false);U._siren=U.siren;U.siren=null}U.noTraffic=0;polresMasuk(v,6)}));
+          ROADX.clear();ROADX.ring=null;JTX.clear();JTX.inZ=null;if(typeof owRefresh==='function')owRefresh();D.hid.forEach(a=>{if(a.outT>1e5)a.outT=1+R()*10});DEMO=null;log('Polisi membuka lagi simpang-simpang menuju alun-alun.');render();onEnd&&onEnd()})});
       S.queue.push({d:S.day+2,f(){GRAFD.forEach(([pa,m])=>pa.remove(m));GRAFD.length=0;SPLAT.length=0;log('Petugas Pemkot membersihkan tembok Kantor Bupati, tugu, dan jalan bundaran.')}})};cek()});
   render();return true}
 
@@ -256,7 +313,8 @@ function huntDetective(){const b=bossB(),pol=named['Polres Tanjung Sari'];if(!b|
           const lb=CURB;wait(10,()=>arrestBoss(lb));log('Polisi menang. Anak buah Bos diringkus, dan mereka menyebut namamu.','hot');JOB=null;wait(6,()=>arrest('Anak buah Bos buka mulut.'))}})}}
 function arrest(why,o){o=o||{};const pol=named['Polres Tanjung Sari'],ru=(o.to&&named[o.to])||named['Rutan Kelas II']||B.find(b=>b.kind==='rutan')||pol;if(!pol||!me.o||S.jailed)return;S.jailed=1;
   const go=()=>{if(me.busy&&!S.jailHold){wait(.5,go);return}me.busy=1;meFree();const P=[me.o.position.x,me.o.position.z];log(why+' Polisi datang menjemputmu.','hot');toast('🚓','Kamu ditangkap',why+' Mobil polisi menuju lokasimu.','Lihat',()=>{cam.follow=me.o});cam.follow=me.o;
-    callVehicle('polisi',P[0],P[1],pol,()=>{bubble(me.o,'Ikut kami!',1.6,'bad',1.6);wait(.8,()=>me.o.visible=false)},()=>{const D=frontOf(ru,0,.4);me.o.position.set(D[0],.04,D[1]);
+    /* mobil tangkap (53): keluar garasi Polres, 2 polisi berbaju hitam menggiringmu ke pintu belakang, lalu mobil pulang ke garasi */
+    jemput({door:P,suspect:me.o,say:'Saya cuma lewat, Pak…',kamera:1},null,()=>{const D=frontOf(ru,0,.4);me.o.position.set(D[0],.04,D[1]);
       if(o.hours){S.heat=Math.min(100,(S.heat||0)+8);log('Kamu ditahan '+o.hours+' jam di '+ru.name+'.','hot')}else{const lost=S.wallet;S.wallet=0;S.heat=30;S.curiga=0;S.warned=0;S.anak=Math.floor(S.anak*.6);JOB=null;log('Kamu dijebloskan ke '+ru.name+'. Uang di dompet '+jt(lost)+' disita. Tabungan di bank aman.','hot')}render();
       cam.t.set(ru.x,0,ru.z);cam.follow=null;const free=()=>{me.o.visible=true;me.busy=0;S.jailed=0;cam.follow=me.o;bubble(me.o,'Bebas…',2,'ok',1.8);log(o.hours?'Masa tahanan '+o.hours+' jam selesai. Kamu keluar dari '+ru.name+'.':'Kamu keluar dari rutan setelah "jaminan". Polisi masih mengawasimu.','ok');render()};if(o.hours){const tg=clkAfter(o.hours),pl=()=>{if(clk>=tg)free();else wait(1,pl)};pl()}else wait(60,free)})};go()}
 function _r36_jobModal(){if(S.role!=='preman'){return}const busy=!!JOB,cg=Math.round(S.curiga||0);
@@ -293,7 +351,8 @@ function bossHelp(){if(JOB==='hunt')return;const bs=(PATRON&&!PATRON.out)?PATRON
   meetBoss(['Detektif itu lagi?','Biar anak-anak yang urus. Bayar '+jt(5)+' buat mereka.'],()=>{S.wallet=Math.max(0,S.wallet-5);huntDetective()})}
 function arrestBoss(bs){if(!bs||bs.out)return;bs.out=true;const pol=named['Polres Tanjung Sari'],b=bs.b;for(let i=OFFERS.length-1;i>=0;i--)if(OFFERS[i].bs===bs)OFFERS.splice(i,1);if(PATRON===bs)PATRON=null;
   log('Polisi menggerebek rumah '+bs.nm+' ('+bs.fam+').','hot');toast('🚔','Bos mafia ditangkap',bs.nm+' digiring polisi dari rumahnya.','Lihat',()=>{if(b){cam.follow=null;cam.t.set(b.x,0,b.z)}});
-  if(pol&&b)callVehicle('polisi',b.x,b.z,pol,()=>{const P=frontOf(b,0,.4),p=person({shirt:'#f6f4ef',pants:'#1d1b1a',type:.65});p.position.set(P[0],.04,P[1]);world.add(p);bubble(p,'Saya bisa jelaskan…',2,'bad',1.6);wait(2.2,()=>world.remove(p))});
+  /* mobil tangkap (53) menjemput bos di pintu rumahnya; setelah masuk garasi: konferensi pers di depan Polres + HOT NEWS, lalu berita Kabar Tanjung (30-tambahan) */
+  if(pol&&b){const nm=bs.nm,fam=bs.fam;bs._tangkap=1;jemput({door:frontOf(b,0,.4),say:'Saya bisa jelaskan…'},null,()=>konferensiPers(nm,()=>{hotNews('Polres Tanjung Sari tangkap bos mafia '+nm+' ('+fam+')');bs._tangkap=0;if(bs._konpers){const f=bs._konpers;bs._konpers=null;f()}}))}
   S.queue.push({d:S.day+1,f(){const old=bs.nm;let n;do n=SUCC[Math.floor(R()*SUCC.length)];while(BOSSES.some(x=>x.nm===n));bs.nm=n;bs.out=false;log(n+' naik menggantikan '+old+' sebagai pemimpin '+bs.fam+'.','hot');toast('👑','Bos baru '+bs.fam,n+' kini memegang '+(b?b.name:'rumahnya')+'. Tawaran kerja akan datang lagi.')}});render()}
 function jobModal(){if(S.role!=='preman')return;bossesInit();const cg=Math.round(S.curiga||0),busy=!!JOB;
   showModal(`<h2>Tawaran Kerja Mafia</h2><p>${BOSSES.map(x=>x.out?'<s>'+x.nm+'</s> · ditangkap, penggantinya segera naik':'<b>'+x.nm+'</b> · '+x.fam+(x.b?' · '+x.b.name:'')).join('<br>')}<br>Dicurigai polisi: <b>${cg}%</b></p><div class="opts">
@@ -347,7 +406,7 @@ function stepPier(dt){if(!S.role)return;pierT-=dt;if(pierT>0)return;pierT=25+Mat
       mover(p,[[sp.x,sp.z],[50.4,24]],1.1,0,()=>{p.position.y=.04;mover(p,[[50.4,24],land],1.1,0,()=>{world.remove(p);sp.b=0})})})})})}
 // parkir sport center: mobil keluar-masuk lewat jalan masuk
 const SPC={stalls:[],t:8,mv:0};
-function spCar(){VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(Math.random()<.2?'pickup':'sedan');VCOL=null;return v}
+function spCar(){VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(carMix());VCOL=null;return v}
 function sportCarsInit(){const pk=named['Parkiran Sport Center'];if(!pk||!SPORT||!pk.lane)return;const nc=pk.nc||3,X=i=>-pk.w/2+.2+(i+.5)*(pk.w-.4)/nc;for(let i=0;i<nc;i++){const lx=X(i);if((pk.skipX||[]).some(x=>Math.abs(lx-x)<1.6))continue;SPC.stalls.push({x:pk.x+lx,z:pk.z-pk.d*.25,car:null})}
   SPC.lz=pk.z+pk.d*.25;SPC.stalls.forEach(st=>{if(Math.random()<.5){const v=spCar();v.position.set(st.x,.04,st.z);world.add(v);PARKV.add(v);st.car=v;v.userData.spc=st;PCARS.push(v)}})}
 function stepSportCars(dt){if(!S.role||!SPORT||!SPC.stalls.length)return;SPC.t-=dt;if(SPC.t>0||SPC.mv>=2)return;SPC.t=25+Math.random()*20;const full=SPC.stalls.filter(s=>s.car&&!s.res),free=SPC.stalls.filter(s=>!s.car&&!s.res),lz=SPC.lz;let X=null;for(let k=0;k<20&&!X;k++){const e=pick(EDGES);if(e.out||e.wide)continue;const p=e.pts[Math.floor(e.pts.length/2)];if(Math.hypot(p[0]-SPORT.x,p[1]-SPORT.z0)>22&&Math.hypot(p[0]-cam.t.x,p[1]-cam.t.z)>cam.dist*.35)X=p}if(!X)return;
@@ -372,11 +431,18 @@ function r29Init(){const ka=B.find(b=>b.name==='Kafe Apung Kali Mati');if(ka&&ka
   scheduleInit();cityInit();
   sportCarsInit()}
 let kfT=4;
-const FUEL={a:null,t:3};
-function stepFuel(dt){const sp=named['SPBU Jalan Utama'];if(!sp||!VEH||FUEL.a||!S.role)return;FUEL.t-=dt;if(FUEL.t>0)return;FUEL.t=1.2;
-  const f=sp.ry||0,Lp=(lx,lz)=>[sp.x+Math.cos(f)*lx+Math.sin(f)*lz,sp.z-Math.sin(f)*lx+Math.cos(f)*lz],E=Lp(0,sp.d/2+1.5),Pm=Lp(0,sp.d*.12-.05);
-  const c=VEH.filter(a=>!a.dead&&a.st==='out'&&a.o.visible&&!(a.q&&a.q.length)&&!a.pit&&!a.follow&&Math.hypot(a.o.position.x-E[0],a.o.position.z-E[1])<5.5);if(!c.length||R()>.55)return;
-  const a=pick(c),P=[a.o.position.x,a.o.position.z];a.pit=1;FUEL.a=a;a.q=[E,[Pm[0],Pm[1],4.5],[E[0],E[1],0,1],[P[0],P[1],0]];a.qdone=()=>{a.pit=0;FUEL.a=null;FUEL.t=4+R()*5};wait(2.2,()=>{if(a.pit)bubble(a.o,pick(['Pertalite 50 ribu','Full tank, Bang','Isi bensin dulu']),1.8)})}
+/* isi bensin: kendaraan lalu lintas mampir ke SPBU — masuk ke jalur pompa, isi beberapa detik, mundur keluar, lanjut jalan.
+   Tiap SPBU punya jalur pompa (lx lokal): Jalan Utama 1 jalur tengah, Gerbang Utara 3 jalur (kiri, tengah antara pulau pompa, kanan) → beberapa NPC bisa antre bersamaan */
+const FUEL={a:null,t:3,S:{'SPBU Jalan Utama':{lj:[0],r:5.5,p:.55,t:3,a:[]},'SPBU Gerbang Utara':{lj:[0,-2.2,2.2],r:13,p:.8,t:2,a:[]}}};
+function fuelOne(nm,F,dt){const sp=named[nm];if(!sp)return;F.a=F.a.map(a=>{if(!a)return null;if(a.pit===nm&&!a.dead&&((a.q&&a.q.length)||a.qw>0))return a;if(a.pit===nm){a.pit=0;if(FUEL.a===a)FUEL.a=null}return null});/* dipindah pengurai macet / batal: slot dilepas */F.t-=dt;if(F.t>0)return;F.t=1.2;
+  const free=F.lj.map((x,i)=>i).filter(i=>!F.a[i]);if(!free.length)return;
+  const f=sp.ry||0,Lp=(lx,lz)=>[sp.x+Math.cos(f)*lx+Math.sin(f)*lz,sp.z-Math.sin(f)*lx+Math.cos(f)*lz],E0=Lp(0,sp.d/2+1.5);
+  const c=VEH.filter(a=>!a.dead&&a.st==='out'&&a.o.visible&&!(a.q&&a.q.length)&&!a.pit&&!a.follow&&!a.hold&&!a.bj&&selA!==a&&Math.hypot(a.o.position.x-E0[0],a.o.position.z-E0[1])<F.r);if(!c.length||R()>F.p)return;
+  const a=pick(c),i=free[0],lx=F.lj[i],E=Lp(lx,sp.d/2+1.5),Pm=Lp(lx,sp.d*.12-.05),P=[a.o.position.x,a.o.position.z];a.pit=nm;F.a[i]=a;
+  if(nm==='SPBU Jalan Utama')FUEL.a=a;
+  a.q=[E,[Pm[0],Pm[1],4.5+R()*3],[E[0],E[1],0,1],[P[0],P[1],0]];a.qdone=()=>{a.pit=0;F.a[i]=null;if(FUEL.a===a)FUEL.a=null;F.t=F.lj.length>1?1.5+R()*3:4+R()*5};
+  wait(2.2,()=>{if(a.pit===nm)bubble(a.o,pick(['Pertalite 50 ribu','Full tank, Bang','Isi bensin dulu','Pertamax 100 ribu','Solar, Mas']),1.8)})}
+function stepFuel(dt){if(!VEH||!S.role)return;for(const nm in FUEL.S)fuelOne(nm,FUEL.S[nm],dt)}
 /* pintu kaca Bank membuka saat ada orang di depannya */
 function stepBankDoor(dt){for(const b of B){const D=b.bankDoor;if(!D||!b.g||!b.g.parent)continue;const P=frontOf(b,0,.4);const nr=o=>o&&o.visible&&o.parent===world&&Math.hypot(o.position.x-P[0],o.position.z-P[1])<1.3;
   let near=nr(me.o)||b.doorHold>0;if(!near)for(const V of VIS){if(V.b!==b)continue;for(const q of V.ppl)if(nr(q.p)){near=true;break}if(near)break}if(b.doorHold>0)b.doorHold-=dt;

@@ -1,8 +1,10 @@
 /* Mafia: Kota Kecil — Kendaraan, warga & lalu lintas */
 /* rute di jaringan jalan (dipakai kendaraan, warga, dan pemain) */
+/* JTX: ruas jalan yang ditutup sementara (mis. demo alun-alun) — dianggap terlarang oleh owOK (lalu lintas, rdj/tripHd, routeV); dijkstra/route ikut menghindar saat JTX.kend=1 (dipakai pembungkus mover kendaraan) */
+const JTX=new Set();
 function nearestOnEdge(x,z){let best={d2:1e9};for(const e of EDGES)for(let i=0;i<e.pts.length;i++){const p=e.pts[i],d=(p[0]-x)**2+(p[1]-z)**2;if(d<best.d2)best={d2:d,e,i}}return best}
 function dijkstra(src){const dist={},prev={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[src]=0;
-  while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);for(const{e,dir}of G[u]){const v=dir>0?e.b:e.a,nd=dist[u]+e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e,dir}}}}return{dist,prev}}
+  while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);for(const{e,dir}of G[u]){if(JTX.kend&&JTX.has(e))continue;const v=dir>0?e.b:e.a,nd=dist[u]+e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e,dir}}}}return{dist,prev}}
 function slice(e,i0,i1){const o=[];if(i0<=i1)for(let i=i0;i<=i1;i++)o.push(e.pts[i]);else for(let i=i0;i>=i1;i--)o.push(e.pts[i]);return o}
 function route(x0,z0,x1,z1){const A=nearestOnEdge(x0,z0),Z=nearestOnEdge(x1,z1);let pts;
   if(A.e===Z.e)pts=slice(A.e,A.i,Z.i);else{let best=null;const LA=A.e.pts.length-1,LZ=Z.e.pts.length-1;
@@ -27,6 +29,20 @@ function routeFwd(x0,z0,ang,x1,z1){const A=nearestOnEdge(x0,z0),e=A.e,hx=Math.si
   const segs=[];let n=best.tn;while(prev[n]){segs.unshift(prev[n]);n=prev[n].u}
   const mid=[];segs.forEach(({e,dir})=>{const L2=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L2):slice(e,L2,0)))});
   const all=[[x0,z0],...sl,...mid,...best.tl,[x1,z1]],out=[all[0]];for(const p of all){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)out.push(p)}return out}
+/* rute kendaraan yang mematuhi jalan satu arah (Tata Kota); kalau tak ada jalan sah, kembali ke route() biasa */
+function routeV(x0,z0,x1,z1){if(typeof owOK!=='function')return route(x0,z0,x1,z1);const A=nearestOnEdge(x0,z0),Z=nearestOnEdge(x1,z1),ea=A.e,ez=Z.e;
+  const tidy=all=>{const out=[all[0]];for(const p of all){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)out.push(p)}return out};
+  if(ea===ez){const d=Z.i>=A.i?1:-1;if(owOK(ea,d))return tidy([[x0,z0],...slice(ea,A.i,Z.i),[x1,z1]])}
+  let best=null;const LA=ea.pts.length-1,LZ=ez.pts.length-1;
+  for(const[sn,sc,sl,sd]of[[ea.b,ea.len-ea.cum[A.i],slice(ea,A.i,LA),1],[ea.a,ea.cum[A.i],slice(ea,A.i,0),-1]]){if(!owOK(ea,sd))continue;
+    const dist={},prev={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[sn]=0;
+    while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
+      for(const q of G[u]){if(!owOK(q.e,q.dir))continue;const v=q.dir>0?q.e.b:q.e.a,nd=dist[u]+q.e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e:q.e,dir:q.dir}}}}
+    for(const[tn,tc,tl,td]of[[ez.a,ez.cum[Z.i],slice(ez,0,Z.i),1],[ez.b,ez.len-ez.cum[Z.i],slice(ez,LZ,Z.i),-1]]){if(!owOK(ez,td))continue;const c=sc+dist[tn]+tc;if(c<1e9&&(!best||c<best.c))best={c,sl,tl,prev,tn}}}
+  if(!best)return route(x0,z0,x1,z1);
+  const segs=[];let n=best.tn;while(best.prev[n]){segs.unshift(best.prev[n]);n=best.prev[n].u}
+  const mid=[];segs.forEach(({e,dir})=>{const L=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L):slice(e,L,0)))});
+  return tidy([[x0,z0],...best.sl,...mid,...best.tl,[x1,z1]])}
 /* ---------- KENDARAAN ---------- */
 function taper(w,h,d1,d2,off){const k='t'+[w,h,d1,d2,off];if(GC[k])return GC[k];const g=new THREE.BoxGeometry(w,h,d1),p=g.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setZ(i,p.getZ(i)*d2/d1+off);g.computeVertexNormals();return GC[k]=g}
@@ -82,11 +98,44 @@ function motor(){const g=new THREE.Group();g.userData.wheels=[];wheel(g,0,.42,.1
   if(ojol&&R()<.5)box(g,.3,.3,.3,'#2f9e5b',0,.5,-.45);g.userData.ojol=ojol;texify(g,2);vehStyle(g,3);return g}
 /* ---------- WARGA & LALU LINTAS DI JALAN ---------- */
 const G={};EDGES.forEach(e=>{(G[e.a]=G[e.a]||[]).push({e,dir:1});(G[e.b]=G[e.b]||[]).push({e,dir:-1})});
+/* traffic ala Cities Skylines: tiap kendaraan punya tujuan (gedung / keluar kota), rute terpendek yang menghindari ruas padat,
+   sampai tujuan lalu parkir (hilang sebentar), kemudian berangkat lagi ke tujuan baru */
+/* jalan satu arah (Tata Kota): S.oneway[e.ix] = 1 (hanya a→b) | -1 (hanya b→a); kosong = dua arah. Hanya untuk kendaraan */
+EDGES.forEach((e,i)=>e.ix=i);
+const owOK=(e,d)=>{if(JTX.size&&JTX.has(e))return false;const w=typeof S!=='undefined'&&S.oneway?S.oneway[e.ix]:0;return!w||w===d};
+/* jarak terpendek dari tiap simpul MENUJU simpul n, mematuhi arah jalan */
+function rdj(n){const dist={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[n]=0;
+  while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
+    for(const{e,dir}of G[u]){if(!owOK(e,-dir))continue;const v=dir>0?e.b:e.a,nd=dist[u]+e.len;if(nd<dist[v])dist[v]=nd}}return dist}
+const DJC={};const djd=n=>DJC[n]||(DJC[n]=rdj(n));
+const TRIPX=new Set(['lapak','park','tpu','sawah','ladang','kandang']);
+function tripHd(e,d){const A=djd(e.a),Bd=djd(e.b),h={},fa=owOK(e,1),fb=owOK(e,-1);for(const k in A)h[k]=Math.min(fa?A[k]+d:1e9,fb?Bd[k]+e.len-d:1e9);return h}
+/* hitung ulang rute kendaraan setelah aturan arah berubah / save dimuat */
+function owRefresh(){for(const k in DJC)delete DJC[k];for(const a of agents){if(a.kind==='p')continue;
+  if(a.hp){const n=nearestOnEdge(a.hp[0],a.hp[1]);a.hd=tripHd(n.e,n.e.cum[n.i])}if(a.tgt)a.tgt.hd=tripHd(a.tgt.e,a.tgt.d);a.next=null;
+  if(!a.o.visible&&!owOK(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}}}
+const owFix=a=>{if(a.kind!=='p'&&!owOK(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}};
+function newTrip(a){a.tgt=null;
+  if(R()<.1){const oe=EDGES.find(e=>e.out&&(e.a==='X1'||e.b==='X1'));if(oe){const d=oe.a==='X1'?0:oe.len;a.tgt={e:oe,d,out:1,hd:tripHd(oe,d)};return}}
+  const pool=B.filter(b=>!TRIPX.has(b.kind));
+  for(let k=0;k<8;k++){const b=pool[Math.floor(R()*pool.length)];if(!b)break;const f=b.ry||0,hd2=(b.d||4)/2+.9,dx=b.x+Math.sin(f)*hd2,dz=b.z+Math.cos(f)*hd2;
+    if(k<7&&Math.hypot(dx-a.o.position.x,dz-a.o.position.z)<30)continue;const n=nearestOnEdge(dx,dz);if(n.e.out)continue;
+    const hd=tripHd(n.e,n.e.cum[n.i]);if(k<7&&n.e!==a.e&&hd[a.dir>0?a.e.b:a.e.a]>=1e8)continue;/* tujuan tak terjangkau (aturan satu arah) */
+    a.tgt={e:n.e,d:n.e.cum[n.i],hd,b};return}}
+function tripPick(a,o){const T0=a.tgt;let best=null,bv=1e9;
+  for(const c of o){let v;if(c.e===T0.e)v=c.dir>0?T0.d:c.e.len-T0.d;else{const far=c.dir>0?c.e.b:c.e.a,h=T0.hd[far];v=c.e.len+(h===undefined?1e6:h)}
+    if(VEH)for(const b of VEH)if(b!==a&&!b.dead&&b.o.visible&&b.e===c.e&&b.dir===c.dir)v+=4;/* ruas padat dihindari */
+    v+=R()*2;if(v<bv){bv=v;best=c}}return best}
+function tripTick(a){if(a.kind==='p'||!a.o.visible||a.st!=='out'||a.hold||a.follow||a.pit||(a.q&&a.q.length)||selA===a||(a.home&&a.goHome))return;
+  if(!a.tgt){newTrip(a);return}const t=a.tgt;if(t.out||a.e!==t.e)return;const d=a.dir>0?a.s:a.e.len-a.s;
+  if(Math.abs(d-t.d)<1.2)newTrip(a)}/* sampai tujuan: langsung lanjut ke tujuan berikutnya (tidak disembunyikan di tengah jalan) */
 const agents=[];const hbM=new THREE.MeshBasicMaterial();
-const KINDS={p:[person,[1,1.6],()=>R()<.5?1.5:-1.5],m:[motor,[5,7],()=>.75],c:[()=>vehicle(rp(['sedan','sedan','angkot','angkot','pickup','truk','polisi'])),[4,5.5],()=>.6]};
-function spawnOne(kind){const[make,sp,lat]=KINDS[kind];const o=make(),e=EDGES[Math.floor(R()*EDGES.length)];
+const KINDS={p:[person,[1,1.6],()=>R()<.5?1.5:-1.5],m:[motor,[5,7],()=>.85],c:[()=>vehicle(rp(['sedan','sedan','angkot','angkot','pickup','truk','polisi'])),[4,5.5],()=>.7]};
+function spawnOne(kind){const[make,sp,lat]=KINDS[kind];const o=make();let e=EDGES[Math.floor(R()*EDGES.length)],s0=null;const dd=R()<.5?1:-1;
+  if(kind!=='p')for(let k=0;k<40;k++){const e2=EDGES[Math.floor(R()*EDGES.length)];if(e2.out||e2.len<9||JTX.has(e2))continue;const d=4+R()*(e2.len-8);
+    if(agents.some(b=>b.kind!=='p'&&b.e===e2&&Math.abs((b.dir>0?b.s:b.e.len-b.s)-d)<6))continue;e=e2;s0=d;break}
   const hb=new THREE.Mesh(kind==='c'?CYL(1,1,1.3,8):CYL(.45,.45,1.4,6),hbM);hb.position.y=.7;hb.visible=false;o.add(hb);
-  const a={o,kind,home:R()<(kind==='p'?.65:.5),leave:17.3+R()*2.2,back:5.2+R()*2.8,st:'out',v:0,wt:0,e,dir:R()<.5?1:-1,s:R()*e.len,sp:sp[0]+R()*(sp[1]-sp[0]),lat:lat()};a.id=identity(kind,o);const aid=agents.length;o.traverse(m=>{m.userData.aid=aid});agents.push(a);world.add(o);if(a.home)setHome(a);return a}
+  const a={o,kind,home:R()<(kind==='p'?.65:.5),leave:17.3+R()*2.2,back:5.2+R()*2.8,st:'out',v:0,wt:0,e,dir:dd,s:s0!==null?(dd>0?s0:e.len-s0):R()*e.len,sp:sp[0]+R()*(sp[1]-sp[0]),lat:lat()};a.id=identity(kind,o);const aid=agents.length;o.traverse(m=>{m.userData.aid=aid});agents.push(a);world.add(o);if(a.home)setHome(a);return a}
 const HOMEK=new Set(['elit','men','kum','dinas','mess','kost']);
 function setHome(a){const pool=a.kind==='p'?B.filter(b=>HOMEK.has(b.kind)):B.filter(b=>!['lapak','park','tpu','sawah','ladang','kandang'].includes(b.kind));const b=pool[Math.floor(R()*pool.length)];if(!b)return;
   const f=b.ry||0;a.door=[b.x+Math.sin(f)*(b.d/2+.9),b.z+Math.cos(f)*(b.d/2+.9)];const n=nearestOnEdge(a.door[0],a.door[1]);a.he=n.e;a.hp=n.e.pts[n.i];
@@ -94,13 +143,16 @@ function setHome(a){const pool=a.kind==='p'?B.filter(b=>HOMEK.has(b.kind)):B.fil
 const OUTC={n:0};const atHome=a=>{const hp=(HOUR-5+24)%24;return hp>=a.leave-5||hp<a.back-5};
 function goIn(a){a.st='in';a.o.visible=false;a.q=null}
 const clearAt=(x,z,a)=>!VEH||(!VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<5)&&![...MOVV].some(o=>o.parent&&Math.hypot(o.position.x-x,o.position.z-z)<6));
-function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.o.visible=true;a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];
+function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;if(a.kind!=='p'&&!owOK(a.e,a.dir))a.dir=-a.dir;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];a.next=null;a.prev=null;if(a.kind!=='p')placeNow(a);a.o.visible=true;
   if(a.kind==='p'){a.o.position.set(a.door[0],.04,a.door[1]);a.st='walk';mover(a.o,[a.door,a.hp],a.sp,0,()=>{a.st='out'})}else{a.st='out'}}
 const ROADX=new Set(),OFFERS=[];let BOSSES=null,CURB=null,PATRON=null;
 function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe&&!(a.kind==='p'&&q.e.out));if(!o.length)o=G[node].filter(q=>!(a.kind==='p'&&q.e.out&&q.e!==oe));if(!o.length)o=G[node];
-  if(ROADX.size&&a.kind!=='p'){const f=o.filter(q=>!ROADX.has(q.dir>0?q.e.b:q.e.a));o=f.length?f:G[node].filter(q=>q.e===oe);if(!o.length)o=G[node]}
+  if(a.kind!=='p'){const f=o.filter(q=>owOK(q.e,q.dir));if(f.length)o=f;else{const f2=G[node].filter(q=>owOK(q.e,q.dir));if(f2.length)o=f2}}
+  if(ROADX.size&&a.kind!=='p'){const tn=q=>q.dir>0?q.e.b:q.e.a;if(ROADX.has(node)){/* sudah di dalam zona tertutup: pilih arah keluar (bundaran → simpang jaga → luar) */const dp=n=>!ROADX.has(n)?2:ROADX.ring&&ROADX.ring.has(n)?0:1,d0=dp(node),f=o.filter(q=>dp(tn(q))>d0),f2=G[node].filter(q=>q.e!==oe&&dp(tn(q))>d0);o=f.length?f:f2.length?f2:o}
+    else{const f=o.filter(q=>!ROADX.has(tn(q)));o=f.length?f:G[node].filter(q=>q.e===oe);if(!o.length)o=G[node]}}
   if(a.kind==='p'){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&!hasZ(oe,node))&&!(r.nw&&!hasZ(c.e,node))});if(!o.length)return null}
   if(a.goHome&&a.hd){const h=o.find(c=>c.e===a.he);if(h)return h;let best=null,bv=1e9;o.forEach(c=>{const far=c.dir>0?c.e.b:c.e.a,v=a.hd[far]+c.e.len*.5+R()*3;if(v<bv){bv=v;best=c}});return best}
+  if(a.tgt&&a.kind!=='p'){const t=tripPick(a,o);if(t)return t}
   return o[Math.floor(R()*o.length)]}
 function advance(a,dt,spd){a.s+=dt*spd;let guard=0;while(a.s>=a.e.len&&guard++<5){a.s-=a.e.len;const oe=a.e,od=a.dir,node=a.dir>0?a.e.b:a.e.a,n=a.next||pickNext(a,node,oe,od);a.next=null;if(a.kind!=='p'&&n)a.prev={e:oe,dir:od,node};
   if(!n){a.dir=-a.dir;if(a.kind==='p')a.lat=-a.lat;a.s=0;break}a.e=n.e;a.dir=n.dir;if(a.kind==='p'){a.s=0;planCross(a,oe,od,ND[node]);break}}}
@@ -108,8 +160,10 @@ function crossNeed(a,oe,od,ne,nd2,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false)
   const side=(P,n)=>Math.sign((P[0]-nd[0])*n[0]+(P[1]-nd[1])*n[1])||1;const Po=[nd[0]+no[0]*L,nd[1]+no[1]*L],Pn=[nd[0]+nn[0]*L,nd[1]+nn[1]*L];
   const old=side(Pn,no)!==side(Po,no),cur=old?[nd[0]-tx*ZD-no[0]*L,nd[1]-tz*ZD-no[1]*L]:Po;return{old,nw:side(cur,nn)!==side(Pn,nn)}}
 let VEH=null;
-function unjam(a){const c=cam.t;for(let k=0;k<40;k++){const e=EDGES[Math.floor(R()*EDGES.length)];if(e.out)continue;const s2=R()*e.len,[x,z]=posAt(e,1,s2,.6);if(k<20&&Math.hypot(x-c.x,z-c.z)<cam.dist*.3)continue;if(VEH.some(b=>b!==a&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<6)||[...MOVV].some(o=>Math.hypot(o.position.x-x,o.position.z-z)<7))continue;
-  a.e=e;a.dir=1;a.lat=Math.abs(a.lat);a.s=s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
+function placeNow(a){a.next=null;a.prev=null;a.q=null;a.v=0;const[tx,tz,dx,dz]=posOn(a);a.o.position.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1;a.lag=0;a.tp=[tx,tz];a.th=a.o.rotation.y}
+function tlQ(a){if(!a.e)return false;const tl=TL[a.dir>0?a.e.b:a.e.a];if(!tl||a.e.len-a.s>24)return false;const ai=tl.app.findIndex(p=>p.e===a.e);return ai>=0&&(ai!==tl.g||tl.yellow)}
+function unjam(a){const c=cam.t;for(let k=0;k<40;k++){const e=EDGES[Math.floor(R()*EDGES.length)];if(e.out||JTX.has(e))continue;/* jangan muncul di ruas tertutup (demo) */const s2=R()*e.len,[x,z]=posAt(e,1,s2,.6);if(k<20&&Math.hypot(x-c.x,z-c.z)<cam.dist*.3)continue;if(VEH.some(b=>b!==a&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<6)||[...MOVV].some(o=>Math.hypot(o.position.x-x,o.position.z-z)<7))continue;
+  a.e=e;a.dir=owOK(e,1)?1:-1;a.lat=Math.abs(a.lat);a.s=a.dir>0?s2:e.len-s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
 function inJ(b,node){if(b.dead||b.st!=='out'||!b.o.visible)return false;const bn=b.dir>0?b.e.b:b.e.a;if(bn===node&&b.e.len-b.s<1.9)return true;return!!(b.prev&&b.prev.node===node&&b.s<TRN+.6)}
 const vHW=o=>{const U=o.userData,l=U.len||2;return U.hw||(l<1.5?.24:l>2.6?.52:.45)};
 function fpGap(o,q,P,h){const U=o.userData,hl=(U.len||2)/2,hw=vHW(o)+.26;if(h===undefined)h=o.rotation.y;const fx=Math.sin(h),fz=Math.cos(h),p=P||o.position,V=q.userData,ql=(V.len||2)/2,qw=vHW(q),cx=q.position.x-p.x,cz=q.position.z-p.z;
@@ -121,10 +175,14 @@ function aheadGap(a){const o=a.o;let g=1e9;if(!VEH)return g;const lag=a.lag||0,T
 const MOVV=new Set();function vLimit(a){const e=a.e,rem=e.len-a.s,node=a.dir>0?e.b:e.a,tl=TL[node],hl=(a.o.userData.len||(a.kind==='c'?2.1:1.15))/2;let lim=a.sp;a.red=0;const stopAt=d=>{lim=Math.min(lim,Math.max(0,d)*2.4)};if(a.kind==='m'&&!a.o.userData.len){a.o.userData.len=1.15;a.o.userData.hw=.24}
   const inside=rem<1.9||(a.prev&&a.s<TRN+.6);
   if(tl&&rem>ZD+.55){const ai=tl.app.findIndex(p=>p.e===e);if(ai>=0&&(ai!==tl.g||(tl.yellow&&rem>ZD+3))){stopAt(rem-(ZD+.95+hl));a.red=1}}
+  /* pelan sebelum & saat belok: makin tajam beloknya makin pelan, direm bertahap */
+  {const tc=(e0,d0,e1,d1)=>{const[t1,t2]=dirFrom(e0,d0,false),[u1,u2]=dirFrom(e1,d1,true),c=t1*u1+t2*u2;return Math.max(1.2,a.sp*(.35+.65*((1+c)/2)**2))};
+   if(a.next&&rem<10)lim=Math.min(lim,tc(e,a.dir,a.next.e,a.next.dir)+Math.max(0,rem-TRN)*.9);
+   if(a.prev&&a.s<TRN)lim=Math.min(lim,tc(a.prev.e,a.prev.dir,e,a.dir)+a.s*.5)}
   {const g=aheadGap(a);a.gap=g;if(g<1e8)stopAt(g-.55)}
-  if(VEH&&lim>0&&(rem<TRN+1.4||a.s<TRN+.6)){const s0=a.s,pv=a.prev;let P;a.s=Math.min(e.len+TRN*.9,s0+.9);try{P=posOn(a)}finally{a.s=s0;a.prev=pv}const Gp={x:P[0],z:P[1],h:Math.atan2(P[2],P[3]),l:hl,w:vHW(a.o)+.1};
+  if(VEH&&lim>0&&(rem<TRN+1.4||a.s<TRN+.6))for(const ahd of[.9,1.8]){const s0=a.s,pv=a.prev;let P;a.s=Math.min(e.len+TRN*.9,s0+ahd);try{P=posOn(a)}finally{a.s=s0;a.prev=pv}const Gp={x:P[0],z:P[1],h:Math.atan2(P[2],P[3]),l:hl,w:vHW(a.o)+.1};
     const hit=q=>q!==a.o&&Math.abs(q.position.x-Gp.x)<6&&Math.abs(q.position.z-Gp.z)<6&&obbOv(Gp,fpOf(q),.05)&&!obbOv(fpOf(a.o),fpOf(q),-.05);
-    if(VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&hit(b.o))||[...MOVV].some(q=>q.parent&&hit(q))){stopAt(.2);a.gap=Math.min(a.gap,.3)}}
+    if(VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&hit(b.o))||[...MOVV].some(q=>q.parent&&hit(q))){stopAt(ahd===.9?.2:.9);a.gap=Math.min(a.gap,ahd===.9?.3:1);break}}
   if(a.force>0||inside)return lim;
   for(const b of VEH){if(b===a||b.dead||b.pit||b.st!=='out'||!b.o.visible)continue;if(b.e===e&&b.dir===a.dir&&b.s>a.s){const gap=b.s-a.s-hl-(b.o.userData.len||(b.kind==='c'?2.1:1.15))/2-.5;if(gap<5)stopAt(gap)}}
   if(rem<6){for(const b of VEH){if(b!==a&&inJ(b,node)&&!(b.e===a.e&&b.dir===a.dir)){stopAt(rem-2.3-hl);break}}if(!tl&&ND[node]){const nd=ND[node];for(const o of MOVV)if(o.parent&&!o.userData.mblk&&Math.hypot(o.position.x-nd[0],o.position.z-nd[1])<3.6){stopAt(rem-2.3-hl);break}}}
@@ -147,7 +205,7 @@ function posOn(a){if(a.kind!=='p'){const rem=a.e.len-a.s;if(a.next&&rem<TRN)retu
 function laneLat(a){const e=a.e;if(!e.wide||a.kind==='p')return a.lat;const xe=String(e.b).startsWith('X')?e.b:e.a,inb=(a.dir>0?e.b:e.a)!==xe,base=Math.abs(a.lat);if(!inb)return base+(1.4-base)*Math.min(1,a.s/8);const l=(a.o.userData.len||2)>2.6?2:.8,rem=e.len-a.s;return base+(l-base)*Math.min(1,rem/8)}
 function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math.floor(T*4)%2;
  if(!VEH)VEH=agents.filter(a=>a.kind!=='p');
- for(const a of agents){if(a.dead)continue;if(a.outT>0){a.outT-=dt;if(a.outT<=0){const P=posAt(a.e,a.dir,Math.min(a.s,a.e.len),a.lat);if(a.kind!=='p'&&!clearAt(P[0],P[1],a)){a.outT=.6;continue}a.o.visible=true;a.init=0;a.oc=T+12}continue}
+ for(const a of agents){if(a.dead)continue;if(a.outT>0){a.outT-=dt;if(a.outT<=0){const P=posAt(a.e,a.dir,Math.min(a.s,a.e.len),a.lat);if(a.kind!=='p'&&!clearAt(P[0],P[1],a)){a.outT=.6;continue}placeNow(a);a.o.visible=true;a.oc=T+12}continue}
   if(a.home&&a.hp&&S.role&&!a.hold&&!a.follow){const want=atHome(a)||(RAIN.storm&&RAIN.k>.6);
    if(a.st==='in'){if(!want)comeOut(a);continue}
    if(a.st==='walk')continue;
@@ -160,12 +218,13 @@ function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math
    const tx=me.o.position.x-Math.sin(y)*bk+Math.cos(y)*sd,tz=me.o.position.z-Math.cos(y)*bk-Math.sin(y)*sd,q=Math.min(1,dt*3),mx=(tx-p.x)*q,mz=(tz-p.z)*q;p.x+=mx;p.z+=mz;
    const mv=Math.hypot(mx,mz)/dt;if(mv>.3){let d=Math.atan2(mx,mz)-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr}
    const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=walkAnim(a.o,a.ph||0,mv,dt)}else rest(a.o)}continue}
-  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;a.jam=a.gap<.75&&a.v<.2?(a.jam||0)+dt*(a.gap<0?3:1):0;if(a.jam>6&&unjam(a))continue;a.stall=a.v<.2&&!a.red&&a.gap>=.75?(a.stall||0)+dt:0;if(a.stall>12&&unjam(a)){a.stall=0;continue}a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<4){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
+  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;const tq=tlQ(a),nearC=Math.hypot(a.o.position.x-cam.t.x,a.o.position.z-cam.t.z)<cam.dist*.6;a.jam=(!tq||a.gap<0)&&a.gap<.75&&a.v<.2?(a.jam||0)+dt*(a.gap<0?3:1):0;if(a.jam>(nearC&&a.gap>=0?25:6)&&unjam(a))continue;a.stall=!tq&&a.v<.2&&!a.red&&a.gap>=.75?(a.stall||0)+dt:0;if(a.stall>(nearC?30:12)&&unjam(a)){a.stall=0;continue}a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<9){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
   const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
   if(!a.init){p.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1}
   const mx=(tx-p.x)*k,mz=(tz-p.z)*k;p.x+=mx;p.z+=mz;if(a.kind!=='p'){a.lag=Math.hypot(tx-p.x,tz-p.z);a.tp=[tx,tz];a.th=Math.atan2(dx,dz)}
   const want=a.kind!=='p'?Math.atan2(dx,dz):Math.hypot(mx,mz)>1e-4?Math.atan2(mx,mz):Math.atan2(dx,dz);let d=want-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));if(a.kind!=='p'){const mr=dt*(1.2+(a.cs||0)*1.1);a.o.rotation.y+=Math.max(-mr,Math.min(mr,d*Math.min(1,dt*6)))}else a.o.rotation.y+=d*kr;
-  if(a.e.out&&a.kind!=='p'&&a.o.visible&&!(a.oc>T)&&Math.hypot(p.x-ND.X1[0],p.z-ND.X1[1])<5){a.outT=15+R()*45;a.o.visible=false;OUTC.n++}
+  if(a.e.out&&a.kind!=='p'&&a.o.visible&&!(a.oc>T)&&Math.hypot(p.x-ND.X1[0],p.z-ND.X1[1])<5){a.outT=15+R()*45;a.o.visible=false;a.tgt=null;OUTC.n++}
+  tripTick(a);
   const U=a.o.userData;if(U.wheels)for(const w of U.wheels)w.rotation.x-=dt*(a.cs||0)/.17;
   if(U.siren){U.siren[0].visible=!!blink;U.siren[1].visible=!blink}
   const L=U.limbs;if(L&&!a.hold){a.ph=walkAnim(a.o,a.ph||R()*6,a.sp,dt)}}}

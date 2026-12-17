@@ -2,7 +2,7 @@
    ribuan rumpun daun rumput yang bergoyang tertiup angin, bunga kecil putih/ungu, pakis, dan batu ungu keabuan.
    Hanya tumbuh di tanah lapang: tidak di jalan/trotoar, plaza, tanah galian, gedung, sungai, pantai. */
 const GRASS={t:{value:0}},GRASSC="#8cbd52";
-function grassOK(x,z,m=0){if(x>coastX(z)-7)return false;if(gd(RG,x,z,4)<2.75+m)return false;if(inCells(PLZ,x,z)||inCells(DIRT,x,z))return false;
+function grassOK(x,z,m=0){/* alun-alun (lapangan rumput di tengah bundaran): rumput & bunga tumbuh, tapi tanpa batu */if(Math.hypot(x-RC[0],z-RC[1])<3.95)return m<.5;if(x>coastX(z)-7)return false;if(gd(RG,x,z,4)<2.75+m)return false;if(inCells(PLZ,x,z)||inCells(DIRT,x,z))return false;
   if(typeof inRiv==='function'&&inRiv(x,z))return false;if(md(x,z,RIV)<3.1+m)return false;for(const r of RECTS)if(Math.abs(r.x-x)<r.hw+r.hd+2&&Math.abs(r.z-z)<r.hw+r.hd+2&&dRect(r,x,z)<.15+m)return false;return true}
 function grassMat(){const m=new THREE.MeshToonMaterial({gradientMap:gm,vertexColors:true,side:THREE.DoubleSide});
   m.onBeforeCompile=s=>{s.uniforms.uT=GRASS.t;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',

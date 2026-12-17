@@ -4,3 +4,5 @@ dist/
 installer/
 lib/
 log.txt
+.claude/
+skills-lock.json

@@ -198,16 +198,16 @@ try{{const NI={edge:false,cs:false},GLS=()=>MP('#2f3b44','kaca');
     wave(5+Math.floor(Math.random()*3),3,40);wave(4,60,180);/* gelombang lanjutan keesokan hari */S.queue.push({d:S.day+1,f(){wave(3,2,60);const m=sacc(a=>a.k==='media');if(m)spost(m,'Sehari setelah konpers soal '+bs.nm+', warga masih ramai membahas #'+r.tg,{topic:'kriminal',about:ab,sent:0,heat:1.4,tags:[r.tg]})}})}
   window.konpers=konpers;
   const _ab=arrestBoss;arrestBoss=function(bs){const was=bs&&!bs.out;_ab.apply(this,arguments);if(!was)return;
-    wait(9,()=>{if(S.role==='aparat'){showModal(`<h2>Konferensi Pers · Polres Tanjung Sari</h2><p><b>${bs.nm}</b> (${bs.fam}) sudah diamankan. Wartawan menunggu di depan Polres. Apa alasan penangkapan yang kamu umumkan?</p><div class="opts">${KR.map((r,i)=>`<button class="opt" type="button" data-r="${i}"><b>${r.l}</b><small>${r.k==='diam'?'Warga curiga, kepuasan turun':'Diberitakan Kabar Tanjung & ramai di sosmed'}</small></button>`).join('')}</div>`,
-      ()=>mbox.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{hideModal();konpers(bs,KR[+x.dataset.r],true)}))}
-      else konpers(bs,KR[Math.floor(Math.random()*(KR.length-1))],false)})}}
+    const B0=Object.assign({},bs);/* nama bos saat ditangkap (penggantinya bisa naik sebelum berita keluar) */const kp=()=>{if(S.role==='aparat'){showModal(`<h2>Konferensi Pers · Polres Tanjung Sari</h2><p><b>${B0.nm}</b> (${B0.fam}) sudah diamankan. Wartawan menunggu di depan Polres. Apa alasan penangkapan yang kamu umumkan?</p><div class="opts">${KR.map((r,i)=>`<button class="opt" type="button" data-r="${i}"><b>${r.l}</b><small>${r.k==='diam'?'Warga curiga, kepuasan turun':'Diberitakan Kabar Tanjung & ramai di sosmed'}</small></button>`).join('')}</div>`,
+      ()=>mbox.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{hideModal();konpers(B0,KR[+x.dataset.r],true)}))}
+      else konpers(B0,KR[Math.floor(Math.random()*(KR.length-1))],false)};/* dengan mobil tangkap: berita keluar setelah konferensi pers di depan Polres */if(bs._tangkap)bs._konpers=kp;else wait(9,kp)}}
 
 /* batch4: mobil & motor guru/siswa parkir di halaman SMA */
 B.filter(b=>b.kind==='sekolah'&&b.park&&b.g).forEach(b=>{b.park.car.forEach(([x,z],i)=>{if(i%3===1)return;const c=vehicle('sedan');c.position.set(x,-.07,z);c.rotation.y=i%2?0:Math.PI;b.g.add(c)});b.park.mot.forEach(([x,z],i)=>{if(i%4===3)return;const m=parkedMotor();m.position.set(x,-.07,z);m.rotation.y=(Math.random()-.5)*.12;m.scale.setScalar(.85);b.g.add(m)})});
 
 /* batch5: Showroom & Bengkel Jaya: mobil dijual berlabel harga, mobil pajangan di dalam kaca, mobil diservis di bay tengah; rumput/pohon di halaman dibersihkan */
-{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh){const CL=['#c2412f','#f2efe6','#2f6db5','#1f2124','#9aa3ab'],PR=['Rp 165 jt','Rp 210 jt','Rp 189 jt','Rp 245 jt','Rp 132 jt'],car=(c,x,z,ry)=>{VCOL=c;const v=vehicle('sedan');VCOL=null;v.position.set(x,.05,z);v.rotation.y=ry;sh.g.add(v);return v};
-  sh.sale.forEach(([x,z],i)=>{car(CL[i],x,z,0)});/* label harga putih di atas mobil dihapus */
+{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh){const CL=['#c2412f','#f2efe6','#2f6db5','#1f2124','#9aa3ab'],PR=['Rp 165 jt','Rp 210 jt','Rp 189 jt','Rp 245 jt','Rp 132 jt'],car=(c,x,z,ry,t)=>{VCOL=c;const v=vehicle(t||'sedan');VCOL=null;v.position.set(x,.05,z);v.rotation.y=ry;sh.g.add(v);return v};
+  sh.sale.forEach(([x,z],i)=>{car(CL[i],x,z,0,i%2?'suv':'sedan')});/* SUV dipajang selang-seling *//* label harga putih di atas mobil dihapus */
   const bz=-sh.d/2+sh.bd/2;car(CL[3],-sh.w/2+sh.gl/2,bz+.1,Math.PI/2).position.y=.19;
   if(sh.bays3){const v=car(CL[4],sh.bays3[1],bz+.15,0);v.position.y=.44;const L=new THREE.Group();box(L,1.0,.06,1.9,'#d3a23a',0,.2,0,{edge:false});for(const s of[-1,1])box(L,.08,.22,.08,'#5b5f66',s*.42,0,0,{edge:false});L.position.set(sh.bays3[1],0,bz+.15);sh.g.add(L)}
   if(typeof clearArea==='function')clearArea(sh.R)}}
@@ -215,7 +215,7 @@ B.filter(b=>b.kind==='sekolah'&&b.park&&b.g).forEach(b=>{b.park.car.forEach(([x,
 try{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh&&sh.bays3){const bz=-sh.d/2+sh.bd/2,fz=-sh.d/2+sh.bd,BAYS=[{x:sh.bays3[0],v:null,busy:0},{x:sh.bays3[2],v:null,busy:0}];let t=5,mv=0;
   const gate=lx=>LW(sh,lx,sh.d/2+.6),front=lx=>LW(sh,lx,fz+1.1),inside=lx=>LW(sh,lx,bz+.1),COL=['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96','#3f8a5e'];
   const roadPt=()=>{for(let k=0;k<25;k++){const e=pick(EDGES);if(e.out||e.wide)continue;const p=e.pts[Math.floor(e.pts.length/2)];if(Math.hypot(p[0]-sh.x,p[1]-sh.z)>18&&Math.hypot(p[0]-cam.t.x,p[1]-cam.t.z)>cam.dist*.35)return p}return null};
-  const mkCar=()=>{VCOL=pick(COL);const v=vehicle(Math.random()<.25?'pickup':'sedan');VCOL=null;return v};
+  const mkCar=()=>{VCOL=pick(COL);const v=vehicle(carMix(.25));VCOL=null;return v};
   const arrive=bay=>{const X=roadPt();if(!X)return;const G=gate(bay.x),n=nearestOnEdge(G[0],G[1]),r=n.e.pts[n.i];let pts=route(X[0],X[1],r[0],r[1]);if(pts.length<2)pts=[X,r];
     const v=mkCar();v.position.set(X[0],.04,X[1]);world.add(v);bay.busy=1;mv++;
     mover(v,[...pts,G,front(bay.x),inside(bay.x)],7,.6,()=>{bay.v=v;bay.busy=0;mv--;PARKV.add(v);if(Math.random()<.5)bubble(v,pick(['Servis rutin ya, Bang','Ganti oli sekalian','Remnya bunyi, Mas','Cek AC-nya dong']),2.5,'',1.4)})};
@@ -227,7 +227,7 @@ try{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh&&sh.bays3){const bz=-s
   VIS.push({b:{},c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){if(!S.role||sh.gone||isClosed(sh))return;t-=dt;if(t>0||mv>=2)return;t=14+Math.random()*16;const open=HOUR>=8&&HOUR<20;
     const parked=BAYS.filter(b=>b.v&&!b.busy),free=BAYS.filter(b=>!b.v&&!b.busy&&!b.lock);if(parked.length&&(Math.random()<.5||!free.length||!open))leave(pick(parked));else if(open&&free.length)arrive(pick(free))}})}}catch(e){console.error('showroom hidup',e)}
 /* parkiran padel (gaya futsal): beberapa mobil terparkir di petak belakang */
-try{const pk=B.find(b=>b.name==='Parkiran Padel'&&b.lane&&b.g);if(pk){const nc=pk.nc||3;for(let i=0;i<nc;i++){if(Math.random()<.4)continue;const lx=-pk.w/2+.2+(i+.5)*(pk.w-.4)/nc;const p=LW(pk,lx,-pk.d*.25);VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(Math.random()<.2?'pickup':'sedan');VCOL=null;v.position.set(p[0],.17,p[1]);/* menghadap keluar (ke jalur & pintu): dicuri tinggal gas (37-padel-akses.js) */v.rotation.y=(pk.ry||0);world.add(v);PARKV.add(v);PCARS.push(v)}}}catch(e){console.error('parkir padel',e)}
+try{const pk=B.find(b=>b.name==='Parkiran Padel'&&b.lane&&b.g);if(pk){const nc=pk.nc||3;for(let i=0;i<nc;i++){if(Math.random()<.4)continue;const lx=-pk.w/2+.2+(i+.5)*(pk.w-.4)/nc;const p=LW(pk,lx,-pk.d*.25);VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(carMix());VCOL=null;v.position.set(p[0],.17,p[1]);/* menghadap keluar (ke jalur & pintu): dicuri tinggal gas (37-padel-akses.js) */v.rotation.y=(pk.ry||0);world.add(v);PARKV.add(v);PCARS.push(v)}}}catch(e){console.error('parkir padel',e)}
 /* burung pelikan: terbang datang, berdiri di sawah beberapa saat, lalu terbang lagi (siang hari saja) */
 try{const FIELDS=B.filter(b=>b.kind==='sawah'&&b.g&&!b.gone);if(FIELDS.length){const NB=Math.min(5,FIELDS.length*2),WH='#f4f1ea',OR='#e89a3a';
   const mk=()=>{const g=new THREE.Group(),bd=add(SPH(.16,10),WH,g,0,.42,0,{edge:false});bd.scale.set(1,.9,1.6);add(SPH(.09,8),WH,g,0,.38,-.26,{edge:false});
