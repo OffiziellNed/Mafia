@@ -37,6 +37,7 @@ function lalinGLB(sc){sc.updateMatrixWorld(true);const parts={};
     const nm=(o.material&&o.material.name)||'TLX_body';(parts[nm]=parts[nm]||[]).push(g)});
   const A=TLX.app;if(!A.length)return;
   const bb=nm=>{const b=new THREE.Box3();(parts[nm]||[]).forEach(g=>{g.computeBoundingBox();b.union(g.boundingBox)});return b};
+  /* kotak lensa hijau & badan (satuan model) untuk CCTV di bawah lampu hijau (80-cctv-glb) */TLX.bbG=bb('TLX_g');TLX.bbR=bb('TLX_r');TLX.bbB=bb('TLX_body');
   const kotak=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.deleteAttribute('uv');g.translate(x,y,z);return g};
   /* kanopi (tudung) tiap lensa: setengah silinder ±240° menutup atas & sisi, dari muka rumah lampu sampai lewat ujung kubah lensa.
      Dua kulit (luar + dalam, normal dibalik) supaya tetap padat dilihat dari depan/bawah dengan bahan satu sisi. */

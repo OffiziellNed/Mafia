@@ -234,7 +234,7 @@ try{{const NI={edge:false,cs:false},GLS=()=>MP('#2f3b44','kaca');
       else konpers(B0,KR[Math.floor(Math.random()*(KR.length-1))],false)};/* dengan mobil tangkap: berita keluar setelah konferensi pers di depan Polres */if(bs._tangkap)bs._konpers=kp;else wait(9,kp)}}
 
 /* batch4: mobil & motor guru/siswa parkir di halaman SMA */
-B.filter(b=>b.kind==='sekolah'&&b.park&&b.g).forEach(b=>{b.park.car.forEach(([x,z],i)=>{if(i%3===1)return;const c=vehicle('sedan');c.position.set(x,-.07,z);c.rotation.y=i%2?0:Math.PI;b.g.add(c)});b.park.mot.forEach(([x,z],i)=>{if(i%4===3)return;const m=parkedMotor();m.position.set(x,-.07,z);m.rotation.y=(Math.random()-.5)*.12;m.scale.setScalar(.85);b.g.add(m)})});
+B.filter(b=>b.kind==='sekolah'&&b.park&&b.g).forEach(b=>{b.park.car.forEach(([x,z],i)=>{if(i%3===1)return;const c=vehicle('sedan');c.position.set(x,.047,z);/* di atas aspal halaman (atas .047), roda tidak tenggelam */c.rotation.y=i%2?0:Math.PI;b.g.add(c)});b.park.mot.forEach(([x,z],i)=>{if(i%4===3)return;const m=parkedMotor();m.position.set(x,.047,z);m.rotation.y=(Math.random()-.5)*.12;m.scale.setScalar(.85);b.g.add(m)})});
 
 /* batch5: Showroom & Bengkel Jaya: mobil dijual berlabel harga, mobil pajangan di dalam kaca, mobil diservis di bay tengah; rumput/pohon di halaman dibersihkan */
 {const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh){const CL=['#c2412f','#f2efe6','#2f6db5','#1f2124','#9aa3ab'],PR=['Rp 165 jt','Rp 210 jt','Rp 189 jt','Rp 245 jt','Rp 132 jt'],car=(c,x,z,ry,t)=>{VCOL=c;const v=vehicle(t||'sedan');VCOL=null;v.position.set(x,.05,z);v.rotation.y=ry;sh.g.add(v);return v};

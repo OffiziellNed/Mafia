@@ -219,7 +219,8 @@ function batchTwinks(g){try{const own=TWINK.filter(q=>{for(let p=q.m;p;p=p.paren
     const mg=concatGeo(geos,true);let N=0;cols.forEach(C=>N+=C.length);const CC=new Float32Array(N);let o=0;cols.forEach(C=>{CC.set(C,o);o+=C.length});mg.setAttribute('color',new THREE.BufferAttribute(CC,3));
     const m=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({vertexColors:true}));m.userData.keep=1;g.add(m);TWINK.push({m,ph:i*1.57+.3})});
   own.forEach(q=>{const k=TWINK.indexOf(q);if(k>=0)TWINK.splice(k,1)})}catch(e){console.error(e)}}const DISHG=new THREE.SphereGeometry(.22,8,4,0,Math.PI*2,0,Math.PI/2),TOR=new THREE.TorusGeometry(.16,.06,6,10);
-function tandon(p,x,y,z){box(p,.42,.25,.42,'#8c8c86',x,y,z,{edge:false});add(CYL(.24,.24,.5,10),rnd()<.7?'#3f7fb5':'#e9e4d8',p,x,y+.5,z,{})}
+/* tandon air atap: alas abu + penanda; tabungnya model GLB (84-tandon-glb.js, 1 InstancedMesh sekota), warna biru/putih */
+const TANDON=[];function tandon(p,x,y,z){box(p,.42,.25,.42,'#8c8c86',x,y,z,{edge:false});const c=rnd()<.7?'#3f7fb5':'#e9e4d8',m=new THREE.Object3D();m.position.set(x,y+.25,z);m.userData.keep=1;m.userData.tandon=c;p.add(m);TANDON.push(m)}
 function ac(p,x,y,z){box(p,.4,.28,.22,'#ecebe6',x,y,z,{});add(CYL(.09,.09,.02,8),'#9a958c',p,x+.06,y+.14,z+.12,{rx:Math.PI/2,edge:false,cs:false})}
 function dish(p,x,y,z){add(CYL(.02,.02,.3,4),'#999999',p,x,y,z,{edge:false});add(DISHG,'#efebe3',p,x,y+.25,z+.05,{rx:-1,edge:false})}
 function pot(p,x,z){add(CYL(.12,.09,.22,8),'#b0563a',p,x,.11,z,{edge:false});add(ICO(.18),'#5f8f55',p,x,.36,z,{edge:false})}
