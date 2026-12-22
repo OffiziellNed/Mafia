@@ -259,7 +259,9 @@ try{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh&&sh.bays3){const bz=-s
     const parked=BAYS.filter(b=>b.v&&!b.busy),free=BAYS.filter(b=>!b.v&&!b.busy&&!b.lock);if(parked.length&&(Math.random()<.5||!free.length||!open))leave(pick(parked));else if(open&&free.length)arrive(pick(free))}})}}catch(e){console.error('showroom hidup',e)}
 /* parkiran padel (gaya futsal): beberapa mobil terparkir di petak belakang */
 try{const pk=B.find(b=>b.name==='Parkiran Padel'&&b.lane&&b.g);if(pk){const nc=pk.nc||3;for(let i=0;i<nc;i++){if(Math.random()<.4)continue;const lx=-pk.w/2+.2+(i+.5)*(pk.w-.4)/nc;const p=LW(pk,lx,-pk.d*.25);VCOL=pick(['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96']);const v=vehicle(carMix());VCOL=null;v.position.set(p[0],.17,p[1]);/* menghadap keluar (ke jalur & pintu): dicuri tinggal gas (37-padel-akses.js) */v.rotation.y=(pk.ry||0);world.add(v);PARKV.add(v);PCARS.push(v)}}}catch(e){console.error('parkir padel',e)}
-/* burung kuntul/bangau (model 60-hewan2-glb): terbang datang dari jauh, berdiri di pematang sawah beberapa saat, lalu terbang jauh lagi (siang hari saja) */
+/* burung kuntul/bangau (model 60-hewan2-glb): siang terbang datang dari jauh, mendarat di TENGAH petak sawah beberapa saat, lalu terbang jauh lagi.
+   Lepas landas sambil maju & naik pelan, mendarat meluncur turun pelan; jalur dipilih yang tidak menembus gedung/pohon/tiang/dangau.
+   Malam (18.00–06.00): tetap / mendarat di tengah petak (spotMalam), berdiri & jalan pelan ±0,6 di sela padi; jam 6 pagi terbang lagi. */
 try{const FIELDS=B.filter(b=>b.kind==='sawah'&&b.g&&!b.gone);if(FIELDS.length){const NB=Math.min(5,FIELDS.length*2),WH='#f4f1ea',OR='#e89a3a';
   const mk=()=>{const g=new THREE.Group(),bd=add(SPH(.16,10),WH,g,0,.42,0,{edge:false});bd.scale.set(1,.9,1.6);add(SPH(.09,8),WH,g,0,.38,-.26,{edge:false});
     const nk=add(CYL(.035,.045,.26,6),WH,g,0,.6,.18,{rx:-.5,edge:false}),hd=new THREE.Group();hd.position.set(0,.74,.26);g.add(hd);add(SPH(.065,8),WH,hd,0,0,0,{edge:false});
@@ -267,26 +269,77 @@ try{const FIELDS=B.filter(b=>b.kind==='sawah'&&b.g&&!b.gone);if(FIELDS.length){c
     const legs=[];for(const s of[-1,1]){const l=add(CYL(.012,.012,.3,5),OR,g,s*.05,.15,.02,{edge:false,cs:false});legs.push(l)}
     const W=[];for(const s of[-1,1]){const p=new THREE.Group();p.position.set(s*.12,.48,0);g.add(p);box(p,.5,.025,.24,WH,s*.25,0,0,{edge:false});box(p,.16,.026,.24,'#2b2420',s*.46,0,0,{edge:false,cs:false});W.push(p)}
     g.scale.setScalar(.95);g.userData.bangau={W,hd,legs};/* 60-hewan2-glb: model bangau.glb */world.add(g);g.visible=false;return{g,hd,W,legs,st:'off',t:Math.random()*8,a:null,b:null,u:0,dur:1}};
-  /* titik mendarat di pematang: tepi petak (pematang keliling) atau pematang tengah (sawah biasa, bukan bedeng Pak Darto/Bu Ijah) */
-  /* hanya sawah berpematang (bukan bedeng Pak Darto/Bu Ijah yang tanpa pematang); titik tepat di garis tengah pematang, tinggi = puncak pematang
-     (keliling 0,14, tengah 0,12); hindari pojok dangau (x>w/2−1,1 & z<−d/2+1,1) */
-  const PMT=FIELDS.filter(f=>!/Pak Darto|Bu Ijah/.test(f.name||''));
-  const spot=f=>{for(let n=0;n<8;n++){const u=Math.random()-.5,r=Math.random();let lx,lz,y=.14;
-      if(r<.4){lx=0;lz=u*(f.d-.6);y=.12}else if(r<.7){lx=(Math.random()<.5?-1:1)*f.w/2;lz=u*(f.d-.6)}else{lz=(Math.random()<.5?-1:1)*f.d/2;lx=u*(f.w-.6)}
-      if(lx>f.w/2-1.1&&lz<-f.d/2+1.1&&lz>-f.d/2+.15)continue;
-      const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0);return[f.x+c*lx+s*lz,f.z-s*lx+c*lz,y]}
-    const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0),lz=(Math.random()-.5)*(f.d-.6);return[f.x+s*lz,f.z+c*lz,.12]};
-  /* datang/pergi dari jauh & tinggi supaya muncul/hilang di luar pandangan, tidak tiba-tiba lenyap */
-  const far=(x,z)=>{const a=Math.random()*6.283;return[x+Math.cos(a)*75,z+Math.sin(a)*75]};
+  /* hanya sawah berpematang (bukan bedeng Pak Darto/Bu Ijah). Petak: genangan air y .05, rumpun padi kisi .38 mulai −w/2+.35,
+     pematang keliling (puncak .14) + pematang tengah lx=0 (puncak .12), dangau di (w/2−.6, −d/2+.6), orang-orangan sawah di (−w/4, d/4) */
+  const PMT=FIELDS.filter(f=>!/Pak Darto|Bu Ijah/.test(f.name||'')),FL=PMT.length?PMT:FIELDS,bedeng=f=>/Pak Darto|Bu Ijah/.test(f.name||'');
+  const W2=(f,lx,lz)=>{const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0);return[f.x+c*lx+s*lz,f.z-s*lx+c*lz]};
+  /* siang: titik mendarat di TENGAH petak (jauh dari pematang, dangau & orang-orangan sawah), tepat di sela rumpun padi */
+  const spotTengah=f=>{const y=bedeng(f)?.18:.05,g=(v,L)=>-L/2+.35+.38*(Math.floor((v+L/2-.35)/.38)+.5);
+    for(let n=0;n<14;n++){const lx=(Math.random()-.5)*(f.w-1.7),lz=(Math.random()-.5)*(f.d-1.7);
+      if(Math.abs(lx)<.5||Math.hypot(lx-(f.w/2-.6),lz+f.d/2-.6)<1.2||Math.hypot(lx+f.w/4,lz-f.d/4)<.7)continue;
+      const p=W2(f,g(lx,f.w),g(lz,f.d));return{x:p[0],z:p[1],y,f}}
+    const p=W2(f,g(f.w/4,f.w),g(f.d/4,f.d));return{x:p[0],z:p[1],y,f}};
+  /* titik pematang yang mepet bangunan/billboard/lapak ditolak (tapak R sudah diberi jarak) */
+  const dekatObjek=(x,z)=>B.some(b=>!b.gone&&b.R&&b.kind!=='sawah'&&dRect(b.R,x,z)<.15);
+  /* (tidak dipakai lagi: malam kini di tengah petak, lihat spotMalam) titik di garis tengah pematang + sumbu pematang (ax: sumbu lokal yang sejajar pematang) */
+  const spotPmt=f=>{const bd=bedeng(f);for(let n=0;n<10;n++){const u=Math.random()-.5,r=bd?.4+Math.random()*.6:Math.random();let lx,lz,y=bd?.17:.14,ax;
+      if(r<.4){lx=0;lz=u*(f.d-.6);y=.12;ax='z'}else if(r<.7){lx=(Math.random()<.5?-1:1)*f.w/2;lz=u*(f.d-.6);ax='z'}else{lz=(Math.random()<.5?-1:1)*f.d/2;lx=u*(f.w-.6);ax='x'}
+      if(lx>f.w/2-1.3&&lz<-f.d/2+1.3)continue;const p=W2(f,lx,lz);if(dekatObjek(p[0],p[1]))continue;return{x:p[0],z:p[1],y,f,lx,lz,ax}}
+    const lz=(Math.random()-.5)*(f.d-.6),lx=bedeng(f)?-f.w/2:0,p=W2(f,lx,lz);return{x:p[0],z:p[1],y:bedeng(f)?.17:.12,f,lx,lz,ax:'z'}};/* bedeng (Pak Darto/Bu Ijah): tanpa pematang tengah → hanya pematang pinggir */
+  /* malam: berdiri di tengah petak (di sela padi, sama seperti siang), jalan pelan ±0,6 sepanjang sumbu acak tetap jauh dari pinggir */
+  const spotMalam=f=>{const t=spotTengah(f),c=Math.cos(f.ry||0),si=Math.sin(f.ry||0),dx=t.x-f.x,dz=t.z-f.z;return Object.assign(t,{lx:c*dx-si*dz,lz:si*dx+c*dz,ax:Math.random()<.5?'x':'z',tengah:1})};
   const fold=(P,on)=>{P.W.forEach((w,i)=>{w.rotation.z=on?(i?-1:1)*1.25:0;w.scale.x=on?.45:1});P.legs.forEach(l=>l.visible=on)};
-  const fly=(P,A,Bp,ya,yb,next)=>{P.st='fly';P.a=[A[0],ya,A[1]];P.b=[Bp[0],yb,Bp[1]];P.u=0;P.dur=Math.hypot(Bp[0]-A[0],Bp[1]-A[1])/3.2+1;P.next=next;P.g.visible=true;fold(P,false);P.g.rotation.y=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])};
+  /* ---- jalur terbang mulus: lepas landas sambil maju & naik pelan (kurva landai), mendarat meluncur turun pelan ----
+     Jalur = garis lurus mendatar dari titik tanah (x0,z0) arah (ux,uz) sejauh D=75; tinggi y(d): naik dari y0 ke ATAS sepanjang Lc
+     (kurva ease: awal landai, makin naik), lalu naik pelan ke yJ di ujung. Sebelum terbang dicoba 16 arah × beberapa Lc (paling landai dulu):
+     dipilih yang tidak mengenai gedung (pakai tinggi b.top), pohon, tiang lampu, dangau & orang-orangan sawah → tidak menembus objek. */
+  const ATAS=7,D=75,Vh=3.2;
+  const hambatan=(x0,z0,R)=>{const O=[],bx=[];/* [x,z,r,h] titik & [b] gedung di sekitar */
+    for(const b of B){if(b.gone||!b.R||Math.hypot(b.x-x0,b.z-z0)>R+Math.hypot(b.w||0,b.d||0)/2+1)continue;
+      if(b.kind==='sawah'){const c=Math.cos(b.ry||0),s=Math.sin(b.ry||0),L=(lx,lz)=>[b.x+c*lx+s*lz,b.z-s*lx+c*lz],q=L(-b.w/4,b.d/4);O.push([q[0],q[1],.55,1.5]);
+        if(!bedeng(b)){const p=L(b.w/2-.6,-b.d/2+.6);O.push([p[0],p[1],.75,1.7])}continue}
+      if(['park','parkir','parkT','ladang','tpu'].includes(b.kind))continue;bx.push(b)}
+    if(typeof TREES!=='undefined')for(const r of TREES)if(!r.dead&&Math.hypot(r.x-x0,r.z-z0)<R+2)O.push([r.x,r.z,.95*r.s+.35,(r.kind==='palm'?4.8:3.8)*r.s+.5]);
+    if(typeof TIANG!=='undefined')for(const t of TIANG)if(Math.hypot(t[0]-x0,t[1]-z0)<R+2)O.push([t[0],t[1],.45,t[4]+.4]);
+    /* petani yang sedang di sawah (61-petani-gerak; posisi saat rencana dibuat, diberi jarak lebih) */if(typeof PTN!=='undefined')for(const F of PTN){const q=F.o.position;if(F.o.parent&&Math.hypot(q.x-x0,q.z-z0)<R+2)O.push([q.x,q.z,1.1,2.3])}return{O,bx}};
+  const tinggi=(d,y0,Lc,yJ)=>{if(d<Lc){const x=d/Lc;return y0+(ATAS-y0)*x*x*(1.6-.6*x)}return ATAS+(yJ-ATAS)*Math.min(1,(d-Lc)/(D-Lc))};
+  /* di luar petak sawah minimal 2,6 dari tanah: di atas kepala orang, kendaraan & lapak */
+  const diSawah=(x,z)=>FIELDS.some(f=>{const c=Math.cos(f.ry||0),s=Math.sin(f.ry||0),dx=x-f.x,dz=z-f.z;return Math.abs(c*dx-s*dz)<f.w/2+.1&&Math.abs(s*dx+c*dz)<f.d/2+.1});
+  const bersih=(H,x0,z0,ux,uz,y0,Lc,yJ)=>{for(let d=.5;d<=Lc+6;d+=.35){const x=x0+ux*d,z=z0+uz*d,y=tinggi(d,y0,Lc,yJ);if(y<2.6&&!diSawah(x,z))return false;
+      for(const o of H.O)if(y<o[3]&&Math.hypot(x-o[0],z-o[1])<o[2])return false;
+      for(const b of H.bx)if(y<(b.top||3)+.6&&dRect(b.R,x,z)<.35)return false}return true};
+  const rencana=(x0,z0,y0,yJ)=>{const H=hambatan(x0,z0,24),a0=Math.random()*6.283;
+    for(const Lc of[18,15,12,10,8,6,4,3])for(let i=0;i<16;i++){const a=a0+i*Math.PI/8,ux=Math.sin(a),uz=Math.cos(a);if(bersih(H,x0,z0,ux,uz,y0,Lc,yJ))return{x0,z0,y0,ux,uz,Lc,yJ}}
+    return{x0,z0,y0,ux:Math.sin(a0),uz:Math.cos(a0),Lc:3,yJ}};
+  /* posisi pada jarak d; mendarat = d dari D turun ke 0 (melambat dekat tanah), pergi = d dari 0 naik ke D (mulai pelan, makin cepat) */
+  const terbang=(P,J,next)=>{P.st='fly';P.J=J;P.next=next;P.d=next==='away'?0:D;P.g.visible=true;fold(P,false)};
+  const datang=(P,sp,next)=>{P.sp=sp;terbang(P,rencana(sp.x,sp.z,sp.y,18+Math.random()*4),next)};
+  const pergi=P=>{const p=P.g.position;terbang(P,rencana(p.x,p.z,p.y,20+Math.random()*4),'away')};
+  /* senja: dari tengah petak lompat-terbang rendah (di atas dangau & orang-orangan sawah) ke pematang petak yang sama */
+  const loncat=(P,sp)=>{const p=P.g.position;P.sp=sp;P.st='hop';P.h={a:[p.x,p.y,p.z],b:[sp.x,sp.y,sp.z],u:0,dur:Math.max(1.6,Math.hypot(sp.x-p.x,sp.z-p.z)/1.8)};P.g.visible=true;fold(P,false)};
   const BIRDS=Array.from({length:NB},mk),day=()=>HOUR>=6&&HOUR<18;
-  VIS.push({b:{},c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){if(!S.role&&!window.EDITOR_ON){}
-    for(const P of BIRDS){if(P.st==='off'){P.t-=dt;if(P.t>0||!day())continue;const f=pick(PMT.length?PMT:FIELDS),sp=spot(f);fly(P,far(sp[0],sp[1]),sp,18+Math.random()*4,sp[2],'land');continue}
-      if(P.st==='fly'){P.u+=dt/P.dur;const k=Math.min(1,P.u),e=P.next==='land'?1-Math.pow(1-k,2):k*k;const x=P.a[0]+(P.b[0]-P.a[0])*k,z=P.a[2]+(P.b[2]-P.a[2])*k,y=P.a[1]+(P.b[1]-P.a[1])*e;P.g.position.set(x,y,z);
-        const glide=P.next==='land'&&k>.75;P.W.forEach((w,i)=>w.rotation.z=(i?-1:1)*(glide?-.15:Math.sin(T*11+P.dur)*.75));P.g.rotation.z=Math.sin(T*1.7)*.06;
-        if(k>=1){if(P.next==='land'){P.st='stand';P.t=10+Math.random()*25;fold(P,true);P.g.rotation.z=0}else{P.st='off';P.g.visible=false;P.t=8+Math.random()*25}}continue}
-      if(P.st==='stand'){P.t-=dt;P.hd.rotation.x=Math.max(0,Math.sin(T*.9+P.dur))*.5;P.g.rotation.y+=Math.sin(T*.3+P.dur)*.002;if(P.t<=0||!day()){const p=P.g.position;fly(P,[p.x,p.z],far(p.x,p.z),p.y,20+Math.random()*4,'away')}}}}})}}catch(e){console.error('pelikan',e)}
+  VIS.push({b:{},c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){
+    for(const P of BIRDS){
+      if(P.st==='off'){P.t-=dt;if(P.t>0)continue;const f=pick(FL);if(day())datang(P,spotTengah(f),'land');else{datang(P,spotMalam(f),'night')}continue}
+      if(P.st==='fly'){const J=P.J,lan=P.next!=='away',v=Vh*Math.min(1,.3+(lan?P.d:P.d+1)/7);P.d+=lan?-v*dt:v*dt;const d=Math.max(0,Math.min(D,P.d));
+        P.g.position.set(J.x0+J.ux*d,tinggi(d,J.y0,J.Lc,J.yJ),J.z0+J.uz*d);P.g.rotation.y=Math.atan2(lan?-J.ux:J.ux,lan?-J.uz:J.uz);
+        const glide=lan&&d<J.Lc*.7&&d>.6;P.W.forEach((w,i)=>w.rotation.z=(i?-1:1)*(glide?-.15:Math.sin(T*11+P.dur)*.75));P.g.rotation.z=glide?0:Math.sin(T*1.7)*.06;
+        if(!lan&&P.d>=D){P.st='off';P.g.visible=false;P.t=day()?8+Math.random()*25:2+Math.random()*6}
+        else if(lan&&P.d<=0){fold(P,true);P.g.rotation.z=0;if(P.next==='night'){P.st='night';P.wt=2+Math.random()*4;P.wl=null}else{P.st='stand';P.t=15+Math.random()*30}}continue}
+      if(P.st==='hop'){const H=P.h;H.u+=dt/H.dur;const k=Math.min(1,H.u),e=k*k*(3-2*k),x=H.a[0]+(H.b[0]-H.a[0])*e,z=H.a[2]+(H.b[2]-H.a[2])*e,y=H.a[1]+(H.b[1]-H.a[1])*e+Math.sin(Math.PI*e)*1.75;
+        P.g.position.set(x,y,z);P.g.rotation.y=Math.atan2(H.b[0]-H.a[0],H.b[2]-H.a[2]);P.W.forEach((w,i)=>w.rotation.z=(i?-1:1)*(k>.7?-.15:Math.sin(T*11+P.dur)*.75));
+        if(k>=1){fold(P,true);P.g.rotation.z=0;P.st='night';P.wt=2+Math.random()*4;P.wl=null}continue}
+      if(P.st==='stand'){P.t-=dt;P.hd.rotation.x=Math.max(0,Math.sin(T*.9+P.dur))*.5;P.g.rotation.y+=Math.sin(T*.3+P.dur)*.002;
+        if(!day()){P.st='night';P.sp=Object.assign(P.sp,spotMalam(P.sp.f),{x:P.g.position.x,z:P.g.position.z});{const c=Math.cos(P.sp.f.ry||0),si=Math.sin(P.sp.f.ry||0),dx=P.g.position.x-P.sp.f.x,dz=P.g.position.z-P.sp.f.z;P.sp.lx=c*dx-si*dz;P.sp.lz=si*dx+c*dz;P.sp.y=P.g.position.y}P.wt=2+Math.random()*4;P.wl=null;continue}/* senja: tetap di tengah sawah tempat ia berdiri */if(P.t<=0)pergi(P);continue}
+      if(P.st==='night'){if(day()){pergi(P);continue}/* jam 6 pagi: terbang lagi */
+        const sp=P.sp,f=sp.f,g=P.g;
+        if(P.wl==null){P.wt-=dt;P.hd.rotation.x=Math.max(0,Math.sin(T*.5+P.dur))*.25;g.position.y=sp.y;
+          if(P.wt<=0){/* jalan pelan di sepanjang pematang, ±0,6 dari titik asal */const lim=(sp.ax==='z'?f.d:f.w)/2-(sp.tengah?1.1:.35),o=sp.ax==='z'?sp.lz:sp.lx;
+            P.wl=Math.max(-lim,Math.min(lim,o+(Math.random()-.5)*1.2));if(sp.ax==='x'&&sp.lz<-f.d/2+.1&&P.wl>f.w/2-1.3)P.wl=f.w/2-1.3}}
+        else{const cur=sp.ax==='z'?sp.lz:sp.lx,d=P.wl-cur,st=Math.sign(d)*Math.min(Math.abs(d),.12*dt);if(sp.ax==='z')sp.lz+=st;else sp.lx+=st;
+          const p=W2(f,sp.lx,sp.lz),dx=p[0]-g.position.x,dz=p[1]-g.position.z;if(Math.hypot(dx,dz)>1e-4)g.rotation.y=Math.atan2(dx,dz);
+          g.position.set(p[0],sp.y+Math.abs(Math.sin(T*7))*.012,p[1]);P.hd.rotation.x=Math.max(0,Math.sin(T*7))*.15;
+          if(Math.abs(d)<.01){P.wl=null;P.wt=3+Math.random()*7}}}}}})}}catch(e){console.error('pelikan',e)}
 
 /* ayam & angsa mondar-mandir di parkiran + jalur masuk Sawah Bu Ijah */
 try{(function(){const pk=named['Parkiran Sawah Bu Ijah'];if(!pk||typeof kdChicken!=='function'||typeof goose!=='function')return;const F=[],cor=pk.zx&&pk.zx[0];

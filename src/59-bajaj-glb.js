@@ -22,7 +22,7 @@ function bjSiap(sc){let mat=null;
       for(let i=0;i<n;i++){const j=idx[i]*3,l=Math.hypot(A[j],A[j+1],A[j+2])||1;O[i*3]=A[j]/l;O[i*3+1]=A[j+1]/l;O[i*3+2]=A[j+2]/l}
       const ig=new THREE.BufferGeometry();ig.setAttribute('position',g.attributes.position);ig.setAttribute('onorm',new THREE.BufferAttribute(O,3));ig.setIndex(g.index);
       const ink=new THREE.Mesh(ig,INK);ink.castShadow=ink.receiveShadow=false;ink.raycast=()=>{};ink.userData.keep=1;ink.position.copy(bodi.position);ink.quaternion.copy(bodi.quaternion);ink.scale.copy(bodi.scale);bodi.parent.add(ink)}}
-  BJX.tpl=sc;BJX.siap=1;
+  BJX.tpl=sc;BJX.siap=1;if(typeof lampuKendaraan==="function")try{lampuKendaraan(sc,"bajaj")}catch(e){console.warn("lampu bajaj",e)}
   /* jok belakang model baru: permukaan .54×sk, sandaran di z -.88×sk */
   Object.assign(BJ_SEAT,{y:.2,z:-.8,s:.88});
   if(typeof agents!=='undefined')for(const a of agents)if(a&&a.bajaj&&a.o)try{bjGanti(a.o)}catch(e){console.warn('bajaj ganti',e)}}

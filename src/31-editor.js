@@ -34,8 +34,8 @@
 (function(){try{
   const SLOT='editorlayout',DK=window.desktop,L=window.EDL||{v:2,bld:{},paint:{},trees:{add:[],rm:[],mv:[]}};
   const r3=v=>Math.round(v*1000)/1000;
-  L.del=L.del||[];L.obj=L.obj||{};
-  const out=()=>({v:2,roads:L.roads||[],bld:L.bld,paint:L.paint,del:L.del,obj:L.obj,trees:{
+  L.del=L.del||[];L.obj=L.obj||{};L.lalin=L.lalin||{};L.tiang=L.tiang||{};L.listrik=L.listrik||{p:[],k:[]};
+  const out=()=>({v:2,roads:L.roads||[],bld:L.bld,paint:L.paint,del:L.del,obj:L.obj,lalin:L.lalin,tiang:L.tiang,listrik:L.listrik,trees:{
     add:TREES.filter(r=>r.src==='add'&&!r.dead).map(r=>[r3(r.x),r3(r.z),r3(r.s),r.kind||'']),
     rm:TREES.filter(r=>r.src==='gen'&&r.dead&&!r.sys).map(r=>[r3(r.ox),r3(r.oz)]),
     mv:TREES.filter(r=>r.src==='gen'&&!r.dead&&(Math.abs(r.x-r.ox)>.001||Math.abs(r.z-r.oz)>.001)).map(r=>[r3(r.ox),r3(r.oz),r3(r.x),r3(r.z)])}});
@@ -94,7 +94,7 @@
 #edP h3{margin:0 0 6px;font-size:14px;letter-spacing:.5px}#edP .g{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}#edP button{background:#4a3d35;color:#f6efe1;border:0;border-radius:7px;padding:6px 6px;cursor:pointer;font:12px sans-serif;text-align:left}
 #edP button:hover{background:#5d4c41}#edP button.on{background:#e3b23c;color:#2b2420;font-weight:bold}#edP .row{display:flex;gap:6px;align-items:center;margin:6px 0}#edP select,#edP input[type=range]{flex:1}#edP select{background:#f6efe1;border:0;border-radius:6px;padding:3px;font:12px sans-serif}
 #edP .act{display:flex;gap:5px;margin-top:8px}#edP .act button{flex:1;text-align:center}#edP .act .pri{background:#3f8a5e}#edP small{opacity:.75;display:block;margin-top:6px}#edMsg{color:#ffd98a;min-height:16px;margin-top:4px}#edSel{font-size:12px;opacity:.9;min-height:16px}#edBA button{flex:1;text-align:center;padding:5px 2px}#edOb{display:none}`;document.head.appendChild(css);
-  const P=document.createElement('div');P.id='edP';const TL=[['bld','1 Bangunan'],['dirt','2 Tanah'],['grass','3 Rumput'],['brick','4 Batu bata'],['tadd','5 + Pohon'],['tmv','6 Pindah pohon'],['tdel','7 Hapus pohon'],['obj','8 Objek'],['jalan','9 Jalan']];
+  const P=document.createElement('div');P.id='edP';const TL=[['bld','1 Bangunan'],['dirt','2 Tanah'],['grass','3 Rumput'],['brick','4 Batu bata'],['tadd','5 + Pohon'],['tmv','6 Pindah pohon'],['tdel','7 Hapus pohon'],['obj','8 Objek'],['jalan','9 Jalan'],['listrik','10 Tiang listrik']];/* 10: modul 76-tiang-listrik (window.EDLS) */
   P.innerHTML='<h3>🗺️ EDITOR PETA</h3><div class="g">'+TL.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('')+'</div>'+
     '<div class="row" id="edBr"><span>Kuas</span><input id="edSz" type="range" min="0.5" max="5" step="0.25" value="1.5"><span id="edSzV">1.5</span></div>'+
     '<div class="row" id="edKd"><span>Jenis</span><select id="edK"><option value="">Acak</option><option value="round">Bulat</option><option value="tall">Cemara</option><option value="flower">Berbunga</option><option value="bush">Semak</option><option value="palm">Kelapa</option><option value="pisang">Pisang</option></select></div>'+
@@ -104,8 +104,8 @@
     '<small>Klik kanan seret = putar kamera · WASD = geser · roda = zoom · Ctrl+Z urungkan · Ctrl+S simpan</small>';
   document.body.appendChild(P);const $p=id=>P.querySelector('#'+id),msg=t=>{$p('edMsg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$p('edMsg').textContent='',2600)};
   const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:'#ffd24a',transparent:true,opacity:.9,depthTest:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.renderOrder=999;ring.visible=false;ring.raycast=()=>{};world.add(ring);
-  const showSel=()=>{if(tool==='jalan'){if(window.EDJ)EDJ.info();return}$p('edSel').textContent=tool==='bld'?(sel?sel.name+' (x '+sel.x.toFixed(1)+', z '+sel.z.toFixed(1)+', '+Math.round((sel.ry||0)*180/Math.PI)+'°)':'Klik bangunan untuk memilih'):BR(tool)?'Klik/seret untuk mengecat':tool==='tadd'?'Klik untuk menanam pohon':tool==='tmv'?'Seret pohon untuk memindah':tool==='obj'?(osel?'Objek: '+osel.userData.objek+' (x '+osel.position.x.toFixed(1)+', z '+osel.position.z.toFixed(1)+', '+Math.round(osel.rotation.y*180/Math.PI)+'°, skala '+osel.scale.x.toFixed(2)+')':'Pilih file + nama lalu Tambah, atau klik objek untuk memilih'):'Klik pohon untuk menghapus';if(helper)helper.update()};
-  const setTool=t=>{tool=t;P.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$p('edBr').style.display=BR(t)?'flex':'none';$p('edKd').style.display=t==='tadd'?'flex':'none';$p('edBA').style.display=t==='bld'||t==='obj'?'flex':'none';$p('edOb').style.display=t==='obj'?'block':'none';if(t!=='bld')pickB(null);if(t!=='obj')pickO(null);showSel();if(window.EDJ)EDJ.tool(t)};
+  const showSel=()=>{if(tool==='jalan'){if(window.EDJ)EDJ.info();return}if(tool==='listrik'){if(window.EDLS)EDLS.info();return}$p('edSel').textContent=tool==='bld'?(sel?sel.name+' (x '+sel.x.toFixed(1)+', z '+sel.z.toFixed(1)+', '+Math.round((sel.ry||0)*180/Math.PI)+'°)':'Klik bangunan untuk memilih'):BR(tool)?'Klik/seret untuk mengecat':tool==='tadd'?'Klik untuk menanam pohon':tool==='tmv'?'Seret pohon untuk memindah':tool==='obj'?(osel?'Objek: '+osel.userData.objek+' (x '+osel.position.x.toFixed(1)+', z '+osel.position.z.toFixed(1)+', '+Math.round(osel.rotation.y*180/Math.PI)+'°, skala '+osel.scale.x.toFixed(2)+')':'Pilih file + nama lalu Tambah, atau klik objek untuk memilih'):'Klik pohon untuk menghapus';if(helper)helper.update()};
+  const setTool=t=>{tool=t;P.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$p('edBr').style.display=BR(t)?'flex':'none';$p('edKd').style.display=t==='tadd'?'flex':'none';$p('edBA').style.display=t==='bld'||t==='obj'?'flex':'none';$p('edOb').style.display=t==='obj'?'block':'none';if(t!=='bld')pickB(null);if(t!=='obj')pickO(null);showSel();if(window.EDJ)EDJ.tool(t);if(window.EDLS)EDLS.tool(t)};
   P.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
   const setR=v=>{bR=Math.max(.5,Math.min(5,v));$p('edSz').value=bR;$p('edSzV').textContent=String(bR)};$p('edSz').oninput=e=>setR(+e.target.value);$p('edK').onchange=e=>kind=e.target.value;
   const save=()=>{const ok=wr();if(ok)dirtyF=false;msg(ok?'Tersimpan: '+Object.keys(L.bld).length+' bangunan, '+Object.keys(L.paint).length+' sel cat':'Gagal menyimpan');return ok};
@@ -124,10 +124,10 @@
     msg('Dihapus: '+b.name+' (simpan untuk permanen; Ctrl+Z urungkan). Bangunan yang dipakai misi/fitur bisa membuat fitur itu rusak.')};
   /* ===== objek tambahan (42-objek.js) ===== */
   const pickO=g=>{osel=g;if(ohelp){world.remove(ohelp);ohelp=null}if(g){ohelp=new THREE.BoxHelper(g,0x66ddff);world.add(ohelp)}showSel()};
-  const markO=g=>{const r=L.obj[g.userData.objek];if(!r)return;r.x=r3(g.position.x);r.z=r3(g.position.z);r.y=r3(g.position.y);r.ry=Math.round(g.rotation.y*1e4)/1e4;r.s=Math.round(g.scale.x*1e4)/1e4;dirtyF=true;if(ohelp)ohelp.update();showSel()};
-  const hitO=(x,y)=>{const L2=Object.values(typeof OBJEK!=='undefined'?OBJEK:{}).filter(g=>g.parent);if(!L2.length)return null;const ray=new THREE.Raycaster(),v=new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(v,camera);
+  const markO=g=>{if(g.userData.edKat){/* penanda lampu lalin (74) / tiang lampu jalan (73): hanya geser & putar */g.scale.setScalar(1);g.position.y=0;const K=g.userData.edKat;(L[K]=L[K]||{})[g.userData.objek]=[r3(g.position.x),r3(g.position.z),Math.round(g.rotation.y*1e4)/1e4];if(g.userData.edTaruh)g.userData.edTaruh(g);dirtyF=true;if(ohelp)ohelp.update();showSel();return}const r=L.obj[g.userData.objek];if(!r)return;r.x=r3(g.position.x);r.z=r3(g.position.z);r.y=r3(g.position.y);r.ry=Math.round(g.rotation.y*1e4)/1e4;r.s=Math.round(g.scale.x*1e4)/1e4;dirtyF=true;if(ohelp)ohelp.update();showSel()};
+  const hitO=(x,y)=>{const L2=Object.values(typeof OBJEK!=='undefined'?OBJEK:{}).concat(typeof LALINP!=='undefined'?LALINP:[],typeof TIANGP!=='undefined'?TIANGP:[]).filter(g=>g.parent);if(!L2.length)return null;const ray=new THREE.Raycaster(),v=new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(v,camera);
     const h=ray.intersectObjects(L2,true)[0];if(!h)return null;let o=h.object;while(o&&!(o.userData.objek&&o.parent===world))o=o.parent;return o};
-  const delO=()=>{if(!osel)return;const n=osel.userData.objek;objekLib.hapus(n);delete L.obj[n];dirtyF=true;pickO(null);msg('Objek dihapus: '+n+' (simpan untuk permanen)')};
+  const delO=()=>{if(!osel)return;if(osel.userData.edKat){msg(osel.userData.objek+' tidak bisa dihapus, hanya dipindah/diputar');return}const n=osel.userData.objek;objekLib.hapus(n);delete L.obj[n];dirtyF=true;pickO(null);msg('Objek dihapus: '+n+' (simpan untuk permanen)')};
   const addO=()=>{const f=$p('edOf').files[0],n=($p('edOn').value||'').trim();if(!f){msg('Pilih file .glb / .gltf / .obj dulu');return}if(!n){msg('Beri nama objeknya');return}
     if(L.obj[n]||(typeof B!=='undefined'&&B.some(b=>b.name===n))){msg('Nama sudah dipakai');return}if(typeof objekLib==='undefined'){msg('Modul objek belum termuat');return}
     msg('Memuat '+f.name+'…');objekLib.impor(f,n,[cam.t.x,cam.t.z],(g,err,rec)=>{if(!g){msg(err);return}L.obj[n]=rec;dirtyF=true;save();pickO(g);$p('edOn').value='';$p('edOf').value='';msg('Objek "'+n+'" ditambahkan. Logic: OBJEK["'+n+'"]')})};
@@ -165,7 +165,7 @@
     else if(tool==='tmv'||tool==='tdel'){const r=tmv?tmv.r:findT(g.x,g.z);ring.visible=!!r;if(r){const p=tmv?tmv.g.position:r;ring.position.set(p.x,.06,p.z);ring.scale.setScalar(Math.max(.5,r.s*.6));ring.material.color.set(tool==='tdel'?'#ff5a5a':'#ffd24a')}}
     else if(tool==='tadd'){ring.visible=true;ring.position.set(g.x,.06,g.z);ring.scale.setScalar(.5);ring.material.color.set(gd(RG,g.x,g.z,4)<1.95?'#ff5a5a':'#9be36a')}else ring.visible=false};
   const cap=(e,id)=>{e.stopImmediatePropagation();e.preventDefault();try{cvs.setPointerCapture(id)}catch(_){}};
-  cvs.addEventListener('pointerdown',e=>{if(!on||e.button!==0||e.shiftKey||tool==='jalan')return;const g=gp(e);
+  cvs.addEventListener('pointerdown',e=>{if(!on||e.button!==0||e.shiftKey||tool==='jalan'||tool==='listrik')return;const g=gp(e);
     if(tool==='obj'){const o=hitO(e.clientX,e.clientY);pickO(o);if(!o)return;cap(e,e.pointerId);odrag=g?{ox:o.position.x-g.x,oz:o.position.z-g.z}:null;return}
     if(tool==='bld'){const r=hit(e.clientX,e.clientY);if(!r||!r.b)return;cap(e,e.pointerId);pickB(r.b);drag=g?{ox:r.b.x-g.x,oz:r.b.z-g.z,u:bU(r.b),mv:0}:null;return}
     if(!g)return;cap(e,e.pointerId);
@@ -206,7 +206,7 @@
     e.preventDefault();e.stopImmediatePropagation();pushU(bU(sel));setPos(sel,sel.x+dx,sel.z+dz,(sel.ry||0)+dr);markB(sel)},true);
 
   /* ===== nyala/mati ===== */
-  function toggle(v){on=v;if(window.EDJ)EDJ.toggle(v);P.style.display=on?'block':'none';ring.visible=false;if(!on){pickB(null);if(!menu){S.paused=pausedBefore;if(typeof syncSpeed==='function')syncSpeed()}}
+  function toggle(v){on=v;window.EDITOR_ON=!!v;/* 74: penanda lampu lalin hanya bisa diklik saat editor terbuka */if(window.EDJ)EDJ.toggle(v);if(window.EDLS)EDLS.toggle(v);P.style.display=on?'block':'none';ring.visible=false;if(!on){pickB(null);if(!menu){S.paused=pausedBefore;if(typeof syncSpeed==='function')syncSpeed()}}
     else{if(!menu){pausedBefore=S.paused;S.paused=true;if(typeof syncSpeed==='function')syncSpeed()}setTool(tool)}
     $p('edExit').textContent=menu?'Kembali ke Menu':'Tutup (F9)';msg(on?'Mode editor aktif':'')}
 

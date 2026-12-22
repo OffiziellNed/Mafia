@@ -79,23 +79,17 @@ function vandalDay(){if(MESS.length>=8||Math.random()<.4)return;const H=B.filter
   walkP(v,S0,F,2.6,()=>{face(v,b.x,b.z);if(trash){bubble(v,'Buang aja di sini…',1.6,'',1.4);const t=trashPile(F[0],F[1]);MESS.push({type:'sampah',obj:t,parent:world,at:F})}
     else{const L=v.userData.limbs;L.aR.rotation.x=-1.5;bubble(v,'Sssst…',1.6,'',1.4);const m=sprayDecal(b.g,pick(['SAMPAH!','XXX','BOLOS','GENG GANG']),pick(['#e8312f','#ffd34f','#ff4f9a']),1.6,.6,[(Math.random()-.5)*.8,1,b.d/2+.05],[0,0,0]);MESS.push({type:'coretan',obj:m,parent:b.g,at:F})}
     wait(2,()=>walkP(v,[v.position.x,v.position.z],S0,3,()=>world.remove(v)))})}
-/* pikap putih model lama untuk kerja bakti: kap bulat, spatbor melengkung, bak belakang tempat petugas jongkok pegang sapu */
-function pickupPutih(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=2.7;g.userData.hw=.52;const W='#f2f0ea',W2='#e2dfd7',DK='#3a3532',GL='#3e5566',NI={edge:false,cs:false};
-  box(g,.9,.16,2.5,DK,0,.2,0,{edge:false});box(g,.98,.06,1.22,'#cfcac0',0,.42,-.62);for(const sx of[-1,1])box(g,.06,.3,1.22,W,sx*.47,.46,-.62);box(g,.98,.3,.06,W,0,.46,-1.23);box(g,.98,.34,.06,W,0,.46,-.02);
-  for(const sx of[-1,1])box(g,.99,.03,.03,'#8a8580',0,.76,-1.23,NI);
-  box(g,.9,.5,.72,W,0,.44,.37);box(g,.84,.08,.66,W2,0,.94,.37);box(g,.8,.27,.02,GL,0,.6,.735,NI);for(const sx of[-1,1])box(g,.02,.24,.42,GL,sx*.455,.62,.36,NI);box(g,.02,.03,.12,DK,.46,.55,.25,NI);
-  box(g,.8,.3,.62,W,0,.38,1.04);add(CYL(.3,.3,.8,12),W,g,0,.48,1.3,{rz:Math.PI/2,edge:false});box(g,.8,.2,.25,W,0,.32,1.3,{edge:false});
-  for(const sx of[-1,1])for(const z of[.95,-.75]){add(CYL(.26,.26,.2,12),W2,g,sx*.47,.36,z,{rz:Math.PI/2,edge:false});box(g,.2,.12,.5,W2,sx*.47,.24,z,{edge:false})}
-  box(g,.56,.22,.03,'#9a958c',0,.34,1.58,{edge:false});for(let k=0;k<4;k++)box(g,.56,.02,.035,'#d9d6cf',0,.37+k*.05,1.59,NI);for(const sx of[-1,1])glowBox(g,.1,.1,.03,'#fff1b8',sx*.3,.46,1.58);
-  box(g,1.0,.07,.08,'#9a958c',0,.24,1.66,{edge:false});box(g,1.0,.07,.08,'#9a958c',0,.24,-1.3,{edge:false});for(const sx of[-1,1])glowBox(g,.06,.06,.02,'#d23b2e',sx*.42,.5,-1.27);
-  for(const sx of[-1,1])box(g,.12,.04,.6,DK,sx*.47,.25,.1,{edge:false});
-  for(const sx of[-1,1]){wheel(g,sx*.45,.95,.19,.14);wheel(g,sx*.45,-.75,.19,.14)}vehStyle(g,3);return g}
+/* mobil kerja bakti = model pickup truk pasar (vehicle('pickup'), 09 garageTrip), dicat putih; petugas jongkok di bak belakang */
+function pickupPutih(){const v0=VCOL;VCOL='#f2f0ea';try{return vehicle('pickup')}finally{VCOL=v0}}
 function kerjaBakti(){if(!MESS.length){log('Kota sudah bersih. Kerja bakti ditunda.');done.delete('bakti');return}S.kas-=1;const kb=named['Kantor Bupati']||B[0],st=frontOf(kb,0,1.6);
   const rp0=(x,z)=>{const n=nearestOnEdge(x,z);return n.e.pts[n.i].slice()},home=rp0(st[0],st[1]),tr=pickupPutih();tr.position.set(home[0],.04,home[1]);world.add(tr);
-  const SEAT=[[-.24,-.4],[.24,-.4],[-.24,-.88],[.24,-.88]];
+  const SEAT=[[-.19,-.42],[.19,-.42],[-.19,-.78],[.19,-.78]];/* bak pickup: x ±.4, z −.96…−.24, lantai y .5 */
   const crew=[0,1,2,3].map(()=>{const p=pers('#3f8a5e');add(CYL(.02,.02,.9,5),'#8c5a3c',p.userData.limbs.aR,0,-.4,.1,{rx:.3,edge:false,cs:false});box(p.userData.limbs.aR,.22,.08,.05,'#c9a46b',0,-.86,.22,{edge:false,cs:false});return p});
-  const board=()=>crew.forEach((p,k)=>{if(p.parent)p.parent.remove(p);rest(p);tr.add(p);p.position.set(SEAT[k][0],.36,SEAT[k][1]);p.rotation.set(0,k%2?-1.2:1.2,0);crouch(p);const L=p.userData.limbs;L.aR.rotation.x=-1.1});
-  const off=(cb)=>{const f=tr.rotation.y,cx=Math.cos(f),cz=-Math.sin(f);crew.forEach((p,k)=>{tr.remove(p);rest(p);p.rotation.set(0,0,0);const L=p.userData.limbs;L.body.rotation.x=0;L.lL.rotation.z=L.lR.rotation.z=0;
+  const board=()=>crew.forEach((p,k)=>{if(p.parent)p.parent.remove(p);rest(p);tr.add(p);p.rotation.set(0,k%2?-1.2:1.2,0);crouch(p);const L=p.userData.limbs,kn=l=>l.userData.kn,sk=p.scale.y||1;
+    /* jongkok beneran (sama seperti petani 61-petani-gerak): paha ke depan, lutut ditekuk penuh, pinggul turun → telapak di lantai bak (y .53) */
+    L.lL.rotation.x=-1.7;L.lR.rotation.x=-1.62;if(kn(L.lL))kn(L.lL).rotation.x=2.4;if(kn(L.lR))kn(L.lR).rotation.x=2.3;L.lL.rotation.z=.12;L.lR.rotation.z=-.12;if(L.body)L.body.rotation.x=.2;
+    L.aR.rotation.x=-1.1;L.aL.rotation.x=-.55;p.userData.kgPose={sp:.42,eL:.75,eR:.35};p.position.set(SEAT[k][0],.53-.34*sk,SEAT[k][1])});
+  const off=(cb)=>{const f=tr.rotation.y,cx=Math.cos(f),cz=-Math.sin(f);crew.forEach((p,k)=>{tr.remove(p);rest(p);p.rotation.set(0,0,0);const L=p.userData.limbs;L.body.rotation.x=0;L.lL.rotation.z=L.lR.rotation.z=0;L.lL.rotation.x=L.lR.rotation.x=0;for(const l of[L.lL,L.lR])if(l.userData.kn)l.userData.kn.rotation.x=0;p.userData.kgPose=null;
       p.position.set(tr.position.x+cx*.85+(k-1.5)*.15,.04,tr.position.z+cz*.85+(k%2)*.3);world.add(p)});cb()};
   board();
   log('Kerja bakti sosial: petugas dan warga diangkut pikap putih, membersihkan '+MESS.length+' titik sampah dan coretan di kota.','ok');toast('🧹','Kerja bakti sosial','Petugas membersihkan sampah dan coretan di '+MESS.length+' titik.','Lihat',()=>{cam.follow=tr});

@@ -174,7 +174,7 @@ function mafiaBike(g){const K='#1c1c20',CR='#e6e2d6',CH='#d9d6cf';wheel(g,0,.44,
   vdisc(g,.035,'#ff3b30',0,.42,-.665,1)}
 
 /* skuter (ojol hijau + box, atau warga warna lain) */
-function scooter(g,c,withBox){const CH='#cfcac2';wheel(g,0,.38,.12,.1,'#c9c4bc');wheel(g,0,-.36,.12,.1,'#c9c4bc');
+function scooter(g,c,withBox){const CH='#cfcac2';g.userData.skuter=c;/* 70-npc-baru: skuter warga → Vespa GLB berwarna */wheel(g,0,.38,.12,.1,'#c9c4bc');wheel(g,0,-.36,.12,.1,'#c9c4bc');
   vb(g,'skFl',[[-.06,.08,.02,.22,6],[-.04,.1,.04,.22,6],[.16,.1,.04,.22,6],[.18,.08,.02,.22,6]],c);
   vb(g,'skSh',[[.12,.08,.16,.42,4],[.18,.12,.24,.45,4],[.27,.11,.23,.45,4],[.31,.06,.16,.44,4]],c);
   vb(g,'skFf',[[.27,.05,.03,.2,4],[.33,.08,.06,.19,4],[.45,.07,.05,.16,4],[.5,.03,.02,.14,4]],c);

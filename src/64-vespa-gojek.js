@@ -23,7 +23,7 @@ function vspSiap(sc){let mat=null;
       for(let i=0;i<n;i++){const j=idx[i]*3,l=Math.hypot(A[j],A[j+1],A[j+2])||1;O[i*3]=A[j]/l;O[i*3+1]=A[j+1]/l;O[i*3+2]=A[j+2]/l}
       const ig=new THREE.BufferGeometry();ig.setAttribute('position',g.attributes.position);ig.setAttribute('onorm',new THREE.BufferAttribute(O,3));ig.setIndex(g.index);
       const ink=new THREE.Mesh(ig,INK);ink.castShadow=ink.receiveShadow=false;ink.raycast=()=>{};ink.userData.keep=1;ink.position.copy(bodi.position);ink.quaternion.copy(bodi.quaternion);ink.scale.copy(bodi.scale);bodi.parent.add(ink)}}
-  VSP.tpl=sc;VSP.siap=1;
+  VSP.tpl=sc;VSP.siap=1;if(typeof lampuKendaraan==="function")try{lampuKendaraan(sc,"vespa")}catch(e){console.warn("lampu vespa",e)}
   if(typeof agents!=='undefined')for(const a of agents)if(a&&a.o&&a.o.userData.ojol)try{vespaGanti(a.o)}catch(e){console.warn('vespa ganti',e)}
   for(const g of VSP.parkir.splice(0))try{vespaParkir(g)}catch(e){console.warn('vespa parkir',e)}
   /* skuter Gojek parkir yang sudah dibuat sebelum file ini (04b/10/11/23/30, ditandai userData.ojolP) */

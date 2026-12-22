@@ -1,12 +1,12 @@
 /* Mafia: Kota Kecil — payung warga & pemain diganti model GLB (sumber: D:\APPS\SVG\Umbrella.glb, Meshy: 3 payung berjejer → hanya yang terbuka,
    539 rb → ±5 rb segitiga lewat meshoptimizer; Blender: D:\MAFIA\Blender\payung.blend, skrip payung_bangun.py).
    Gaya cel: kanopi polos (warna rata, macam-macam per orang lewat vertex color) + gagang kayu bertekstur cel, material toon 3 nada.
-   Titik asal model = titik genggam (batang lurus tepat di atas kait gagang).
+   Titik asal model = pangkal batang di atas gagang; geometri digeser naik PYG.GAGANG supaya tangan menggenggam gagang bawah (di atas kait).
    Gagang selalu di genggaman: posisi payung dihitung tepat sebelum digambar (onBeforeRender, setelah tulang frame ini diperbarui)
    dari tulang tangan kanan model GLB (hand.L GLB = tangan kanan orang; telapak = sedikit melewati pergelangan searah lengan bawah),
    atau ujung lengan kanan person() lama bila model GLB tidak aktif. Payung tetap tegak (ikut arah hadap orang, sedikit miring ke belakang),
    baik saat jalan maupun berlari. Animasi buka/tutup lama (skala grup payung, 09-kota-hidup) tetap dipakai. */
-const PYG={siap:0,geo:[],mat:null,S0:.95,
+const PYG={siap:0,geo:[],mat:null,S0:.95,GAGANG:.2,/* model digeser naik: genggaman di gagang kayu bawah (y≈−.2, tepat di atas kait), bukan di batang */
   W:['#c2412f','#3f7fb5','#2b2420','#e3b23c','#2f9e5b','#7b5ea7','#e86a8a','#f6f4ef','#e07b39','#2fa3a8','#8a2f45','#556b2f']};
 function pygMuat(){const x=new XMLHttpRequest();x.open('GET','model/payung.glb');x.responseType='arraybuffer';
   x.onload=()=>{if(!x.response||!x.response.byteLength||(x.status&&x.status!==200)){console.warn('payung.glb tidak terbaca');return}
@@ -18,7 +18,7 @@ function pygSiap(sc){let mesh=null;sc.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});i
   /* satu geometri per warna: kanopi = warna, batang & gagang = putih (tekstur asli) */
   const c=new THREE.Color();PYG.geo=PYG.W.map(w=>{c.set(w);const gg=g.clone(),a=new Float32Array(n*3);
     for(let i=0;i<n;i++){const m=mask[i];a[i*3]=m?c.r:1;a[i*3+1]=m?c.g:1;a[i*3+2]=m?c.b:1}
-    gg.setAttribute('color',new THREE.BufferAttribute(a,3));if(gg.attributes.color_1)gg.deleteAttribute('color_1');gg.computeBoundingSphere();return gg});
+    gg.setAttribute('color',new THREE.BufferAttribute(a,3));if(gg.attributes.color_1)gg.deleteAttribute('color_1');gg.translate(0,PYG.GAGANG,0);gg.computeBoundingSphere();return gg});
   PYG.mat=new THREE.MeshToonMaterial({color:'#ffffff',map:map||null,vertexColors:true,gradientMap:gm,side:THREE.DoubleSide});PYG.mat.defines={CEL_RIM:'.5'};
   PYG.siap=1;
   /* payung lama yang sudah sempat dibuat (hujan sebelum model termuat) diganti, status buka/tutup dipertahankan */

@@ -99,10 +99,10 @@ function kdChicken(c){const g=new THREE.Group(),body=add(SPH(.13,8),c,g,0,.18,0,
   const tail=box(g,.03,.14,.1,c==='#f6f4ef'?'#e9e4d8':'#5a3a22',0,.2,-.18,{edge:false});tail.rotation.x=-.5;
   for(const s of[-1,1])box(g,.015,.1,.015,'#e3a23c',s*.05,0,0,{edge:false,cs:false});g.userData.head=head;g.userData.ayam=1;/* 60-hewan2-glb: model ayam.glb */world.add(g);return g}
 const CHK=[];
-function kdChickens(){const n=1+(Math.random()<.6?1:0),cols=['#f6f4ef','#8a5a35','#c26a2e'];
+function kdChickens(){const n=2+(Math.random()<.5?1:0),cols=['#f6f4ef','#8a5a35','#c26a2e'];
   for(let i=0;i<n;i++){const o=kdChicken(rpk(cols)),side=Math.random()<.5?-1:1;const zone=()=>[GANG.x+side*(.95+Math.random()*.6),46+Math.random()*11];
     const p=zone();o.position.set(p[0],.02,p[1]);CHK.push({o,tgt:zone(),zone,peck:0,wait:0})}
-  let lt=T;tween(1e12,k=>{const dt=Math.min(.1,Math.max(0,T-lt));lt=T;for(const c of CHK){const o=c.o,h=o.userData.head;
+  let lt=T;tween(1e12,k=>{const dt=Math.min(.1,Math.max(0,T-lt));lt=T;for(const c of CHK){const o=c.o,h=o.userData.head;if(o.userData.atap)continue;/* dikendalikan 75-ayam-atap (terbang ke atap / dikejar kucing) */
     if(c.wait>0){c.wait-=dt;h.position.y=.3-(Math.sin(T*14)>.3?.1:0);h.rotation.x=Math.sin(T*14)>.3?.8:0;continue}
     const dx=c.tgt[0]-o.position.x,dz=c.tgt[1]-o.position.z,d=Math.hypot(dx,dz);
     if(d<.08){c.wait=1.5+Math.random()*3;c.tgt=Math.random()<.7?[o.position.x+(Math.random()-.5)*.8,o.position.z+(Math.random()-.5)*1.4]:c.zone();

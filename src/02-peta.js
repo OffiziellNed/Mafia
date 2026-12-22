@@ -180,12 +180,12 @@ function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir
   for(let k=-3;k<=3;k++)add(BX(.17,.02,.95),'#f4efe4',zg,cx+tz*k*.33,.045,cz-tx*k*.33,{ry,edge:false,cs:false});
   add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);zg.userData.zebra=1;world.add(zg)}
 // lampu merah di simpang-simpang utama
-const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ffcc33','#4a3d14'],g:['#3ddc6a','#163d22']};
+const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ff9a1a','#4a2d10'],g:['#3ddc6a','#163d22']};
 ['N1','S1','W1','M1'].forEach(nk=>{const nd=ND[nk],app=[];EDGES.forEach(e=>{for(const[n2,dir]of[[e.a,1],[e.b,-1]])if(n2===nk){const[tx,tz]=dirFrom(e,dir,true);
   const px=nd[0]+tx*(ZD+1.3)-tz*1.95,pz=nd[1]+tz*(ZD+1.3)+tx*1.95,g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=Math.atan2(tx,tz);
   add(CYL(.06,.07,2.4,6),'#3a3532',g,0,1.2,0,{edge:false});box(g,.28,.78,.2,'#2b2420',0,2.15,0);const mats={};
   ['r','y','g'].forEach((c,j)=>{const m=new THREE.MeshBasicMaterial({color:TLC[c][1]});mats[c]=m;const s=new THREE.Mesh(SPHL,m);s.position.set(0,2.75-j*.24,.11);g.add(s)});
-  world.add(g);app.push({e,mats,p:[px,pz]})}});TL[nk]={app,g:Math.floor(R()*app.length),t:R()*6,yellow:false}});
+  world.add(g);app.push({e,mats,p:[px,pz],g})}});/* g: grup lampu lama (disembunyikan bila model GLB 74 siap) */TL[nk]={app,g:Math.floor(R()*app.length),t:R()*6,yellow:false}});
 function stepLights(dt){for(const k in TL){const L=TL[k];L.t+=dt*S.speed;if(!L.yellow&&L.t>7){L.yellow=true;L.t=0}else if(L.yellow&&L.t>2){L.yellow=false;L.t=0;L.g=(L.g+1)%L.app.length}
   L.app.forEach((a,i)=>{const on=i===L.g?(L.yellow?'y':'g'):'r';['r','y','g'].forEach(c=>a.mats[c].color.set(TLC[c][c===on?0:1]))})}}
 // gelagar jembatan di bawah jalan yang melintasi sungai

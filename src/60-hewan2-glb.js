@@ -27,16 +27,19 @@ function hwBangauPasang(g){if(g.userData.hw||!HW.T.bangau.siap)return;const I=hw
 /* ---------------- ayam ---------------- */
 function hwAyam(o,dt){const I=o.userData.hw,s=I.s,P=o.position;
   const vNow=Math.hypot(P.x-s.px,P.z-s.pz)/Math.max(dt,1e-3);s.px=P.x;s.pz=P.z;s.v+=(Math.min(vNow,1.2)-s.v)*Math.min(1,dt*8);
-  const jalan=s.v>.04,gk=Math.min(1,s.v/.25);s.gp+=dt*s.v*5;s.ph+=dt;
+  const pk=o.userData.paksa,jalan=s.v>.04&&pk!=='terbang',gk=Math.min(1,s.v/.25);s.gp+=dt*s.v*5;s.ph+=dt;
   if(jalan){s.mode='jalan';s.mt=0}else if(s.mode==='jalan'||(s.mt-=dt)<=0){const r=Math.random();
     s.mode=r<.42?'patuk':r<.7?'lihat':r<.88?'garuk':r<.95?'diam':'kibas';s.mt=s.mode==='kibas'?1:s.mode==='garuk'?1.6:1+Math.random()*2.5;s.t0=0;s.kaki=Math.random()<.5?'l':'r'}
+  /* paksa (75-ayam-atap): 'terbang' = sayap mengepak lebar + kaki dilipat, 'lari' = lari sambil mengepak setengah, 'lihat' = celingak-celinguk */
+  if(pk==='terbang')s.mode='terbang';else if(pk==='lihat'&&!jalan){if(s.mode!=='lihat'){s.mode='lihat';s.t0=0}s.mt=1}
   s.t0=(s.t0||0)+dt;const A=s.a,to=(k,v,sp)=>A[k]=hwLerp(A[k]||0,v,Math.min(1,dt*(sp||8)));
   /* kaki */
   let gL=0,gR=0;if(s.mode==='garuk'){const t=s.t0;const sk=t<1.1?Math.max(0,Math.sin(t*Math.PI*2*1.8)):0;if(s.kaki==='l')gL=sk;else gR=sk}
   for(const[S,f,gg]of[['l',0,gL],['r',.5,gR]]){const u=(s.gp+f)%1,sw=-Math.cos(u*Math.PI*2),up=u<.5?Math.sin(u*Math.PI*2):0;
+    if(pk==='terbang'){hwPutar(I,'paha'+S,[[HX,-.55]]);hwPutar(I,'kaki'+S,[[HX,1.1]]);hwPutar(I,'jari'+S,[[HX,1.1]]);continue}
     hwPutar(I,'paha'+S,[[HX,(-.45*sw-.3*up)*gk+gg*.7]]);hwPutar(I,'kaki'+S,[[HX,.7*up*gk+gg*.4]]);hwPutar(I,'jari'+S,[[HX,.9*up*gk+gg*.5]])}
   /* badan: menunduk saat mematuk/mengais, sedikit bergoyang saat jalan */
-  to('bx',s.mode==='patuk'?.45:s.mode==='garuk'?.25:s.mode==='kibas'?-.25:jalan?.08:0,6);hwPutar(I,'badan',[[HZ,jalan?Math.sin(s.gp*Math.PI*2)*.06:0],[HX,A.bx]]);
+  to('bx',s.mode==='patuk'?.45:s.mode==='garuk'?.25:s.mode==='kibas'?-.25:s.mode==='terbang'?-.3:jalan?.08:0,6);hwPutar(I,'badan',[[HZ,jalan?Math.sin(s.gp*Math.PI*2)*.06:0],[HX,A.bx]]);
   /* kepala: saat jalan "dikunci" lalu disentak maju tiap langkah; mematuk = sentakan cepat ke tanah */
   const saw=(s.gp*2)%1,sentak=jalan?(saw<.8?-.18*(saw/.8):-.18+.18*((saw-.8)/.2))*gk:0;
   const patuk=s.mode==='patuk'||(s.mode==='garuk'&&s.t0>1.15)?Math.pow(Math.max(0,Math.sin(s.t0*13)),3)*.55:0;
@@ -46,7 +49,7 @@ function hwAyam(o,dt){const I=o.userData.hw,s=I.s,P=o.position;
   to('lx',s.mode==='patuk'?.55:s.mode==='garuk'?.3:s.mode==='lihat'?-.15:0,7);
   hwPutar(I,'leher',[[HY,s.yaw*.5],[HX,A.lx+patuk+sentak]]);hwPutar(I,'kepala',[[HY,s.yaw*.5],[HZ,s.tilt],[HX,patuk*.4-A.bx*.3]]);
   /* sayap: rapat; kibas = dibuka-tutup cepat */
-  const kb=s.mode==='kibas'?Math.abs(Math.sin(s.t0*Math.PI*6))*.9*Math.min(1,(1-s.t0)*4):0;
+  const kb=pk==='terbang'?.2+.95*Math.abs(Math.sin(s.ph*Math.PI*5.5)):pk==='lari'?.15+.45*Math.abs(Math.sin(s.ph*Math.PI*6.5)):s.mode==='kibas'?Math.abs(Math.sin(s.t0*Math.PI*6))*.9*Math.min(1,(1-s.t0)*4):0;
   hwPutar(I,'sayapl',[[HZ,kb]]);hwPutar(I,'sayapr',[[HZ,-kb]]);
   hwPutar(I,'ekor',[[HX,(jalan?Math.sin(s.gp*Math.PI*4)*.06:0)-kb*.3],[HY,Math.sin(s.ph*1.3)*.04]]);
   I.root.position.y=(jalan?Math.abs(Math.sin(s.gp*Math.PI*2))*.012*gk:0)+kb*.03}
