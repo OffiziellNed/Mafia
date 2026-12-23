@@ -861,6 +861,8 @@ function placeAt(b,x,z,ry){if(!b)return;const i=RECTS.indexOf(b.R);if(i>=0)RECTS
   U.forEach((u,i)=>{const x=b.x+Math.cos(f)*u.x+Math.sin(f)*u.z,z=b.z-Math.sin(f)*u.x+Math.cos(f)*u.z,ry=f+u.ry,name=nm0(b.name)+' No. '+(i+1);
     const o=Object.assign({},b,{kind:'deret',v:'ruko',name,x,z,w:uw,d:ud,ry,uw,ud,units:[{x:0,z:0,ry:0}],at:[x,z],shops:null,R:mkRect(x,z,uw+.1,ud+.4,ry)});RECTS.push(o.R);named[name]=o;if(i===0)B[idx]=o;else B.push(o)})}}
 /* batch5: Cafe Bintang & Pangkalan Ojek dihapus (slot B tetap, save-safe: ditandai gone), lahannya + Showroom lama jadi Showroom & Bengkel Jaya */
+/* gerobak di belakang Kantor Bupati dihapus → parkiran kompleks (93); RECT dibiarkan supaya lahannya tidak diisi benda lain */
+for(const n of['Gerobak Bakso Pak Kumis','Kopi Keliling Polres']){const b=named[n];if(b){b.gone=1;b.kind='hapus';b.tag=null;delete named[n]}}
 {const GONE=['(lahan showroom)','Pangkalan Ojek'];for(const b of B)if(GONE.includes(b.name)){rmR(b);b.gone=1;b.kind='hapus';b.tag=null;b.name='(lahan showroom)';b.owner=b.own0='Pemerintah'}
   GONE.forEach(n=>delete named[n]);
   const sh=B.find(b=>b.kind==='show');if(sh){rmR(sh);const f=-Math.PI/2;
@@ -1067,7 +1069,7 @@ if(MERGEB)Object.values(TCHS).forEach(g=>mergeGroup(g));
 {const fg=new THREE.Group(),ND0=Object.values(ND),used=[];let k=0;
   EDGES.forEach(e=>{if(e.out)return;const SS=sides(e.pts,3.45);for(const side of SS)for(let i=8;i<e.pts.length-8;i+=14+(k++%7)){const[x,z]=side[i];
     if(ND0.some(n=>Math.hypot(n[0]-x,n[1]-z)<4.2)||md(x,z,RIVP)<3.4||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+.6)||used.some(p=>Math.hypot(p[0]-x,p[1]-z)<3)||RECTS.some(q=>dRect(q,x,z)<.15)||gd(RG,x,z,3)<1.55||B.some(b=>b.kind==='spbu'&&dRect(mkRect(b.x,b.z,b.w+4,b.d+4,b.ry||0),x,z)<.01))continue;
-    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);{const kb=B.find(b=>b.name==='Kantor Bupati');if(kb){const r=kb.d/2+1.6,f=kb.ry||0;if(Math.hypot(kb.x+Math.sin(f)*r-x,kb.z+Math.cos(f)*r-z)<1.9)continue}}/* jangan halangi tangga Kantor Bupati */
+    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);{const kb=B.find(b=>b.name==='Kantor Bupati');if(kb){const f=kb.ry||0,dx=x-kb.x,dz=z-kb.z,lx=dx*Math.cos(f)-dz*Math.sin(f),lz=dx*Math.sin(f)+dz*Math.cos(f);if((Math.abs(lx)<2&&lz>1.5&&lz<4.6)||(lx>3.2&&lx<6&&lz>-1.4&&lz<3.4)||(lx>-7&&lx<-3.3&&lz>-3&&lz<2.2))continue}}/* halaman & tangga Kantor Bupati (89) */
     if(t===0){add(CYL(.15,.13,.42,10),'#3f8a5e',fg,x,.21,z,{});add(CYL(.16,.16,.05,10),'#2f6b4e',fg,x,.44,z,{edge:false})}
     else if(t===1){add(CYL(.08,.09,.32,8),'#d23b2e',fg,x,.16,z,{});add(SPH0(.08),'#d23b2e',fg,x,.34,z,{edge:false});box(fg,.22,.05,.05,'#f6f4ef',x,.2,z,{ry,edge:false,cs:false})}
     else if(t===2){bangkuTaman(fg,x,z,ry)}/* kursi taman: model 3D (02x-bangku.js) */

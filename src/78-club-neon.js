@@ -16,6 +16,8 @@ function cnbKaca(c){if(CNB.KACA[c])return CNB.KACA[c];const S=128,cv=document.cr
   x.globalAlpha=1;x.strokeStyle='#1b1828';x.lineWidth=S*.05;x.strokeRect(S*.025,S*.025,S*.95,S*.95);x.lineWidth=S*.018;x.beginPath();x.moveTo(0,S*.68);x.lineTo(S,S*.68);x.stroke();
   const t=new THREE.CanvasTexture(cv);t.encoding=THREE.LinearEncoding;const m=new THREE.MeshBasicMaterial({map:t});m.userData.shared=1;return CNB.KACA[c]=m}
 const kacaBox=(p,w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(BX(w,h,d),cnbKaca(c));m.position.set(x,y+h/2,z);m.userData.keep=1;m.userData.noink=1;p.add(m);return m};
+/* 'cafeK' = club yang dilarang & berkedok kafe (06 banClub): gedungnya tetap sama, hanya nama & statusnya berganti */
+const cnbJenis=b=>b.kind==='club'||b.kind==='cafeK';
 function cnbBangun(b){
   if(!b.cn0)b.cn0={x:b.x,z:b.z,w:b.w,d:b.d};const o=b.cn0,f=b.ry||0,c=Math.cos(f),s=Math.sin(f);
   /* muka depan tetap: pusat mundur sejauh (D−d)/2 */
@@ -109,10 +111,10 @@ function cnbTiang(){const P=CNB.lampu,g=CNB.lot;if(!P||!g||CNB.tiang)return;if(t
   g.add(t);CNB.tiang=t;
   if(typeof POOLG!=='undefined'&&typeof POOLM!=='undefined'){const r=TLG.raih*s*.92,pl=new THREE.Mesh(POOLG,POOLM);pl.rotation.x=-Math.PI/2;pl.scale.set(4.5,4.5,1);
     pl.position.set(P.x+Math.sin(P.ry)*r,P.y0+.06,P.z+Math.cos(P.ry)*r);pl.renderOrder=2;pl.raycast=()=>{};g.add(pl)}}
-{const b0=build;build=function(b){const r=b0.apply(this,arguments);try{if(b.kind==='club')cnbBangun(b)}catch(e){console.warn('[club]',e)}return r}}
-{const b=B.find(q=>q.kind==='club');if(b&&b.g)try{cnbBangun(b)}catch(e){console.warn('[club]',e)}}
+{const b0=build;build=function(b){const r=b0.apply(this,arguments);try{if(cnbJenis(b))cnbBangun(b)}catch(e){console.warn('[club]',e)}return r}}
+{const b=B.find(cnbJenis);if(b&&b.g)try{cnbBangun(b)}catch(e){console.warn('[club]',e)}}
 cnbTiang();
 /* malam: laser menyala & menyapu pelan (ikut kecerahan lampu jalan POOLM, 11 dayNight) */
 {const dn0=dayNight;dayNight=function(){const r=dn0.apply(this,arguments);
-  try{if(CNB.LMAT){const o=typeof POOLM!=='undefined'?POOLM.opacity:0,on=o>.05&&CNB.b&&CNB.b.kind==='club'&&CNB.b.g.visible!==false;CNB.LMAT.opacity=Math.min(.55,o*.7);
+  try{if(CNB.LMAT){const o=typeof POOLM!=='undefined'?POOLM.opacity:0,on=o>.05&&CNB.b&&cnbJenis(CNB.b)&&CNB.b.g.visible!==false;CNB.LMAT.opacity=Math.min(.55,o*.7);
     const t=performance.now()/1000;for(const p of CNB.laser){p.visible=!!on;if(on){p.rotation.z=Math.sin(t*.6+p.userData.ph)*.45;p.rotation.x=Math.cos(t*.45+p.userData.ph)*.35}}}}catch(e){}return r}}
