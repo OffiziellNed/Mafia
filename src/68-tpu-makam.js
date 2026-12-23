@@ -39,7 +39,7 @@ const OLHT={f:1};
     for(const s of slots)for(let k=0;k<14;k++){c.fillStyle=rp(['#9a8360','#8e7754','#a68f6a']);const rx=S(GW*.7+rn()*.15),rz=SZ(GL*.55+rn()*.1);c.beginPath();c.ellipse(X(s.x+(rn()-.5)*.12),Z(s.z+(rn()-.5)*.15),rx*(.6+rn()*.4),rz*(.6+rn()*.4),0,0,6.3);c.fill()}
     /* jalan setapak berkerikil: tengah (dari gapura) + melintang */
     const jalan=(x0,z0,x1,z1)=>{for(let i=0;i<1400;i++){const x=x0+rn()*(x1-x0),z=z0+rn()*(z1-z0);c.fillStyle=rp(['#cfc4ad','#bfb399','#dcd2bc','#b0a48a']);c.fillRect(X(x),Z(z),2+rn()*3,2+rn()*3)}};
-    jalan(-.32,-d/2+.35,.32,d/2+.5);jalan(-w/2+.35,ZJ-.14,w/2-.35,ZJ+.14);
+    jalan(-.42,-d/2+.35,.42,d/2+.5);jalan(-w/2+.35,ZJ-.14,w/2-.35,ZJ+.14);
     /* tepi: memudar bertahap ke tanah cokelat sekitar (#b08f63 berbintik seperti tanah kampung), batasnya bergerigi */
     const img=c.getImageData(0,0,N,N),p=img.data,gr=[0xb0,0x8f,0x63],DPR=DP.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const lx=Math.abs(x/N-.5)*PW,lz=Math.abs(y/N-.5)*PD,e=Math.max(lx-(w/2-.15),lz-(d/2-.15));if(e<=0)continue;
@@ -76,12 +76,13 @@ const OLHT={f:1};
   const tembok=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),ry=Math.atan2(x1-x0,z1-z0),mx=(x0+x1)/2,mz=(z0+z1)/2;
     box(g,.12,.36,L,WC,mx,Y,mz,{ry});box(g,.17,.04,L+.04,CAP,mx,Y+.36,mz,{ry,edge:false});
     const n=Math.max(1,Math.round(L/1.3));for(let i=0;i<=n;i++){const t=i/n;box(g,.19,.48,.19,PL,x0+(x1-x0)*t,Y,z0+(z1-z0)*t,{});box(g,.23,.04,.23,CAP,x0+(x1-x0)*t,Y+.48,z0+(z1-z0)*t,{edge:false})}};
-  const hw=w/2-.08,hd=d/2-.08,gp=.55;
+  const hw=w/2-.08,hd=d/2-.08,gp=.8;
   b.tpuW={hw,hd,gp,Y,cz:ZJ};/* dipakai ayam & angsa (30-tambahan) untuk melompati tembok */
   tembok(-hw,-hd,hw,-hd);tembok(-hw,-hd,-hw,hd);tembok(hw,-hd,hw,hd);tembok(-hw,hd,-gp,hd);tembok(gp,hd,hw,hd);
-  for(const s of[-1,1]){box(g,.24,1.25,.24,'#e9e4d6',s*(gp+.04),Y,hd,{});box(g,.3,.06,.3,'#2f7a52',s*(gp+.04),Y+1.25,hd,{edge:false});add(CONE(.13,.2,4),'#2f7a52',g,s*(gp+.04),Y+1.4,hd,{ry:Math.PI/4,edge:false})}
-  box(g,gp*2+.3,.1,.14,'#2f7a52',0,Y+1.12,hd,{});
-  try{vtext(g,'TPU KAMPUNG BAWAH','#2f7a52','#f6f4ef',1.1,.2,0,Y+.98,hd+.075,0)}catch(e){}
+  /* gapura (diperbesar ±1,45× atas permintaan pemilik): dua pilar beralas & bertudung, balok ganda, papan nama */
+  for(const s of[-1,1]){const x=s*(gp+.08);box(g,.46,.22,.46,'#c7bfad',x,Y,hd,{});box(g,.35,1.62,.35,'#e9e4d6',x,Y+.22,hd,{});box(g,.38,.1,.38,'#2f7a52',x,Y+.42,hd,{edge:false});box(g,.46,.09,.46,'#2f7a52',x,Y+1.84,hd,{});add(CONE(.21,.3,4),'#2f7a52',g,x,Y+2.08,hd,{ry:Math.PI/4,edge:false})}
+  box(g,gp*2+.5,.13,.2,'#2f7a52',0,Y+1.7,hd,{});box(g,gp*2-.1,.36,.1,'#e9e4d6',0,Y+1.34,hd,{});
+  try{vtext(g,'TPU KAMPUNG BAWAH','#2f7a52','#f6f4ef',1.34,.25,0,Y+1.52,hd+.06,0)}catch(e){}
   /* ---------- pohon kamboja ---------- */
   const kamboja=(x,z,s)=>{const TR=MP('#8a7a68');const top=[];
     const cab=(a,b2,r)=>{seg(g,a,b2,r,r*.8,TR);return b2};
@@ -92,4 +93,4 @@ const OLHT={f:1};
       for(let i=0;i<5;i++)add(SPH(.035*s,5),rn()<.75?'#fbf8ee':'#f6dc6a',g,t[0]+(rn()-.5)*.24*s,t[1]+.09*s+rn()*.04,t[2]+(rn()-.5)*.24*s,{edge:false,cs:false})}};
   kamboja(-2.65*kx,2.65*kz,1.1);kamboja(2.7*kx,2.7*kz,1.0);kamboja(-.2,-d/2+.42,.85);
   /* gabung: tanah bertekstur & papan nama tetap terpisah (keep) */
-  mergeGroup(g);g.traverse(o=>{if(o.isMesh){o.userData.bid=b.id;o.castShadow=o.castShadow||false}});b.top=1.6})();
+  mergeGroup(g);g.traverse(o=>{if(o.isMesh){o.userData.bid=b.id;o.castShadow=o.castShadow||false}});b.top=2.3})();
