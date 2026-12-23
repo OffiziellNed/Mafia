@@ -9,7 +9,7 @@ function glbMuat(f,cb){const x=new XMLHttpRequest();x.open('GET','model/'+f);x.r
 const glbSimpul=(o,sc)=>{while(o.parent&&o.parent!==sc)o=o.parent;return o.name||''};
 /* daun pintu bernama → grup berengsel di (ex,ez) */
 function glbPintu(sc,nama,m,ex,ez,bid){const g=new THREE.Group();g.userData.keep=1;g.position.set(ex,0,ez);sc.traverse(o=>{if(!o.isMesh||glbSimpul(o,sc)!==nama)return;const q=o.geometry.clone();q.translate(-ex,0,-ez);add(q,M('#'+o.material.color.clone().convertLinearToSRGB().getHexString()),g,0,0,0,/kaca/.test(o.material.name)?{edge:false,noink:1,cs:false}:{})});mergeGroup(g);g.traverse(o=>{if(o.isMesh)o.userData.bid=bid});m.add(g);return g}
-function glbPasang(sc,m,bid,halus){const kc=[];sc.traverse(o=>{if(!o.isMesh||/^(Pintu|Lonceng|Aspal)/.test(glbSimpul(o,sc)))return;const nm=o.material.name,cl='#'+o.material.color.clone().convertLinearToSRGB().getHexString();
+function glbPasang(sc,m,bid,halus){const kc=[];sc.traverse(o=>{if(!o.isMesh||/^(Pintu|Lonceng|Aspal|Gulung|Sirene)/.test(glbSimpul(o,sc)))return;const nm=o.material.name,cl='#'+o.material.color.clone().convertLinearToSRGB().getHexString();
     if(/kaca/.test(nm)){const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),n=q.attributes.position.count,C=new Float32Array(n*3),c=new THREE.Color(cl);for(let j=0;j<n;j++){C[j*3]=c.r;C[j*3+1]=c.g;C[j*3+2]=c.b}q.setAttribute('color',new THREE.BufferAttribute(C,3));kc.push(q);return}
     add(o.geometry,/lampu/.test(nm)?glow(cl):M(cl),m,0,0,0,halus.test(nm)?{edge:false,noink:1,cs:false}:{})});
   if(!PKM.kaca){PKM.kaca=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gm});PKM.kaca.userData.shared=1}
