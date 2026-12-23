@@ -841,8 +841,8 @@ function placeAt(b,x,z,ry){if(!b)return;const i=RECTS.indexOf(b.R);if(i>=0)RECTS
     ord.forEach(o=>{o.w=+(o.w*k).toFixed(2);put(o,c+o.w/2);c+=o.w+GP});0}
   for(let k=B.length-1;k>=0;k--){const o=B[k];if([pr,kh,km].includes(o)||!o.R)continue;if(['men','kum','pkl','lapak','umkm','billboard','deret'].includes(o.kind)&&[pr,kh,km].some(q=>overlap(q.R,mkRect(o.x,o.z,o.w,o.d,o.ry||0)))){B.splice(k,1);rmR(o)}}}}
 // Pos Polisi Pelabuhan sederet dengan tangga naik ke dermaga (tangga di x≈49.3-50, z 23-25)
-/* r-batch3: daratan antara jalan & laut terlalu sempit, jadi pos berdiri di panggung kayu yang menempel di sisi utara dermaga, menghadap dermaga */
-{const pp=B.find(q=>q.name==='Pos Polisi Pelabuhan');if(pp){rmR(pp);const x=51.25,z=25.1+.12+.95,ry=Math.PI;pp.y0=.4;pp.deck=[x,z,1.9,1.9];for(let k=B.length-1;k>=0;k--){const o=B[k];if(o!==pp&&o.R&&['men','kum','pkl','lapak','umkm','billboard'].includes(o.kind)&&overlap(mkRect(x,z,pp.w+.4,pp.d+.4,ry),o.R)){B.splice(k,1);rmR(o)}}
+/* r-batch3: daratan antara jalan & laut terlalu sempit, jadi pos berdiri di panggung kayu yang menempel di sisi utara dermaga, menghadap jalan (−x, permintaan pemilik; polisi jaga ikut arah pos) */
+{const pp=B.find(q=>q.name==='Pos Polisi Pelabuhan');if(pp){rmR(pp);const x=51.25,z=25.1+.12+.95,ry=-Math.PI/2;pp.y0=.4;pp.deck=[x,z,1.9,1.9];for(let k=B.length-1;k>=0;k--){const o=B[k];if(o!==pp&&o.R&&['men','kum','pkl','lapak','umkm','billboard'].includes(o.kind)&&overlap(mkRect(x,z,pp.w+.4,pp.d+.4,ry),o.R)){B.splice(k,1);rmR(o)}}
   pp.x=x;pp.z=z;pp.ry=ry;if(pp.at)pp.at=[x,z];pp.R=mkRect(x,z,pp.w+.3,pp.d+.3,ry);RECTS.push(pp.R)}}
 // parkiran tanah di belakang Rumah Warga 4 sampai belakang Sawah Bu Ijah; celah rumah-sawah jadi jalur masuk tanah dari jalan
 {const s=B.find(b=>b.name==='Sawah Bu Ijah');if(s&&!named['Parkiran Sawah Bu Ijah']){const f=s.ry||0,L=(lx,lz)=>[s.x+Math.cos(f)*lx+Math.sin(f)*lz,s.z-Math.sin(f)*lx+Math.cos(f)*lz],hz=s.d/2,hw=s.w/2;
