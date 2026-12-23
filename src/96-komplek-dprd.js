@@ -49,7 +49,7 @@ const kdpPijak=(C,lx,lz,V)=>{const r=C.pijak&&C.pijak(lx,lz,V);if(r!=null&&r!==u
 function kdpTik(dt){const cx=camera.position.x,cz=camera.position.z;
   for(const n in KDP.A){const A=KDP.A[n],b=A.b,C=A.C;if(!b||!b.g||!b.g.parent||b.gone)continue;const dekatKam=Math.hypot(b.x-cx,b.z-cz)<60,buka=typeof C.jaga==='function'?C.jaga():inH(C.jaga[0],C.jaga[1]);for(const p of A.org)p.visible=buka&&dekatKam;
     const f=b.ry||0,c=Math.cos(f),s=Math.sin(f);let dekat=false;const cek=(p,naik,V)=>{const x=p.position.x-b.x,z=p.position.z-b.z,lx=c*x-s*z,lz=s*x+c*z;if(C.eng&&Math.abs(lx-C.eng[0])<.7&&lz>C.eng[2]-.6&&lz<C.eng[2]+.95&&!(V&&(V.c.atas||V.c.luar)))dekat=true;if(naik){const y=kdpPijak(C,lx,lz,V);if(Math.abs(y-p.position.y)>.8)p.position.y=y;else p.position.y+=(y-p.position.y)*Math.min(1,dt*13)}};
-    for(const V of A.V)for(const q of V.ppl)if(q.p&&q.p.parent&&q.st!=='stay')cek(q.p,1,V);if(typeof me!=='undefined'&&me&&me.o&&me.o.visible)cek(me.o,0);
+    for(const V of A.V)for(const q of V.ppl)if(q.p&&q.p.parent&&q.st!=='stay')cek(q.p,1,V);if(A.lain)for(const p of A.lain)cek(p,1);if(typeof me!=='undefined'&&me&&me.o&&me.o.visible)cek(me.o,0);
     if(A.daun){A.buka+=((dekat?1:0)-A.buka)*Math.min(1,dt*6);A.daun[0].rotation.y=-1.65*A.buka;A.daun[1].rotation.y=1.65*A.buka}
     if(C.f==='warkop'&&A.org[0]){const L=A.org[0].userData.limbs;if(L){L.aL.rotation.x=-.9+Math.sin(T*2)*.2;L.aR.rotation.x=-.9+Math.sin(T*2.6+1)*.35}}}
   if(KDP.kain&&PKM.kain&&T-(PKM.tkain||0)>.024&&Math.hypot(9.4-cx,18.3-cz)<70){PKM.tkain=T;PKM.kain.gerak(T)}}

@@ -4,7 +4,7 @@
    - Salat: jemaah masuk, berbaris di saf, lalu bergerak bersama (berdiri, rukuk, sujud, duduk) mengikuti imam.
    - Warnet: V.c.atas = tamu lantai 2, naik tangga besi luar lalu lewat PintuAtas (C.pijak memberi ketinggian).
    - Putaran pengunjung lama (09/10) untuk gedung-gedung ini dimatikan: dulu mereka menghilang di depan pintu. */
-const KMB={nm:new Set(),t:0};
+const KMB={nm:new Set(),motor:[],t:0};
 {const baju=(shirt,pants='#2f3440')=>({shirt,pants,type:.45}),PI=Math.PI,H=PI/2,sekali=f=>{let r;return()=>r||(r=f())};
 const saf=sekali(()=>{const r=[];for(let k=0;k<4;k++)for(let i=0;i<7;i++){const x=-1.5+i*.5,z=.52-k*.56;r.push({x,z,ry:PI,lewat:[[0,.7],[0,z+.27],[x,z+.27]]})}return r});
 const meja=(L,z0=0)=>L.flatMap(([x,z,lw])=>[-1,1].map(s=>({x:x+s*.36,z,ry:-s*H,lewat:lw(s)})));
@@ -49,6 +49,8 @@ const kmbId=n=>(named[n]||B.find(b=>b.name===n)||{}).id;
 glbMuat('taman-masjid.glb',sc=>{const m=KMB.taman=kmbHalaman(sc,13.5,33,kmbId('Masjid Agung'));
   for(const[x,z]of[[13.9,30.2],[12.1,32.3],[12.15,34.75],[14.6,36.65],[16.6,38.6],[19.3,36.3],[7,31.3]])kolamCahaya(m,x-13.5,.075,z-33,2.8,2.8);
   for(const[x,z,w,d,r]of[[15.05,31,1.7,1.7,.4],[15.08,29.5,2.4,.4,-.36],[13.05,33.55,1.7,.8,.89],[19.75,35.45,1.1,.9,2.462],[18.35,39.2,2.6,1.3,0],[20.95,36.75,2,.9,0],[20.95,38.45,2,.9,0]])RECTS.push(mkRect(x,z,w,d,r));
+  /* motor parkir = Vespa warga terbaru (70-npc-baru), warna-warni, lampu mati */
+  [['#c2412f',0,0],['#3f7fb5',1,0],['#e9e4d8',2,0],['#3f8a5e',3,0],['#e3b23c',0,1],['#2b2420',1,1],['#e88aa0',3,1]].forEach(([w,i,k])=>{const v=new THREE.Group();v.userData.wheels=[];v.userData.len=1.15;v.userData.hw=.24;v.position.set(20.2+i*.5,.045,k?38.45:36.75);v.rotation.y=(k?Math.PI:0)+(Math.random()-.5)*.1;v.scale.setScalar(.92);vespaParkirW(v,w);world.add(v);KMB.motor.push(v)});
   kmbTebang((x,z)=>x>5.8&&x<21.9&&z>28.2&&z<40&&(z<39||x>13))});
 glbMuat('pelataran-bank.glb',sc=>{const m=KMB.bank=kmbHalaman(sc,-3,30.5,kmbId('Bank Tanjung'));
   for(const[x,z]of[[-6.45,28.75],[-4.85,31.9],[-8.25,32.1]])kolamCahaya(m,x+3,.075,z-30.5,2.8,2.8);kolamCahaya(m,-2.55,.13,-.2,1.6,1.4);

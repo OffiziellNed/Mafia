@@ -80,7 +80,7 @@ function ayamKejarMulai(c){const O=OREN;AYAMA.kejar={c,t:0,dur:ayamAcak(3.5,6),k
 function ayamKejarLangkah(dt){const K=AYAMA.kejar,c=K.c,o=c.o,P=o.position,O=OREN,Q=O.o.position;K.t+=dt;
   let fx=P.x-Q.x,fz=P.z-Q.z;const d=Math.hypot(fx,fz)||1;fx/=d;fz/=d;
   /* lari menjauh, tetap di koridor gang; terpojok → belok menyusuri gang */
-  let tx=P.x+fx*1.5,tz=P.z+fz*1.5;const x0=GANG.x-1.3,x1=GANG.x+1.3,z0=GANG.z0+.7,z1=GANG.z1-.7;
+  let tx=P.x+fx*1.5,tz=P.z+fz*1.5;const x0=GANG.x-(GANG.hw||1.3),x1=GANG.x+(GANG.hw||1.3),z0=GANG.z0+.7,z1=GANG.z1-.7;
   if(tz<z0||tz>z1){tz=Math.max(z0,Math.min(z1,tz));tx=P.x+(Math.random()<.5?1:-1)*.8}tx=Math.max(x0,Math.min(x1,tx));
   const mx=tx-P.x,mz=tz-P.z,md=Math.hypot(mx,mz)||1;if(d<.55&&K.lompat<=0)K.lompat=.45;/* terlalu dekat → lompat-terbang pendek */
   const sp=K.lompat>0?2.3:1.35;if(K.lompat>0)K.lompat-=dt;

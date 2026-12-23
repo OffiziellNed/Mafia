@@ -106,7 +106,7 @@ function kdChickens(){const n=2+(Math.random()<.5?1:0),cols=['#f6f4ef','#8a5a35'
     if(c.wait>0){c.wait-=dt;h.position.y=.3-(Math.sin(T*14)>.3?.1:0);h.rotation.x=Math.sin(T*14)>.3?.8:0;continue}
     const dx=c.tgt[0]-o.position.x,dz=c.tgt[1]-o.position.z,d=Math.hypot(dx,dz);
     if(d<.08){c.wait=1.5+Math.random()*3;c.tgt=Math.random()<.7?[o.position.x+(Math.random()-.5)*.8,o.position.z+(Math.random()-.5)*1.4]:c.zone();
-      c.tgt[0]=Math.max(Math.min(c.tgt[0],GANG.x+1.6),GANG.x-1.6);if(Math.abs(c.tgt[0]-GANG.x)<.75)c.tgt[0]=GANG.x+Math.sign(c.tgt[0]-GANG.x||1)*.8;c.tgt[1]=Math.max(45,Math.min(57.6,c.tgt[1]));continue}
+      c.tgt[0]=Math.max(Math.min(c.tgt[0],GANG.x+(GANG.hw||1.6)),GANG.x-(GANG.hw||1.6));if(!GANG.hw&&Math.abs(c.tgt[0]-GANG.x)<.75)c.tgt[0]=GANG.x+Math.sign(c.tgt[0]-GANG.x||1)*.8;c.tgt[1]=Math.max(45,Math.min(57.6,c.tgt[1]));continue}
     const sp=Math.min(d,.55*dt);o.position.x+=dx/d*sp;o.position.z+=dz/d*sp;o.rotation.y=Math.atan2(dx,dz);o.position.y=.02+Math.abs(Math.sin(T*16))*.02;h.rotation.x=0;h.position.y=.3+Math.sin(T*16)*.015}})}
 function kdCat(){const g=new THREE.Group(),c=rpk(['#e39a4a','#2b2420','#f6f4ef','#8a8079']),bd=box(g,.12,.12,.34,c,0,.1,0,{edge:false});
   const hd=new THREE.Group();hd.position.set(0,.24,.2);g.add(hd);box(hd,.12,.1,.1,c,0,0,0,{edge:false});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(.03,.06,4),MP(c));e.position.set(s*.04,.12,0);hd.add(e)}
