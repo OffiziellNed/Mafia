@@ -45,7 +45,7 @@ for(const n in C){C[n].jauh=4;C[n].dalam=0;C[n].halus=halus;KDP.C[n]=C[n];if(typ
 /* ---------- halaman ---------- */
 const halaman=(sc,ox,oz,ry,bid,ya=.031)=>{const m=new THREE.Group();m.userData.keep=1;m.position.set(ox,.02,oz);m.rotation.y=ry;sc.updateMatrixWorld(true);
   sc.traverse(o=>{if(!o.isMesh||glbSimpul(o,sc)!=='Aspal')return;const q=o.geometry.clone(),p=q.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,0);const a=new THREE.Mesh(q,M2('#7b766f'));a.position.set(ox,ya,oz);a.rotation.y=ry;a.receiveShadow=true;a.raycast=()=>{};a.userData.keep=a.userData.noink=1;world.add(a)});
-  glbPasang(sc,m,bid,halus);world.add(m);return m},id=n=>(cari(n)||{}).id;
+  glbPasang(sc,m,bid,halus);world.add(m);return m},id=n=>(cari(n)||{}).id;KPR.halaman=halaman;
 const vespa=(x,z,ry,w)=>{const v=new THREE.Group();v.userData.wheels=[];v.userData.len=1.15;v.userData.hw=.24;v.position.set(x,.05,z);v.rotation.y=ry;v.scale.setScalar(.92);vespaParkirW(v,w);world.add(v);return v};
 glbMuat('halaman-polres.glb',sc=>{const O={x:41.2,z:17,ry:-H},m=halaman(sc,O.x,O.z,O.ry,id('Polres Tanjung Sari'),.062),W=(x,z)=>LW(O,x,z);
   for(const[x,z]of[[-6.75,.9],[-2.1,2.12],[4.62,1.7],[6.95,-2.1]])kolamCahaya(m,x,.06,z,2.6,2.6);
