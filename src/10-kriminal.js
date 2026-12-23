@@ -36,7 +36,7 @@ let SPLT=null;function splatTex(){if(SPLT)return SPLT;const cv=document.createEl
 function lempar(D,p,kb){const jenis=R()<.55?'tomat':'batu',J=LMP[jenis],L=limbs(p),f=kb.ry||0;face(p,kb.x,kb.z);
   if(L){L.aR.rotation.x=.7;tween(.22,k=>{L.aR.rotation.x=.7-k*3.4},()=>wait(.35,()=>{if(DEMO===D&&!D.bubar)L.aR.rotation.x=-2.8}))}
   if(R()<.12)bubble(p,pick(['Rasain!','Lempar!!','Keluar, Pak!','Tomat busuk buat Bupati!']),1.6,'bad',1.6);
-  wait(.18,()=>{if(DEMO!==D)return;const lx=(R()-.5)*Math.max(1,kb.w-.6),T0=frontOf(kb,lx,.07),ty=.5+R()*1.7,sx=p.position.x+Math.sin(p.rotation.y)*.2,sz=p.position.z+Math.cos(p.rotation.y)*.2,sy=1.45;
+  wait(.18,()=>{if(DEMO!==D)return;const lx=(R()-.5)*Math.max(1,kb.w-.6),ty=.5+R()*1.7,T0=frontOf(kb,lx,kb.dinding?kb.dinding(lx,ty):.07)/* bidang tembok model GLB: 87-kantor-bupati */,sx=p.position.x+Math.sin(p.rotation.y)*.2,sz=p.position.z+Math.cos(p.rotation.y)*.2,sy=1.45;
     const dist=Math.hypot(T0[0]-sx,T0[1]-sz),dur=.45+dist*.05,peak=.6+dist*.08,o=new THREE.Mesh(J.g,M(J.c));o.castShadow=true;world.add(o);
     tween(dur,k=>{o.position.set(sx+(T0[0]-sx)*k,sy+(ty-sy)*k+peak*4*k*(1-k),sz+(T0[1]-sz)*k);o.rotation.x+=.35;o.rotation.z+=.2},()=>{world.remove(o);
       if(jenis==='tomat'){/* cipratan menempel di tembok */const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false}));
@@ -128,7 +128,7 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
   sisa.sort((p,q)=>q.L-p.L).forEach(t=>{const v=vehicle('polisi');v.userData.lewatDemo=1;D.cars.push(v);polresKeluar(v,t.park,12,()=>t.tiba(v),{dar:1,tengah:1})});
   /* massa dari pasar: lebih ramai, berbaris di depan Kantor Bupati */
   const f=kb.ry||0,N=Math.min(34,(nx||0)+12+Math.round(S.anak*1.2)),S0=frontOf(ps,0,1.5);let tmax=0;
-  for(let i=0;i<N;i++){const p=person(),lx=((i%8)-3.5)*.8+(R()-.5)*.2,dz=1+Math.floor(i/8)*.85+(R()-.5)*.25,tgt=frontOf(kb,lx,dz),dl=i*.25,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
+  for(let i=0;i<N;i++){const p=person(),lx=((i%8)-3.5)*.8+(R()-.5)*.2,dz=(kb.dinding?1.6:1)+Math.floor(i/8)*.85+(R()-.5)*.25,tgt=frontOf(kb,lx,dz),dl=i*.25,sp=2.6+R()*.5;D.ppl.push(p);p.userData.home=tgt;
     const t=walkP(p,[S0[0]+(R()-.5)*2,S0[1]+(R()-.5)*2],tgt,sp,()=>{if(DEMO!==D)return;face(p,kb.x,kb.z);armsUp(p)});tmax=Math.max(tmax,dl+t);if(dl)p.visible=false,wait(dl,()=>p.visible=true)}
   if(me.o&&!me.busy&&S.role==='preman'){const q=frontOf(kb,0,3.4+Math.ceil(N/8)*.4);walkTo(q[0],q[1],()=>{face(me.o,kb.x,kb.z);armsUp(me.o)})}
   wait(Math.min(tmax+1,45),()=>{if(DEMO!==D)return;
@@ -141,7 +141,7 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
     /* tiga tukang coret: tembok kantor, rumput alun-alun, jalan */
     const kf=frontOf(kb,0,0),dx=kf[0]-RC[0],dz=kf[1]-RC[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ang=Math.atan2(ux,uz);
     const jobs=[
-      {st:frontOf(kb,-1.6,.7),aim:frontOf(kb,-1.6,0),y:.95,col:0xe8312f,mk:()=>sprayDecal(kb.g,'TURUNKAN!','#e8312f',2,.75,[-1.6,.95,kb.d/2+.05],[0,0,0])},
+      {st:frontOf(kb,kb.dinding?-2.2:-1.6,.7),aim:frontOf(kb,kb.dinding?-2.2:-1.6,kb.dinding?kb.dinding(-2.2,1):0),y:.95,col:0xe8312f,mk:()=>sprayDecal(kb.g,'TURUNKAN!','#e8312f',kb.dinding?1.6:2,kb.dinding?.62:.75,kb.dinding?[-2.2,.98,kb.d/2+kb.dinding(-2.2,1)+.03]:[-1.6,.95,kb.d/2+.05],[0,0,0])},
       {st:[RC[0]+ux*2.6,RC[1]+uz*2.6],aim:[RC[0]+ux*1.2,RC[1]+uz*1.2],y:.1,col:0xffd34f,mk:()=>{/* alun-alun kini rumput polos: coretan di rumput */sprayDecal(world,'ADILI!','#ffd34f',1.9,.75,[RC[0]+ux*1.5,.08,RC[1]+uz*1.5],[-Math.PI/2,0,ang+Math.PI]);sprayDecal(world,'RAKYAT','#ff4f9a',1.3,.6,[RC[0]+ux*.5,.08,RC[1]+uz*.5],[-Math.PI/2,0,ang+Math.PI])}},
       {st:[RC[0]+ux*(RR+1),RC[1]+uz*(RR+1)],aim:[RC[0]+ux*RR,RC[1]+uz*RR],y:.1,col:0xf6f4ef,mk:()=>sprayDecal(world,'USUT KORUPSI','#f6f4ef',3.2,1,[RC[0]+ux*RR,.075,RC[1]+uz*RR],[-Math.PI/2,0,ang+Math.PI])}];
     jobs.forEach((J,i)=>{const p=D.ppl[i];if(!p)return;const fr=[p.position.x,p.position.z];wait(i*.8,()=>{walkP(p,fr,J.st,2.4,()=>{if(DEMO!==D)return;face(p,J.aim[0],J.aim[1]);const L=limbs(p);if(L){L.aR.rotation.x=-1.5;L.aL.rotation.x=0}bubble(p,'Sssst…',2,'',1.4);sprayFx(J.aim[0],J.y,J.aim[1],J.col,4.5);J.mk()})})});

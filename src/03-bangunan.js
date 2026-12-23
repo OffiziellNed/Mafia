@@ -1067,7 +1067,7 @@ if(MERGEB)Object.values(TCHS).forEach(g=>mergeGroup(g));
 {const fg=new THREE.Group(),ND0=Object.values(ND),used=[];let k=0;
   EDGES.forEach(e=>{if(e.out)return;const SS=sides(e.pts,3.45);for(const side of SS)for(let i=8;i<e.pts.length-8;i+=14+(k++%7)){const[x,z]=side[i];
     if(ND0.some(n=>Math.hypot(n[0]-x,n[1]-z)<4.2)||md(x,z,RIVP)<3.4||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+.6)||used.some(p=>Math.hypot(p[0]-x,p[1]-z)<3)||RECTS.some(q=>dRect(q,x,z)<.15)||gd(RG,x,z,3)<1.55||B.some(b=>b.kind==='spbu'&&dRect(mkRect(b.x,b.z,b.w+4,b.d+4,b.ry||0),x,z)<.01))continue;
-    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);
+    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);{const kb=B.find(b=>b.name==='Kantor Bupati');if(kb){const r=kb.d/2+1.6,f=kb.ry||0;if(Math.hypot(kb.x+Math.sin(f)*r-x,kb.z+Math.cos(f)*r-z)<1.9)continue}}/* jangan halangi tangga Kantor Bupati */
     if(t===0){add(CYL(.15,.13,.42,10),'#3f8a5e',fg,x,.21,z,{});add(CYL(.16,.16,.05,10),'#2f6b4e',fg,x,.44,z,{edge:false})}
     else if(t===1){add(CYL(.08,.09,.32,8),'#d23b2e',fg,x,.16,z,{});add(SPH0(.08),'#d23b2e',fg,x,.34,z,{edge:false});box(fg,.22,.05,.05,'#f6f4ef',x,.2,z,{ry,edge:false,cs:false})}
     else if(t===2){bangkuTaman(fg,x,z,ry)}/* kursi taman: model 3D (02x-bangku.js) */
