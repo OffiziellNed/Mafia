@@ -25,16 +25,16 @@ KDP.C={
  'Warung Kopi Rakyat':{f:'warkop',p:[8.4,14.9,-Math.PI/2],w:2.6,d:2.1,R:[2.8,2.3],top:3.1,lt:.12,lx:1.35,h:[[1.08,.12],[1.28,.06]],muka:[[-.4,1.75],[0,1.5],[0,.9]],kolam:[[0,.16,.3,2.4,1.5],[0,.05,1.7,2.8,1.4]],
   tetap:[[-.3,-.78,.14,0,3]],jaga:[5,24],
   tamu:[{seats:()=>KDP.wk||(KDP.wk=[-1,1].flatMap(s=>[.55,.88].flatMap(x=>[{x:s*x,z:.02,ry:0,lewat:[[0,.02]]},{x:s*x,z:.7,ry:Math.PI,lewat:[[0,.7]]}]))),y:-.03,max:()=>inH(6,10)||inH(16,23)?7:4,every:[3,8],when:()=>inH(5,23.5),stay:[30,75],say:()=>['Kopi hitam satu, Bang!','Dewan naik gaji lagi?','Ngutang dulu ya','Pisang gorengnya masih?','Skor bolanya berapa?','Kopinya mantap']}]}};
-function kdpOrang(b,C,A){return C.tetap.map(([x,z,y,dd,j])=>{const p=j===1?person({shirt:'#6f7550',pants:'#3b3f2e',type:.45}):j===2?person({shirt:'#a8905c',pants:'#8a744a',type:.45}):j===3?person({shirt:'#3f7a4f',pants:'#3a3f4a',type:.45}):person({shirt:'#26242b',pants:'#24262c',type:.45});
-  if(typeof kgNpcGanti==='function'&&j!==1&&j!==3)kgNpcGanti(p,j===2?'pns':'mafia');const P=LW(b,x,z);p.position.set(P[0],y,P[1]);p.rotation.y=b.ry||0;world.add(p);if(dd){sitDown(p);wait(.1,()=>{sitDown(p);p.position.y=y})}return p})}
+function kdpOrang(b,C,A){return C.tetap.map(([x,z,y,dd,j,ry=0])=>{const p=typeof j==='object'?person(j):j===1?person({shirt:'#6f7550',pants:'#3b3f2e',type:.45}):j===2?person({shirt:'#a8905c',pants:'#8a744a',type:.45}):j===3?person({shirt:'#3f7a4f',pants:'#3a3f4a',type:.45}):person({shirt:'#26242b',pants:'#24262c',type:.45});
+  if(typeof kgNpcGanti==='function'&&j!==1&&j!==3&&typeof j!=='object')kgNpcGanti(p,j===2?'pns':'mafia');const P=LW(b,x,z);p.position.set(P[0],y,P[1]);p.rotation.y=(b.ry||0)+ry;world.add(p);if(dd){sitDown(p);wait(.1,()=>{sitDown(p);p.position.y=y})}return p})}
 function kdpPasang(b){const C=KDP.C[b.name],A=C&&KDP.A[b.name];if(!A||!A.sc||!b.g||b.gone)return;const[X,Z,ry]=C.p;
   /* geser ke letak rancangan; kalau dipindah jauh lewat Editor Peta, dibiarkan */
-  if(Math.hypot(b.x-X,b.z-Z)<1){b.x=X;b.z=Z;b.ry=ry;if(b.at)b.at=[X,Z];b.g.position.x=X;b.g.position.z=Z;b.g.rotation.y=ry}
+  if(Math.hypot(b.x-X,b.z-Z)<(C.jauh||1)){b.x=X;b.z=Z;b.ry=ry;if(b.at)b.at=[X,Z];b.g.position.x=X;b.g.position.z=Z;b.g.rotation.y=ry}
   for(const o of b.g.children)o.visible=false;const m=new THREE.Group();m.userData.keep=1;m.position.y=KDP.gy;b.g.add(m);
-  glbPasang(A.sc,m,b.id,/tulisan|tinta|bunga|lampu|karpet|kertas|ubin|terakota|air/);for(const[x,y,z,w,d]of C.kolam)kolamCahaya(m,x,y,z,w,d);
+  A.m=m;A.atas=null;glbPasang(A.sc,m,b.id,C.halus||/tulisan|tinta|bunga|lampu|karpet|kertas|ubin|terakota|air/);for(const[x,y,z,w,d]of C.kolam)kolamCahaya(m,x,y,z,w,d);
   A.daun=C.eng?[-1,1].map(s=>glbPintu(A.sc,s<0?'PintuKiri':'PintuKanan',m,C.eng[0]+s*C.eng[1],C.eng[2],b.id)):null;
   if(C.f==='satpol'){const g=new THREE.Group();g.userData.keep=1;g.position.y=1.48;m.add(g);glbPintu(A.sc,'Gulung',g,0,0,b.id).position.y=-1.48;b.garasi={x:-1.2,w:1.6,h:1.38,door:g}}
-  b.w=C.w;b.d=C.d;const i=RECTS.indexOf(b.R);if(i>=0)RECTS.splice(i,1);b.R=mkRect(b.x,b.z,C.R[0],C.R[1],b.ry||0);RECTS.push(b.R);b.top=C.top;const D=C.muka[1];b.door=LW(b,D[0],D[1]);if(C.f==='warkop')b.dalam=1;
+  b.w=C.w;b.d=C.d;const i=RECTS.indexOf(b.R);if(i>=0)RECTS.splice(i,1);b.R=mkRect(b.x,b.z,C.R[0],C.R[1],b.ry||0);RECTS.push(b.R);b.top=C.top;const D=C.muka[1];b.door=LW(b,D[0],D[1]);if(C.f==='warkop'||C.dalam)b.dalam=1;
   A.b=b;A.C=C;if(A.V)return;A.buka=0;A.V=[];A.org=kdpOrang(b,C,A);if(typeof visLoop!=='function')return;
   for(const t of C.tamu){visLoop(b,Object.assign({y:C.lt+.02,path:(bb,sp)=>{const M=C.muka.map(q=>LW(bb,q[0],q[1]));return[visRoad(M[0]),...M,...(sp.lewat||[[0+(C.eng?C.eng[0]:0),Math.min(sp.z,C.muka[C.muka.length-1][1])]]).map(q=>LW(bb,q[0],q[1])),LW(bb,sp.x,sp.z)]}},t));A.V.push(VIS[VIS.length-1])}}
 /* ---------- plaza, taman, jalan aspal kecil ---------- */
@@ -45,11 +45,11 @@ function kdpPlaza(sc){const m=new THREE.Group();m.userData.keep=1;m.position.set
   for(const[x,z,w,d,r]of[[9.4,18.3,1.3,1.3,0],[20.1,12.35,1.8,1.8,0],[12.95,22.75,1.4,1.4,0],[15.9,22.35,3,.6,.78],[7,20,2,.5,-Math.PI/2],[13.85,14.72,1.1,1.8,.42]])RECTS.push(mkRect(x,z,w,d,r));
   if(!PKM.kain){PKM.kain=kainBendera();PKM.mk=new THREE.MeshToonMaterial({vertexColors:true,side:THREE.DoubleSide,gradientMap:gm});PKM.mk.userData.shared=1}
   const k=new THREE.Mesh(PKM.kain.geo,PKM.mk);k.scale.setScalar(1.9);k.position.set(9.4-14+.04,4.8,18.3-17);k.castShadow=true;k.userData.keep=1;const tp=new THREE.LineLoop(PKM.kain.tepi,new THREE.LineBasicMaterial({color:'#221a16'}));tp.raycast=()=>{};k.add(tp);m.add(k);KDP.kain=k}
-const kdpPijak=(C,lx,lz)=>{if(Math.abs(lx)<C.lx&&lz>-2.4)for(const[z,y]of C.h)if(lz<z)return y+.02;return .04};
+const kdpPijak=(C,lx,lz,V)=>{const r=C.pijak&&C.pijak(lx,lz,V);if(r!=null&&r!==undefined&&C.pijak)return r;if(Math.abs(lx)<C.lx&&lz>-2.4)for(const[z,y]of C.h)if(lz<z)return y+.02;return .04};
 function kdpTik(dt){const cx=camera.position.x,cz=camera.position.z;
-  for(const n in KDP.A){const A=KDP.A[n],b=A.b,C=A.C;if(!b||!b.g||!b.g.parent||b.gone)continue;const dekatKam=Math.hypot(b.x-cx,b.z-cz)<60,buka=inH(C.jaga[0],C.jaga[1]);for(const p of A.org)p.visible=buka&&dekatKam;
-    const f=b.ry||0,c=Math.cos(f),s=Math.sin(f);let dekat=false;const cek=(p,naik)=>{const x=p.position.x-b.x,z=p.position.z-b.z,lx=c*x-s*z,lz=s*x+c*z;if(C.eng&&Math.abs(lx-C.eng[0])<.7&&lz>C.eng[2]-.6&&lz<C.eng[2]+.95)dekat=true;if(naik)p.position.y+=(kdpPijak(C,lx,lz)-p.position.y)*Math.min(1,dt*13)};
-    for(const V of A.V)for(const q of V.ppl)if(q.p&&q.p.parent&&q.st!=='stay')cek(q.p,1);if(typeof me!=='undefined'&&me&&me.o&&me.o.visible)cek(me.o,0);
+  for(const n in KDP.A){const A=KDP.A[n],b=A.b,C=A.C;if(!b||!b.g||!b.g.parent||b.gone)continue;const dekatKam=Math.hypot(b.x-cx,b.z-cz)<60,buka=typeof C.jaga==='function'?C.jaga():inH(C.jaga[0],C.jaga[1]);for(const p of A.org)p.visible=buka&&dekatKam;
+    const f=b.ry||0,c=Math.cos(f),s=Math.sin(f);let dekat=false;const cek=(p,naik,V)=>{const x=p.position.x-b.x,z=p.position.z-b.z,lx=c*x-s*z,lz=s*x+c*z;if(C.eng&&Math.abs(lx-C.eng[0])<.7&&lz>C.eng[2]-.6&&lz<C.eng[2]+.95&&!(V&&(V.c.atas||V.c.luar)))dekat=true;if(naik){const y=kdpPijak(C,lx,lz,V);if(Math.abs(y-p.position.y)>.8)p.position.y=y;else p.position.y+=(y-p.position.y)*Math.min(1,dt*13)}};
+    for(const V of A.V)for(const q of V.ppl)if(q.p&&q.p.parent&&q.st!=='stay')cek(q.p,1,V);if(typeof me!=='undefined'&&me&&me.o&&me.o.visible)cek(me.o,0);
     if(A.daun){A.buka+=((dekat?1:0)-A.buka)*Math.min(1,dt*6);A.daun[0].rotation.y=-1.65*A.buka;A.daun[1].rotation.y=1.65*A.buka}
     if(C.f==='warkop'&&A.org[0]){const L=A.org[0].userData.limbs;if(L){L.aL.rotation.x=-.9+Math.sin(T*2)*.2;L.aR.rotation.x=-.9+Math.sin(T*2.6+1)*.35}}}
   if(KDP.kain&&PKM.kain&&T-(PKM.tkain||0)>.024&&Math.hypot(9.4-cx,18.3-cz)<70){PKM.tkain=T;PKM.kain.gerak(T)}}

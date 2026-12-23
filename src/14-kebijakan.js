@@ -44,7 +44,7 @@ function stall(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
 function pasarMalam(){const kb=named['Kantor Bupati'],dp=named['Gedung DPRD'],ms=B.find(b=>b.kind==='masjid');PM.until=S.cal+2;S.kas-=2;S.apprMod+=4;
   const pts=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.3,r=3.6;pts.push([RC[0]+Math.cos(a)*r,RC[1]+Math.sin(a)*r,-a+Math.PI/2])}
   for(const b of[kb,dp])if(b)for(const lx of[-2.2,2.2]){const P=frontOf(b,lx,2.4);pts.push([P[0],P[1],(b.ry||0)+Math.PI])}
-  if(ms)for(const lx of[-1,1]){const f=ms.ry||0,P=[ms.x+Math.cos(f)*lx*(ms.w/2+1.4),ms.z-Math.sin(f)*lx*(ms.w/2+1.4)];pts.push([P[0],P[1],f])}
+  if(ms&&ms.pmTitik)for(const q of ms.pmTitik){const P=LW(ms,q[0],q[1]);pts.push([P[0],P[1],ms.ry||0])}else if(ms)for(const lx of[-1,1]){const f=ms.ry||0,P=[ms.x+Math.cos(f)*lx*(ms.w/2+1.4),ms.z-Math.sin(f)*lx*(ms.w/2+1.4)];pts.push([P[0],P[1],f])}
   PM.stalls=pts.map(([x,z,ry])=>stall(x,z,ry));
   for(let i=0;i<16;i++){const p=person();const s0=PM.stalls[Math.floor(Math.random()*PM.stalls.length)].position;p.position.set(s0.x+(Math.random()-.5)*2,.04,s0.z+1.2);world.add(p);PM.ppl.push(p)}
   const roam=p=>{if(!pmActive()||!p.parent)return;const t=PM.stalls[Math.floor(Math.random()*PM.stalls.length)],f=t.rotation.y,T=[t.position.x+Math.sin(f)*1.3+(Math.random()-.5)*.6,t.position.z+Math.cos(f)*1.3+(Math.random()-.5)*.6];
