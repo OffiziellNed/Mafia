@@ -862,7 +862,7 @@ function placeAt(b,x,z,ry){if(!b)return;const i=RECTS.indexOf(b.R);if(i>=0)RECTS
     const o=Object.assign({},b,{kind:'deret',v:'ruko',name,x,z,w:uw,d:ud,ry,uw,ud,units:[{x:0,z:0,ry:0}],at:[x,z],shops:null,R:mkRect(x,z,uw+.1,ud+.4,ry)});RECTS.push(o.R);named[name]=o;if(i===0)B[idx]=o;else B.push(o)})}}
 /* batch5: Cafe Bintang & Pangkalan Ojek dihapus (slot B tetap, save-safe: ditandai gone), lahannya + Showroom lama jadi Showroom & Bengkel Jaya */
 /* gerobak di belakang Kantor Bupati dihapus → parkiran kompleks (93); RECT dibiarkan supaya lahannya tidak diisi benda lain */
-for(const n of['Gerobak Bakso Pak Kumis','Kopi Keliling Polres']){const b=named[n];if(b){b.gone=1;b.kind='hapus';b.tag=null;delete named[n]}}
+for(const n of['Gerobak Bakso Pak Kumis','Kopi Keliling Polres','Kompleks Dinas Kota'/* jadi Plaza Rakyat (96) */]){const b=named[n];if(b){b.gone=1;b.kind='hapus';b.tag=null;delete named[n]}}
 {const GONE=['(lahan showroom)','Pangkalan Ojek'];for(const b of B)if(GONE.includes(b.name)){rmR(b);b.gone=1;b.kind='hapus';b.tag=null;b.name='(lahan showroom)';b.owner=b.own0='Pemerintah'}
   GONE.forEach(n=>delete named[n]);
   const sh=B.find(b=>b.kind==='show');if(sh){rmR(sh);const f=-Math.PI/2;
@@ -955,7 +955,7 @@ if(GATE){const g=new THREE.Group(),{p,nx,nz}=GATE;g.position.set(p[0]-3,0,p[1]);
 {const cv=document.createElement('canvas');cv.width=cv.height=256;const c2=cv.getContext('2d');c2.fillStyle='#b9aa88';c2.fillRect(0,0,256,256);
   for(let y=0;y<256;y+=32){let x=-((y/32)%2)*26;while(x<256){const w=36+rnd()*44;c2.fillStyle=pick(['#e3d6b8','#d9caa8','#eadfc6','#d2c19c','#e8dcc0','#ddd0b0']);c2.fillRect(x+2,y+2,w-4,28);x+=w}}
   const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;const CS=.5,cells=new Set();
-  ['Kantor Bupati','Gedung DPRD','Masjid Agung','Gereja Bethel','Pengadilan Negeri','Kejaksaan Negeri','Rumah Dinas Bupati','Kompleks Dinas Kota'].forEach(n=>{const b=named[n];if(!b)return;const f=b.ry||0,r=n==='Masjid Agung'?30:Math.max(b.w,b.d)/2+4;
+  ['Kantor Bupati','Gedung DPRD','Masjid Agung','Gereja Bethel','Pengadilan Negeri','Kejaksaan Negeri','Rumah Dinas Bupati','Kompleks Dinas Kota'].forEach(n=>{const b=named[n]||B.find(b=>b.name===n);if(!b)return;const f=b.ry||0,r=n==='Masjid Agung'?30:Math.max(b.w,b.d)/2+4;
     for(const sg of[1,-1])blockCells(b.x+Math.sin(f)*sg*(b.d/2+1.3),b.z+Math.cos(f)*sg*(b.d/2+1.3),b.x,b.z,r,cells)});
   const fp=[],fu=[],fi=[];let fn=0;cells.forEach(k=>{const[i,j]=k.split(',').map(Number),x0=i*CS-CS/2-.03,z0=j*CS-CS/2-.03,x1=x0+CS+.06,z1=z0+CS+.06;
     fp.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);fu.push(x0/7,-z0/7,x1/7,-z0/7,x1/7,-z1/7,x0/7,-z1/7);fi.push(fn,fn+2,fn+1,fn,fn+3,fn+2);fn+=4});
@@ -963,7 +963,7 @@ if(GATE){const g=new THREE.Group(),{p,nx,nz}=GATE;g.position.set(p[0]-3,0,p[1]);
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(fu,2));fg.setIndex(fi);fg.computeVertexNormals();
   window.PLZM=pm;const plz=new THREE.Mesh(fg,pm);plz.position.y=-.035;plz.receiveShadow=true;plz.raycast=()=>{};world.add(plz);PLZ=cells;
   const rg=new THREE.Group();['Kantor Bupati','Gedung DPRD','Gereja Bethel'].forEach(n=>{const b=named[n];if(!b)return;const f=b.ry||0;for(const sd of[-1,1]){const x=b.x+Math.sin(f)*(b.d/2+2.2)+Math.cos(f)*sd*(b.w/2+.6),z=b.z+Math.cos(f)*(b.d/2+2.2)-Math.sin(f)*sd*(b.w/2+.6);
-    if(!valid(x,z,.35))continue;placed.push([x,z,.4]);if(n==='Gereja Bethel')continue;/* tiang depan gereja dihapus (tempat tetap dipesan supaya tata letak tidak bergeser) */box(rg,.5,.25,.5,'#efe9dc',x,0,z);add(CYL(.15,.18,2.3,10),'#f4efe4',rg,x,1.4,z,{});box(rg,.48,.2,.48,'#efe9dc',x,2.55,z)}});mergeGroup(rg);world.add(rg)}
+    if(!valid(x,z,.35))continue;placed.push([x,z,.4]);if(n==='Gereja Bethel'||n==='Gedung DPRD')continue;/* tiang depan gereja & DPRD dihapus (tempat tetap dipesan supaya tata letak tidak bergeser) */box(rg,.5,.25,.5,'#efe9dc',x,0,z);add(CYL(.15,.18,2.3,10),'#f4efe4',rg,x,1.4,z,{});box(rg,.48,.2,.48,'#efe9dc',x,2.55,z)}});mergeGroup(rg);world.add(rg)}
 {const tp=named['TPU Kampung Bawah'];if(tp){const grp=[tp,...B.filter(b=>['Toko Bunga Ziarah','Warung Soto Pak Min','Ukir Batu Nisan','Isi Ulang Air Galon','Jahit & Permak Bu Tini'].includes(b.name)&&Math.hypot(b.x-tp.x,b.z-tp.z)<14)],pts=[];
   grp.forEach(b=>corners(mkRect(b.x,b.z,b.w+(b===tp?3:2.2),b.d+(b===tp?3:2.2),b.ry||0)).forEach(p=>pts.push(p)));
   const P=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of P.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}

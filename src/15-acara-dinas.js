@@ -80,7 +80,7 @@ function kandidat(){if(S.kand&&S.kand.length)return S.kand;const L=[],seen=new S
   put('aparat','Suryadi Lubis','Kepala Satpol PP');put('aparat','Hendrik Pane, S.H.','Jaksa di Kejaksaan Negeri');put('aparat','Kol. (Purn) Sugeng','mantan Dandim');
   ag('Polisi lepas dinas').slice(0,2).forEach(n=>put('aparat','Bripka '+n.split(' ')[0],'polisi Polres Tanjung Sari'));
   /* birokrat */
-  put('birokrat','Drs. Haryanto','Sekretaris Daerah');put('birokrat','Ir. Siti Rahma','Kabid di Kompleks Dinas Kota');put('birokrat','Agus Wibowo, S.E.','Kabag Keuangan Pemkot');
+  put('birokrat','Drs. Haryanto','Sekretaris Daerah');put('birokrat','Ir. Siti Rahma','Kabid di Pemkot Tanjung Sari');put('birokrat','Agus Wibowo, S.E.','Kabag Keuangan Pemkot');
   ag('PNS Pemkot').slice(0,2).forEach(n=>put('birokrat',n,'PNS Pemkot'));
   /* pengusaha: pemilik usaha yang ada di peta */
   const OW=['Koh Liem','H. Darto','Bu Wenny','Robert Simanjuntak','Hj. Nur Aini','Pak Gunawan'];let oi=0;

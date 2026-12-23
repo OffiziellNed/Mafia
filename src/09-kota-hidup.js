@@ -200,7 +200,7 @@ function stepRandomFire(dt){if(!S.role)return;fireT-=dt;if(fireT>0)return;fireT=
   const b=L[Math.floor(Math.random()*L.length)];log('Kebakaran di '+b.name+'! Warga panik, damkar dipanggil.','hot');fire(b,12)}
 // ---- warga belanja di UMKM ----
 let shopT=4;
-function stepShop(dt){if(!S.role||!agents)return;shopT-=dt;if(shopT>0)return;shopT=2.5;const SH=B.filter(b=>['umkm','umkmP','pkl','lapak'].includes(b.kind)&&b.g&&b.g.parent&&b.g.visible);
+function stepShop(dt){if(!S.role||!agents)return;shopT-=dt;if(shopT>0)return;shopT=2.5;const SH=B.filter(b=>['umkm','umkmP','pkl','lapak'].includes(b.kind)&&!b.dalam&&b.g&&b.g.parent&&b.g.visible);
   for(let tries=0;tries<6;tries++){const a=agents[Math.floor(Math.random()*agents.length)];if(!a||a.kind!=='p'||a.dead||a.st!=='out'||a.follow||(a.q&&a.q.length)||a.qw>0)continue;const P=a.o.position,s0=SH.find(b=>Math.hypot(b.x-P.x,b.z-P.z)<7);if(!s0)continue;
     const F=frontOf(s0,(Math.random()-.5)*.8,.75),nm=s0.name;a.q=[F,[F[0],F[1],3+Math.random()*3,0,()=>bubble(a.o,pick(['Beli satu, Bang','Berapa?','Yang ini ya','Bungkus!','Kembaliannya ambil aja']),1.6)],[P.x,P.z,0]];break}}
 // ---- pesawat amfibi ----
