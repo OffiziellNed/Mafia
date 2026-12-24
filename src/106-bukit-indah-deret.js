@@ -33,6 +33,9 @@ const DR=['a','b','c','d'].map((k,i)=>{const s=i%2?1:-1,n='Rumah Deret 1'+k;C[n]
  tamu:[{seats:()=>C[n].ks||(C[n].ks=[-.62,-.24].map(q=>({x:s*q,z:-.72,ry:0,lewat:[[s*.2,.2],[s*(q+.18),-.42]]}))),y:.01,max:()=>inH(17,23)?2:1,every:[12,32],when:()=>inH(5,23.5),stay:[45,120],say:()=>['Assalamualaikum!','Main bulu tangkis yuk','Masak apa hari ini?','Tetangga sebelah ramai ya']}]};return n});
 BKI.C=C;
 /* ---------- pelengkap setelah kdpPasang ---------- */
+/* bendera kain berkibar di dua rumah dinas (kain & gerak dipakai bersama puskesmas, polres, DPRD); ry = arah rumahnya */
+function kibar(m,x,y,z,ry){if(!PKM.kain){PKM.kain=kainBendera();PKM.mk=new THREE.MeshToonMaterial({vertexColors:true,side:THREE.DoubleSide,gradientMap:gm});PKM.mk.userData.shared=1}
+  const k=new THREE.Mesh(PKM.kain.geo,PKM.mk);k.scale.setScalar(1.25);k.position.set(x,y,z);k.rotation.y=ry;k.castShadow=true;k.userData.keep=1;const tp=new THREE.LineLoop(PKM.kain.tepi,new THREE.LineBasicMaterial({color:'#221a16'}));tp.raycast=()=>{};k.add(tp);m.add(k)}
 function lengkap(b){const c=C[b.name],A=KDP.A[b.name];if(!A||!A.m||!b.g||b.gone)return;
   /* lampu kedip bangunan lama (beachLights) disalakan lagi tiap frame oleh TWINK walau induknya disembunyikan → buang */
   for(let i=TWINK.length-1;i>=0;i--){const o=TWINK[i].m;for(let p=o;p;p=p.parent)if(p===b.g){o.parent.remove(o);TWINK.splice(i,1);break}}
@@ -55,6 +58,7 @@ const sapu=[],bersih=L=>{const f=()=>{L.forEach(clearArea);const Z=new THREE.Mat
 wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.bki||u.polisi||jalan.has(o))continue;if(sapu.some(r=>dRect(r,o.position.x,o.position.z)<.05)){PARKV.delete(o);world.remove(o)}}});
 const orang=(x,z,y,ry,dd,p,jam)=>{p.position.set(x,y,z);p.rotation.y=ry;world.add(p);if(dd){sitDown(p);wait(.1,()=>{sitDown(p);p.position.y=y})}BKI.org.push({p,jam});return p};
 glbMuat('halaman-elit.glb',sc=>{const X=9.5,m=BKI.m.elit=KPR.halaman(sc,X,0,0,(cari('Rumah Elit 6')||{}).id,.062);
+  kibar(m,11.92,2.58,-5.15,PI);kibar(m,12.3,2.48,-.81,H);
   for(const[x,z]of[[-11.1,.1],[-7.2,.1],[-3.95,.1],[-1.7,.1],[1.2,.1],[12.25,5]])kolamCahaya(m,x,.075,z,2.6,2.4);kolamCahaya(m,10.65,.1,5.5,3.4,1.6);
   for(const[x,z,w,d]of[[-2.9,-.75,1.5,1.5],[-6.3,-.75,1.5,.8],[-8.1,-.7,1.6,.5],[-10.1,-.75,1.4,.8],[10.65,5.05,2.9,.5],[9.75,3.75,.9,.8],[11.6,3.8,1.1,1.1]])RECTS.push(mkRect(X+x,z,w,d,0));
   const L=[mkRect(9.4,0,25,1.6,0),mkRect(3.95,4.8,5,3,0),mkRect(7.4,3.2,8.6,6,0),mkRect(6.4,-4.7,18.8,3.2,0),mkRect(19,-4.7,6,3.2,0),mkRect(20.3,2.2,4.6,7.6,0)];bersih(L);sapu.push(...L);
@@ -83,6 +87,7 @@ HOME.pemerintah='Rumah Dinas Bupati';
 const tik=dt=>{const cx=camera.position.x,cz=camera.position.z,hujan=RAIN.on&&RAIN.k>.3;
   if(BKI.main){const[p,q]=BKI.main,k=BKI.kok,on=p.visible;k.visible=on;if(on){const u=T/1.15,i=Math.floor(u),f=u-i,s=i%2?-1:1,za=-.85+Math.sin(i*2.3)*.35,zb=-.85+Math.sin((i+1)*2.3)*.35;k.position.set(35.55-s*1.05+s*2.1*f,.95+Math.sin(f*PI)*1.05,za+(zb-za)*f);k.rotation.z=s*(f<.5?-1:1)*1.2;
     for(const[o,sd]of[[p,1],[q,-1]]){const pukul=s===sd?f:f-1,L=o.userData.limbs,tz=s===sd?za:zb;o.position.z+=(tz-o.position.z)*Math.min(1,dt*3.5);if(L){L.aR.rotation.x=-.7-2*Math.exp(-pukul*pukul*30);L.aL.rotation.x=-.35;const g=Math.sin(T*9)*Math.min(.45,Math.abs(tz-o.position.z)*2);L.lL.rotation.x=g;L.lR.rotation.x=-g}}}}
+  if(PKM.kain&&T-(PKM.tkain||0)>.024&&Math.hypot(19.4-cx,-1-cz)<70){PKM.tkain=T;PKM.kain.gerak(T)}
   BKI.t-=dt;if(BKI.t>0)return;BKI.t=1;HOME.aparat=S.pangkat>=6?'Rumah Dinas Kapolres':'Polres Tanjung Sari';
   for(const o of BKI.org)o.p.visible=!hujan&&o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
   /* rumah terbakar/diganti: penghuni & pengunjung berhenti */const rd=B.find(b=>b.name==='Rumah Deret 1'&&!b.gone);for(const n of DR){const A=KDP.A[n];if(A&&A.u&&!rd&&A.u.g.parent)world.remove(A.u.g)}
