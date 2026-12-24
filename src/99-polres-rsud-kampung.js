@@ -51,7 +51,7 @@ glbMuat('halaman-polres.glb',sc=>{const O={x:41.2,z:17,ry:-H},m=halaman(sc,O.x,O
   for(const[x,z]of[[-6.75,.9],[-2.1,2.12],[4.62,1.7],[6.95,-2.1]])kolamCahaya(m,x,.06,z,2.6,2.6);
   for(const[x,z,w,d]of[[-2.72,1.72,.7,1],[-4,1.98,1.8,.5],[-6.2,1.55,1,.7],[5.55,-1.95,1.3,.6],[5.57,.1,1.1,2.1],[6.45,-.6,.7,1.9]]){const q=W(x,z);RECTS.push(mkRect(q[0],q[1],w,d,O.ry))}
   const v=vehicle('polisi'),q=W(5.57,.12);v.position.set(q[0],.05,q[1]);v.rotation.y=O.ry;world.add(v);
-  for(const[x,z,w]of[[6.42,-.1,'#e9e4d8'],[6.42,-1.2,'#3f7fb5']]){const q=W(x,z);vespa(q[0],q[1],O.ry,w)}
+  /* motor dinas: moge polisi (102) */
   if(!PKM.kain){PKM.kain=kainBendera();PKM.mk=new THREE.MeshToonMaterial({vertexColors:true,side:THREE.DoubleSide,gradientMap:gm});PKM.mk.userData.shared=1}
   const k=new THREE.Mesh(PKM.kain.geo,PKM.mk);k.scale.setScalar(1.35);k.position.set(-2.69,3.3,1.72);k.castShadow=true;k.userData.keep=1;const tp=new THREE.LineLoop(PKM.kain.tepi,new THREE.LineBasicMaterial({color:'#221a16'}));tp.raycast=()=>{};k.add(tp);m.add(k);KPR.kain=k;
   clearArea(mkRect(41.3,17,6,14.2,0))});

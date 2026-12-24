@@ -87,7 +87,7 @@ const IDLE=new Map();let idleChatCD=0;
 const IDLE_CHAT=['Eh, udah denger belum?','Harga cabe naik lagi…','Panas banget hari ini','Hahaha, iya bener!','Nanti malam nonton futsal?','Anakmu udah kerja?','Katanya mau ada demo lagi','Duh, gajian masih lama'];
 const nearStall=o=>KD.pecel&&(Math.hypot(o.position.x+5.25,o.position.z-59.6)<1.6||Math.hypot(o.position.x+7.6,o.position.z-59.9)<1.2);
 function idlePick(o,E,sit){const L=o.userData.limbs;
-  if(sit){if(nearStall(o))return rpk(['makan','makan','makan','minum','ngobrol']);return rpk(['hp','ngobrol','santai','minum'])}
+  if(sit){if(Math.hypot(o.position.x-30,o.position.z-48)<5.6)return rpk(['minum','minum','ngobrol','ngobrol','hp']);/* Kafe Apung */if(nearStall(o))return rpk(['makan','makan','makan','minum','ngobrol']);return rpk(['hp','ngobrol','santai','minum'])}
   let pal=null;for(const[q,F]of IDLE)if(q!==o&&F.own&&!F.sit&&q.position.distanceTo(o.position)<1.8){pal=q;break}
   if(pal&&Math.random()<.6)return'ngobrol';return rpk(['hp','hp','garuk','regang','lihat','lihat','goyang','santai','kipas'])}
 const IDUR={hp:[5,10],garuk:[1.6,2.6],regang:[2,2.6],lihat:[3,5],goyang:[4,7],santai:[4,8],kipas:[3,5],ngobrol:[4,8],makan:[6,12],minum:[2,3]};

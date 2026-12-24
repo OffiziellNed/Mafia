@@ -53,7 +53,7 @@ const U=[
  ['gudang','Gudang Pelabuhan B',42,37.5,3.6,2.2,{c:'#8d8f86'}],['show','Showroom Mobil Jaya',41.5,30.5,2.8,3,{road:1}],['puskes','Puskesmas Pabrik',-3,-12,2.4,1.7],
  ['ikan','Pasar Ikan Tanjung',51.5,18,5,3.6,{beach:1}],['cafe',C[4],51.5,30,2.2,1.8,{beach:1}],
  // 5. kawasan elit
- ['dinas','Rumah Dinas Bupati',14,-1,5,2.8],['dinas','Rumah Dinas Kapolres',20,3.5,3,3],['hotel','Hotel Samudra',8,-3.5,3.4,3.2,{road:1}],
+ ['dinas','Rumah Dinas Bupati',14,-1,5,2.8],['dinas','Rumah Dinas Kapolres',20,3.5,3,3],['hotel','Apartement Samudera',8,-3.5,3.4,3.2,{road:1}],
  ['club','Club Neon Biru',0,3.5,3,2.8,{road:1}],['karaoke','Karaoke Bintang Malam',-5,-3,3,2.4],['cafe','Restoran Bu Tini',8,3.5,2.4,1.8],['cafe',C[0],20,-4,2.6,2],
  // jalan utama & ekonomi
  ['spbu','SPBU Jalan Utama',10,30,6,5,{road:1}],['cafe',C[2],13,37,1.6,1.8],['cafe',C[3],40.5,27.5,1.6,1.6],['cafe',C[5],27,46,1.6,1.4],
@@ -1069,7 +1069,7 @@ if(MERGEB)Object.values(TCHS).forEach(g=>mergeGroup(g));
 {const fg=new THREE.Group(),ND0=Object.values(ND),used=[];let k=0;
   EDGES.forEach(e=>{if(e.out)return;const SS=sides(e.pts,3.45);for(const side of SS)for(let i=8;i<e.pts.length-8;i+=14+(k++%7)){const[x,z]=side[i];
     if(ND0.some(n=>Math.hypot(n[0]-x,n[1]-z)<4.2)||md(x,z,RIVP)<3.4||placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+.6)||used.some(p=>Math.hypot(p[0]-x,p[1]-z)<3)||RECTS.some(q=>dRect(q,x,z)<.15)||gd(RG,x,z,3)<1.55||B.some(b=>b.kind==='spbu'&&dRect(mkRect(b.x,b.z,b.w+4,b.d+4,b.ry||0),x,z)<.01))continue;
-    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);{const kb=B.find(b=>b.name==='Kantor Bupati');if(kb){const f=kb.ry||0,dx=x-kb.x,dz=z-kb.z,lx=dx*Math.cos(f)-dz*Math.sin(f),lz=dx*Math.sin(f)+dz*Math.cos(f);if((Math.abs(lx)<2&&lz>1.5&&lz<4.6)||(lx>3.2&&lx<6&&lz>-1.4&&lz<3.4)||(lx>-7&&lx<-3.3&&lz>-3&&lz<2.2))continue}}/* halaman & tangga Kantor Bupati (89) */if((x>36.5&&x<40&&z>9.5&&z<24.6)||(x>45&&x<48&&z>9.5&&z<24.2)||(x>33.5&&x<47.5&&z>61.5&&z<65)||(Math.abs(x+3.15)<2.3&&(Math.abs(z-43.2)<1.6||Math.abs(z-60.8)<1.6)))continue;/* muka Polres & Rutan, RSUD, mulut gang kampung (99), Minimarket (101) */
+    used.push([x,z]);const a=e.pts[i],ry=Math.atan2(a[0]-x,a[1]-z),t=Math.floor(Math.random()*5);{const kb=B.find(b=>b.name==='Kantor Bupati');if(kb){const f=kb.ry||0,dx=x-kb.x,dz=z-kb.z,lx=dx*Math.cos(f)-dz*Math.sin(f),lz=dx*Math.sin(f)+dz*Math.cos(f);if((Math.abs(lx)<2&&lz>1.5&&lz<4.6)||(lx>3.2&&lx<6&&lz>-1.4&&lz<3.4)||(lx>-7&&lx<-3.3&&lz>-3&&lz<2.2))continue}}/* halaman & tangga Kantor Bupati (89) */if((x>36.5&&x<40&&z>9.5&&z<24.6)||(x>45&&x<48&&z>9.5&&z<24.2)||(x>10.9&&x<18.5&&z>2.5&&z<6.9)||(x>27.5&&x<37.5&&z>41.5&&z<46)||(x>33.5&&x<47.5&&z>61.5&&z<65)||(Math.abs(x+3.15)<2.3&&(Math.abs(z-43.2)<1.6||Math.abs(z-60.8)<1.6)))continue;/* muka Polres & Rutan, RSUD, mulut gang kampung (99), Minimarket (101) */
     if(t===0){add(CYL(.15,.13,.42,10),'#3f8a5e',fg,x,.21,z,{});add(CYL(.16,.16,.05,10),'#2f6b4e',fg,x,.44,z,{edge:false})}
     else if(t===1){add(CYL(.08,.09,.32,8),'#d23b2e',fg,x,.16,z,{});add(SPH0(.08),'#d23b2e',fg,x,.34,z,{edge:false});box(fg,.22,.05,.05,'#f6f4ef',x,.2,z,{ry,edge:false,cs:false})}
     else if(t===2){bangkuTaman(fg,x,z,ry)}/* kursi taman: model 3D (02x-bangku.js) */
