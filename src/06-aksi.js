@@ -174,9 +174,9 @@ BA.billboard=[{r:'G',l:'Pasang baliho pencitraan',s:'Kepuasan naik',e:{kas:-2,ap
   {r:'M',l:'Iklan bisnis kedok',s:'Cuci citra bisnis keluarga',e:{w:-1,heat:-4},cd:3,ok:'Baliho "Wiranata Group" naik. Warga mengira itu perusahaan bersih.',fn(b){b.setAd('WIRANATA GROUP','Membangun Tanjung Sari','#1d1b1a','#e3b23c')}},
   {r:'P',l:'Coret-coret baliho',e:{heat:2,dendam:2},ok:'Baliho di {n} dicoret. Pesannya jelas: wilayah ini ada yang pegang.',fn(b){b.setAd('#@!%','WILAYAH KAMI','#5d5a55','#ff4f4f')}},
   {r:'A',l:'Turunkan baliho liar',e:{prestasi:2},ok:'Baliho tanpa izin diturunkan.',fn(b){b.setAd('DISEWAKAN','Hubungi 0812-xxxx','#f6f4ef','#2b2420')}}];
-BA.syahbandar=[{r:'G',l:'Ekspor hasil bumi (kapal tanker berangkat)',s:'Kas +8, lapangan kerja',e:{kas:8,appr:1,unemp:-.4},cd:4,ok:'Kapal tanker berangkat membawa hasil bumi Tanjung Sari.',fn(){voyage('ekspor')}},
-  {r:'G',l:'Impor beras & BBM',s:'Harga turun, rakyat senang',e:{kas:-5,appr:2.5},cd:4,ok:'Kapal tanker berangkat menjemput beras & BBM impor.',fn(){voyage('impor')}},
-  {r:'M',l:'Titip barang selundupan di tanker',e:{w:5,heat:10},cd:5,ok:'Kontainer "kosong" ikut naik ke kapal. Syahbandar pura-pura tidak lihat.',fn(){voyage('selundup')}},
+BA.syahbandar=[{r:'G',l:'Ekspor hasil bumi (kapal barang berangkat)',s:'Kas +8, lapangan kerja',e:{kas:8,appr:1,unemp:-.4},cd:4,ok:'Kapal barang berangkat membawa hasil bumi Tanjung Sari.',fn(){voyage('ekspor')}},
+  {r:'G',l:'Impor beras & BBM',s:'Harga turun, rakyat senang',e:{kas:-5,appr:2.5},cd:4,ok:'Kapal barang berangkat menjemput beras & BBM impor.',fn(){voyage('impor')}},
+  {r:'M',l:'Titip barang selundupan di kapal barang',e:{w:5,heat:10},cd:5,ok:'Kontainer "kosong" ikut naik ke kapal. Syahbandar pura-pura tidak lihat.',fn(){voyage('selundup')}},
   {r:'A',l:'Periksa muatan kapal',e:{prestasi:4,dendam:4},cd:3,ok:'Kamu periksa manifes kapal. Ada beberapa kontainer tanpa dokumen.'},{r:'P',l:'Palak buruh pelabuhan',e:{w:1,heat:4},cd:2,ok:'Buruh bongkar muat setor "uang rokok".'}];
 BA.gerbang=[{r:'G',l:'Tarik retribusi truk masuk',e:{kas:3,appr:-.5},cd:3,ok:'Retribusi gerbang kota masuk kas daerah.'},{r:'G',l:'Undang investor dari luar kota',e:{kas:-3,unemp:-.6,appr:1},cd:5,ok:'Rombongan investor masuk lewat gerbang kota.'},
   {r:'P',l:'Pungli truk dari luar kota',e:{w:1.5,heat:5},cd:2,ok:'Sopir truk "nyumbang" di gerbang. Tidak ada kuitansi.'},{r:'M',l:'Loloskan truk barang gelap',e:{w:4,heat:9},cd:4,ok:'Truk tanpa muatan resmi masuk kota lewat jalur belakang gerbang.'},

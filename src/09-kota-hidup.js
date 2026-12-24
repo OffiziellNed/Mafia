@@ -150,10 +150,10 @@ function stepNet(dt){if(!NET.fb.visible||!NET.fb.parent){NET.ng.visible=false;re
   if(t>10.6&&t<12)N.ng.visible=false}
 // ---- SPBU aktif ----
 const SHIP={busy:false,t:240};
-function voyage(kind){const k=boats.find(b=>b.userData.kargo);if(!k)return;if(SHIP.busy){log('Kapal tanker sedang berlayar. Tunggu kembali dulu.');return}SHIP.busy=true;const h=[k.position.x,k.position.z],r0=k.rotation.y;
+function voyage(kind){const k=boats.find(b=>b.userData.kargo);if(!k)return;if(SHIP.busy){log('Kapal barang sedang berlayar. Tunggu kembali dulu.');return}SHIP.busy=true;const h=[k.position.x,k.position.z],r0=k.rotation.y;
   const out=crSample([h,[h[0]+6,h[1]+.5],[h[0]+20,h[1]+4],[h[0]+55,h[1]+2],[h[0]+110,h[1]-6]],2);k.userData.voy=1;k.userData.wk={};bubble(k,kind==='impor'?'Berangkat jemput impor':'Berangkat ekspor!',2,'',3);
   mover(k,out,5,0,()=>{k.visible=false;wait(45+R()*30,()=>{k.visible=true;mover(k,out.slice().reverse(),5,0,()=>{k.position.x=h[0];k.position.z=h[1];k.rotation.y=r0;k.userData.voy=0;SHIP.busy=false;SHIP.t=260+R()*180;
-    const msg={ekspor:'Kapal tanker kembali dari ekspor. Devisa masuk, buruh pelabuhan dapat upah.',impor:'Kapal tanker bersandar membawa beras & BBM. Harga di pasar turun.',selundup:'Tanker bersandar. Kontainer "kosong" diturunkan malam-malam.',npc:'Kapal tanker niaga bersandar. Bongkar muat di dermaga ramai.'}[kind];
+    const msg={ekspor:'Kapal barang kembali dari ekspor. Devisa masuk, buruh pelabuhan dapat upah.',impor:'Kapal barang bersandar membawa beras & BBM. Harga di pasar turun.',selundup:'Kapal barang bersandar. Kontainer "kosong" diturunkan malam-malam.',npc:'Kapal barang niaga bersandar. Bongkar muat di dermaga ramai.'}[kind];
     log(msg,kind==='selundup'?'hot':'ok');if(kind==='ekspor')S.kas+=2;if(kind==='impor')S.apprMod+=1;bubble(k,'Bongkar muat!',2,'',3)})})})}
 // ---- bus antar kota, truk pabrik ----
 function traveler(){const p=person(),Lm=p.userData.limbs;if(Math.random()<.6){box(Lm.aR,.2,.26,.09,['#2b2420','#c2412f','#3f7fb5','#5d5a55'][Math.floor(Math.random()*4)],0,-.62,0,{edge:false,cs:false});box(Lm.aR,.03,.08,.02,'#1d1b1a',0,-.36,0,{edge:false,cs:false})}else box(Lm.body,.22,.28,.12,['#3f8a5e','#2b2420','#e3b23c'][Math.floor(Math.random()*3)],0,.5,-.14,{edge:false,cs:false});return p}
