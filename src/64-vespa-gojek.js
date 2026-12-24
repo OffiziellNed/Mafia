@@ -44,6 +44,6 @@ function vespaGanti(g){if(!VSP.siap||g.userData.vespa)return;
 /* parkedMotor ditulis ulang dengan peluang sama (04b): 35% skuter hijau ojol → Vespa Gojek (dipasang setelah GLB termuat) */
 parkedMotor=function(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;const r=Math.random();
   if(r<.35){scooter(g,'#2f9e5b',true);vehStyle(g,3);vespaParkir(g);return g}
-  if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else premanBike(g,Math.random()<.5?0:1);
+  if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else{premanBike(g,Math.random()<.5?0:1);g.userData.parkirLama=1/* parkir → Vespa (101) */}
   vehStyle(g,3);return g};
 vspMuat();

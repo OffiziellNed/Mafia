@@ -61,7 +61,7 @@ glbMuat('halaman-rsud.glb',sc=>{const O={x:40,z:66.7,ry:PI},m=halaman(sc,O.x,O.z
   clearArea(mkRect(42,71.8,8.8,5.8,0));clearArea(mkRect(40,66,14.2,6.6,0))});
 glbMuat('gang-kampung.glb',sc=>{const m=halaman(sc,KPR.gx,52,0,id('Rumah Warga 12'));
   for(const z of[-5,-1.7,1.6,5])kolamCahaya(m,0,.08,z,3,3.4);kolamCahaya(m,3.2,.45,6.8,2,1.8);
-  RECTS.push(mkRect(.05,58.8,1.8,1.4,0));for(const x of[-4.45,-1.85])RECTS.push(mkRect(x,44.25,.4,.4,0));
+  RECTS.push(mkRect(.05,58.8,1.8,1.4,0));for(const x of[-4.67,-1.63])RECTS.push(mkRect(x,44.25,.28,.28,0));
   /* gang lama (26/27) & parkiran kanopi (30/62) diganti */
   if(GANG.g)world.remove(GANG.g);GANG.clothes.length=0;GANG.hw=.8;const r=cari('Rumah Warga 12');if(r&&r.motorPark)world.remove(r.motorPark);
   clearArea(mkRect(-3.15,52.1,10.6,16.6,0));

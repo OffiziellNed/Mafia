@@ -197,7 +197,7 @@ KINDS.m[0]=motor;
 function motorP(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;premanBike(g,0,'#c8382c');vehStyle(g,3);return g}
 function motorMafia(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.35;g.userData.hw=.26;mafiaBike(g);vehStyle(g,3);return g}
 function parkedMotor(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;const r=Math.random();
-  if(r<.35){scooter(g,'#2f9e5b',Math.random()<.6);g.userData.ojolP=1/* Gojek parkir → Vespa (64) */}else if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else premanBike(g,Math.random()<.5?0:1);
+  if(r<.35){scooter(g,'#2f9e5b',Math.random()<.6);g.userData.ojolP=1/* Gojek parkir → Vespa (64) */}else if(r<.7)scooter(g,rp(['#c2412f','#3f7fb5','#e9e4d8','#e3b23c','#7b5ea7','#2b2420','#e88aa0']),false);else{premanBike(g,Math.random()<.5?0:1);g.userData.parkirLama=1/* parkir → Vespa (101) */}
   vehStyle(g,3);return g}
 
 /* =================== TRUK DAMKAR =================== */
