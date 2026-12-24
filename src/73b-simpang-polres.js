@@ -13,4 +13,5 @@ const mv0=mover;mover=function(o,pts,...r){try{const U=o&&o.userData;if(U&&U.whe
 const pasang=()=>{S.oneway=S.oneway||{};for(const[a,b]of ARUSP.d){const e=EDGES.find(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(e)S.oneway[e.ix]=e.a===a?1:-1}
   S.arusPolres=1;tkDrawAll();owRefresh();for(const a of agents)if(a.kind!=='p'&&a.e&&!owOK(a.e,a.dir)){owFix(a);if(a.st==='out')placeNow(a)}
   if(!tkConnected())console.warn('[arus polres] ada bagian kota yang tidak terjangkau')};
+/* jalan satu arah tanpa garis putus-putus tengah (ikut berubah kalau arahnya diubah lewat Tata Kota) */{let t1=0;tween(1e12,()=>{if(T<t1)return;t1=T+.7;for(const e of EDGES)if(e.garis)e.garis.visible=!(S.oneway&&S.oneway[e.ix])})}
 tween(1e12,()=>{if(S.role&&!S.arusPolres)try{pasang()}catch(e){S.arusPolres=1;console.warn('[arus polres]',e)}})}

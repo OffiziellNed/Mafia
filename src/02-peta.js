@@ -18,7 +18,7 @@ function strip(L,Rr,y,c){const pos=[],idx=[];for(let i=0;i<L.length;i++){pos.pus
 const ribbon=(pts,w,y,c)=>{const[L,Rr]=sides(pts,w);return strip(L,Rr,y,c)};
 function dashes(pts,cum,w,y,c){const[L,Rr]=sides(pts,w);const pos=[],idx=[];let v=0;
   const LEN=cum[cum.length-1];for(let i=0;i<pts.length-1;i++){if(Math.floor(cum[i]/1.3)%2||cum[i]<3.8||cum[i+1]>LEN-3.8)continue;pos.push(L[i][0],y,L[i][1],Rr[i][0],y,Rr[i][1],L[i+1][0],y,L[i+1][1],Rr[i+1][0],y,Rr[i+1][1]);idx.push(v,v+1,v+2,v+1,v+3,v+2);v+=4}
-  if(v){const m=new THREE.Mesh(flatGeo(pos,idx),M2(c));world.add(m)}}
+  if(v){const m=new THREE.Mesh(flatGeo(pos,idx),M2(c));world.add(m);return m}}
 
 // jaringan jalan: simpul + ruas melengkung
 const RC=[24,26],RR=5.5,H=Math.PI/2;const arcPt=a=>[RC[0]+RR*Math.cos(a),RC[1]+RR*Math.sin(a)];
@@ -40,7 +40,7 @@ const ED=[['N2','C1',[[33,-8],[42,-7.6],[46.4,-4],[47.9,1.5]],1],['C1','C2',[[48
   ['M0','M1',[[37,17]]],['M1','MK',[[37,34]]],
   ['W2','X1',[[-20,26],[-45,26],[-80,25.6],[-120,25.3]],1]];
 const NZP=new Set(['RN-RE','RE-RS','RS-RW','RW-RN','N1-RN','W1-RW','RE-M1','RS-S1','N2-C1','C1-C2','C2-C4','C4-S2','W2-X1']),NOZ=new Set([]);
-const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2']);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
+const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK']);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
 /* jalan tambahan dari Editor Peta (01z-jalan-editor.js) */if(typeof jalanEditorTambah==='function')try{jalanEditorTambah(ND,ED,NZP)}catch(e){console.warn('jalan editor',e)}
 const EDGES=ED.map(([a,b,mid,main])=>{const pts=crSample([ND[a],...mid,ND[b]],.5);return{a,b,pts,cum:cumOf(pts),len:0,main,out:b==='X1'}});
 EDGES.forEach((e,i)=>{e.len=e.cum[e.cum.length-1];e.nz=NZP.has(e.a+'-'+e.b)});
@@ -145,7 +145,7 @@ function stepSea(){{const tw=Math.sin(HOUR/12.4*Math.PI*2);TIDE=tw>0?tw*.04:tw*.
 {const oe=EDGES.find(q=>q.out);if(oe){OUTX=ND[oe.a][0]-2.5;for(const p of oe.pts)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)OUTG.add((Math.round(p[0])+dx)+','+(Math.round(p[1])+dz))}}
 const ROADP=[],RIVP=RIV.filter((_,i)=>i%2===0);
 EDGES.forEach(e=>{if(e.out){e.wide=1;ribbon(e.pts,6.8,.012,'#d9cfbb');ribbon(e.pts,5.5,.03,'#7b766f');const Lm=e.pts,mg=new THREE.Group();let acc=0;for(let i=0;i+3<Lm.length;i+=3){const a=Lm[i],b=Lm[i+3],c0=e.cum[i],c1=e.cum[i+3];if(c0<10||c1>e.len-4)continue;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(b[0]-a[0],b[1]-a[1]),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
-    /* median jalan masuk: belang hitam-putih + deretan palem tinggi (tajuk di atas kendaraan) */add(BX(.34,.32,len+.02),(i/3|0)%2?'#1f1f1f':'#f6f4ef',mg,mx,.16,mz,{ry,edge:false});add(BX(.36,.04,len+.03),'#8c8c86',mg,mx,.34,mz,{ry,edge:false,cs:false});acc+=len;if(acc>3.6){acc=0;tree(TCH(mx,mz),mx,mz,1.15+(i*37%10)*.025,'palm')}}mergeGroup(mg);world.add(mg)}else{ribbon(e.pts,3.7,.012,'#d9cfbb');ribbon(e.pts,2.5,.03,'#7b766f');if(!(/^R[NESW]$/.test(e.a)&&/^R[NESW]$/.test(e.b)))dashes(e.pts,e.cum,.12,.045,'#efe6d2')}e.pts.forEach((p,i)=>{if(i%2===0)ROADP.push(p)})});
+    /* median jalan masuk: belang hitam-putih + deretan palem tinggi (tajuk di atas kendaraan) */add(BX(.34,.32,len+.02),(i/3|0)%2?'#1f1f1f':'#f6f4ef',mg,mx,.16,mz,{ry,edge:false});add(BX(.36,.04,len+.03),'#8c8c86',mg,mx,.34,mz,{ry,edge:false,cs:false});acc+=len;if(acc>3.6){acc=0;tree(TCH(mx,mz),mx,mz,1.15+(i*37%10)*.025,'palm')}}mergeGroup(mg);world.add(mg)}else{ribbon(e.pts,3.7,.012,'#d9cfbb');ribbon(e.pts,2.5,.03,'#7b766f');if(!(/^R[NESW]$/.test(e.a)&&/^R[NESW]$/.test(e.b)))e.garis=dashes(e.pts,e.cum,.12,.045,'#efe6d2')}e.pts.forEach((p,i)=>{if(i%2===0)ROADP.push(p)})});
 add(new THREE.CylinderGeometry(RR+1.85,RR+1.85,.02,48),'#d9cfbb',world,RC[0],0,RC[1],{edge:false,cs:false});
 Object.values(ND).forEach(([x,z])=>{add(CYL(1.85,1.85,.02,20),'#d9cfbb',world,x,.003,z,{edge:false,cs:false});add(CYL(1.25,1.25,.02,20),'#7b766f',world,x,.024,z,{edge:false,cs:false})});
 /* garis tengah bundaran alun-alun: lingkaran putih utuh */

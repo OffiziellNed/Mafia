@@ -18,6 +18,8 @@ for(const[n,f,x,z,ry,W,s,zl,warna,dns]of E){const gx=s*(W/2-.86),dv=gx-s*.76,dx=
  if(dns){c.tamu.push({seats:()=>[sofa[0]],y:.01,max:()=>BKI.pejabat(dns).aku?0:1,every:[2,6],when:()=>!inH(6.5,16.5),until:()=>inH(6.5,16.5)||!!BKI.pejabat(dns).aku,spawn:()=>{const p=dns==='bupati'?ganti(person(baju('#26242b','#24262c')),'mafia'):person(POL);p.userData.pejabat=dns;return p},say:()=>dns==='bupati'?['Pulang juga akhirnya','Rapat terus seharian','Besok sidak pasar lagi']:['Situasi aman terkendali','Laporan malam taruh di meja','Istirahat dulu, Ndan']},
    {seats:()=>[sofa[1]],y:.01,max:1,every:[14,34],when:()=>inH(6,22),stay:[40,100],say:()=>['Bapak sudah pulang?','Tehnya sudah siap','Tamu tolong tunggu di dalam']})}
  else c.tamu.push({seats:()=>sofa,y:.01,max:()=>inH(17,23)||inH(5,8)?2:1,every:[10,28],when:()=>inH(5,23.5),stay:[45,120],say:()=>['Aku pulang!','Mobil sudah masuk garasi','Adem di rumah','Bi, tolong bikin teh','Capek, macet di alun-alun']});
+ if(dns==='bupati'){/* bentuk L: sayap kiri pintu masuk (muka z .25), sayap kanan garasi (muka z 2,0 = b.d/2); dua polisi mengapit jalan masuk */const D=-.55;sofa.forEach((q,i)=>Object.assign(q,{x:i?-1.96:-1.48,z:-1.05,lewat:[[D-.1,-.2],[-1.2,-.3]]}));
+  Object.assign(c,{d:4,gx:1.9,dx:D,eng:[D,.33,.21],h:[[1.15,.1]],muka:[[D,3.2],[D,2.2],[D,1.2],[D,.05]],kolam:[[D,.12,.7,2,1],[1.9,.08,2.5,1.7,1.1],[D,.07,2,1.9,1]],tetap:[[D-.62,1.9,.06,0,POL],[D+.62,1.9,.06,0,POL]],R:[5.8,1.9],L:1})}
  BKI.rumah.add(n)}
 /* ---------- pecel lele, kost, rumah deret ---------- */
 const kursi=[];for(const t of[-1,0,1])for(const z of[.2,1.42])for(const s of[-1,1])for(const q of[-1,1]){const L=(t||q)*.72,zz=z+s*.36;kursi.push({x:t*1.78+q*.25,z:zz,ry:s<0?0:PI,lewat:[[L,2.2],[L,zz]]})}
@@ -32,6 +34,10 @@ const DR=['a','b','c','d'].map((k,i)=>{const s=i%2?1:-1,n='Rumah Deret 1'+k;C[n]
 BKI.C=C;
 /* ---------- pelengkap setelah kdpPasang ---------- */
 function lengkap(b){const c=C[b.name],A=KDP.A[b.name];if(!A||!A.m||!b.g||b.gone)return;
+  /* lampu kedip bangunan lama (beachLights) disalakan lagi tiap frame oleh TWINK walau induknya disembunyikan → buang */
+  for(let i=TWINK.length-1;i>=0;i--){const o=TWINK[i].m;for(let p=o;p;p=p.parent)if(p===b.g){o.parent.remove(o);TWINK.splice(i,1);break}}
+  if(c.dns)for(const p of A.org)p.userData.noIdle=1;/* penjaga berdiri tegap, tangan di samping */
+  if(c.L){for(const r of[b.R,A.R2]){const i=RECTS.indexOf(r);if(i>=0)RECTS.splice(i,1)}const q=LW(b,0,-.6),k=LW(b,1.9,1.15);b.R=mkRect(q[0],q[1],5.8,1.9,b.ry);A.R2=mkRect(k[0],k[1],1.95,1.8,b.ry);RECTS.push(b.R,A.R2)}
   if(c.garasi){const L0=b.garasi,g=new THREE.Group();g.userData.keep=1;g.position.y=1.34;A.m.add(g);glbPintu(A.sc,'Gulung',g,0,0,b.id).position.y=-1.34;b.garasi={x:c.gx,w:1.24,h:1.24,door:g,mobil:L0&&L0.mobil||null};
     if(!A.mobil){A.mobil=1;let v=PCARS.find(v=>v.parent&&!v.userData.stolen&&v.userData.elit&&v.userData.elit.b===b);if(!v&&!b.garasi.mobil){VCOL=c.warna;v=vehicle('sedan');VCOL=null;v.userData.elit={b};world.add(v);PCARS.push(v)}
       if(v&&!v.userData.elitOut){const q=LW(b,c.gx,b.d/2-.22-(v.userData.len||2.1)/2);v.position.set(q[0],(b.y0||.12)+.03,q[1]);v.rotation.y=b.ry||0}}}
@@ -53,7 +59,7 @@ glbMuat('halaman-elit.glb',sc=>{const X=9.5,m=BKI.m.elit=KPR.halaman(sc,X,0,0,(c
   for(const[x,z,w,d]of[[-2.9,-.75,1.5,1.5],[-6.3,-.75,1.5,.8],[-8.1,-.7,1.6,.5],[-10.1,-.75,1.4,.8],[10.65,5.05,2.9,.5],[9.75,3.75,.9,.8],[11.6,3.8,1.1,1.1]])RECTS.push(mkRect(X+x,z,w,d,0));
   const L=[mkRect(9.4,0,25,1.6,0),mkRect(3.95,4.8,5,3,0),mkRect(7.4,3.2,8.6,6,0),mkRect(6.4,-4.7,18.8,3.2,0),mkRect(19,-4.7,6,3.2,0),mkRect(20.3,2.2,4.6,7.6,0)];bersih(L);sapu.push(...L);
   kmbTebang((x,z)=>x>-3.1&&x<22.6&&z>-6&&z<1.1||x>1.5&&x<11.1&&z>0&&z<6||x>18&&x<22.4&&z>0&&z<6);
-  const S1=()=>inH(6,21);orang(X-3.3,-.75,.075,H,1,person(),S1);orang(X-2.5,-.75,.075,-H,1,person(),S1);orang(X+9.75,4.4,.08,0,0,person(POL),()=>true);orang(X-8.9,.33,.01,PI,1,person(),()=>inH(7,19));
+  const S1=()=>inH(6,21);orang(X-3.3,-.75,.075,H,1,person(),S1);orang(X-2.5,-.75,.075,-H,1,person(),S1);orang(X+9.75,4.4,.08,0,0,person(POL),()=>true).userData.noIdle=1;orang(X-8.9,.33,.01,PI,1,person(),()=>inH(7,19));
   for(const[x,z,r]of[[-9.75,-.55,.6],[-7.3,-.55,-2]])orang(X+x,z,.1,r,0,ganti(person(),'anak'),()=>inH(8,18))});
 glbMuat('halaman-deret.glb',sc=>{const X=32.8,m=BKI.m.deret=KPR.halaman(sc,X,0,0,(cari('Kost Melati Bu Rini')||{}).id,.062);
   for(const[x,z,w]of[[.6,-1.4,3.4],[4.8,-1.4,3.4],[-1.65,-1.2,2],[.45,5.9,2.4],[-2.3,.75,2.2],[5.2,.6,2.2]])kolamCahaya(m,x,.085,z,w,2.4);
