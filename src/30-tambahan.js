@@ -103,19 +103,22 @@ try{(function(){const sb=B.find(b=>b.name==='Sewa Ban & Tikar');if(!sb)return;
   const gY=o=>{if(o<1.7)return .2;const P=[[1.7,-.02],[4.5,-.03],[7.6,-.12],[10.5,-.5],[14,-1.05]];for(let i=1;i<P.length;i++)if(o<P[i][0])return P[i-1][1]+(P[i][1]-P[i-1][1])*(o-P[i-1][0])/(P[i][0]-P[i-1][0]);return-1.05};
   const water=()=>-.32+(typeof TIDE!=='undefined'?TIDE:0),okZ=z=>Math.abs(z-24)>3.2&&z>-6&&z<60;
   const freeAt=(x,z,r)=>B.every(o=>!o.R||Math.hypot(o.x-x,o.z-z)>Math.max(o.w,o.d)/2+r);
+  /* PTI: kawasan pantai (z -3..22, 108) sudah terbangun → lewat gapura & jalan papan, bukan menembus warung */
+  const PTI=window.PTI=window.PTI||{};Object.assign(PTI,{jl:new Set(),on:z=>z>-3&&z<22.5,tikar:()=>Math.random()<.65?[54.3,Math.random()<.5?.4:2.2]:(z=>[coastX(z)+4.6+Math.random()*2.2,z])(27.4+Math.random()*5),renang:()=>7.2+Math.random()*8.5,
+    jalur:(F,x,z,k)=>!PTI.on(z)?null:k==='m'?[F,[50.55,F[1]-.4],[50.55,4.85],[53.95,4.85],[54.1,3.6],[x-.9,z+.8]]:[F,[50.55,F[1]-.4],[50.55,4.85],[53.95,4.85],[54.05,6.05],[54.05,7.2],[55.7,7.2],[x,z]]});
   const pickZ=()=>{for(let k=0;k<30;k++){const z=sb.z+(Math.random()-.5)*26;if(okZ(z))return z}return sb.z+6};
   const MATC=['#e8692c','#2f8fc4','#e3b23c','#c2412f','#3f8a5e','#d878c8'],TUBC=['#ff5a3c','#ffd23f','#3fb8ff','#ff7ac8','#7ddc5a'];
   const BEACH={mat:[],tube:[]};
-  function goer(){const p=person({type:.7});const F=frontOf(sb,0,.6);p.position.set(F[0],.04,F[1]);world.add(p);return[p,F]}
-  function matGoer(){let x,z;for(let k=0;k<20;k++){z=pickZ();x=coastX(z)+4.6+Math.random()*2.2;if(freeAt(x,z,1.2)&&BEACH.mat.every(q=>Math.hypot(q.x-x,q.z-z)>1.6))break}
-    const[p,F]=goer(),q={p,x,z};BEACH.mat.push(q);mover(p,[F,[coastX(z)+2.2,z],[x+.9,z]],1.1,0,()=>{const y=gY(x-coastX(z)),m=new THREE.Group();m.position.set(x,y+.01,z);m.rotation.y=Math.random()*.4-.2;world.add(m);q.m=m;
+  function goer(){const p=person({type:.7});const F=frontOf(sb,0,.6);p.position.set(F[0],.04,F[1]);world.add(p);PTI.jl.add(p);return[p,F]}
+  function matGoer(){let x,z;for(let k=0;k<20;k++){[x,z]=PTI.tikar();if((PTI.on(z)||freeAt(x,z,1.2))&&BEACH.mat.every(q=>Math.hypot(q.x-x,q.z-z)>1.6))break}
+    const[p,F]=goer(),q={p,x,z};BEACH.mat.push(q);const J=PTI.jalur(F,x+.9,z,'m')||[F,[coastX(z)+2.2,z],[x+.9,z]];mover(p,J,1.1,0,()=>{const y=gY(x-coastX(z)),m=new THREE.Group();m.position.set(x,y+.01,z);m.rotation.y=Math.random()*.4-.2;world.add(m);q.m=m;
       box(m,.75,.02,1.45,rp(MATC),0,0,0,{edge:false,cs:false});for(let i=0;i<3;i++)box(m,.76,.022,.08,'#f6f4ef',0,.001,-.5+i*.5,{edge:false,cs:false});
       if(Math.random()<.5){add(CYL(.02,.02,1.3,5),'#f6f4ef',m,.45,.65,-.55,{edge:false});add(new THREE.ConeGeometry(.6,.3,8),rp(MATC),m,.45,1.35,-.55,{edge:false})}
       p.rotation.order='YXZ';p.rotation.set(-Math.PI/2,m.rotation.y,0);p.position.set(x,y+.1,z+.55);const L=p.userData.limbs;if(L){L.aL.rotation.x=L.aR.rotation.x=-2.6}
       bubble(p,rp(['Panasnya pas!','Berjemur dulu ah','Anginnya enak','Tidur siang di pantai']),1.6,'',.6);
-      wait(45+Math.random()*60,()=>{p.rotation.set(0,0,0);rest&&rest(p);p.position.set(x+.9,.04,z);world.remove(m);mover(p,[[x+.9,z],[coastX(z)+2.2,z],F],1.1,0,()=>{world.remove(p);BEACH.mat.splice(BEACH.mat.indexOf(q),1)})})})}
-  function tubeGoer(){const z=pickZ(),x0=coastX(z)+8,[p,F]=goer(),q={p};BEACH.tube.push(q);const tc=rp(TUBC);
-    mover(p,[F,[coastX(z)+2.2,z],[x0,z]],1.1,0,()=>{const g=new THREE.Group();world.add(g);q.g=g;const tor=new THREE.Mesh(new THREE.TorusGeometry(.32,.12,8,16),MP(tc));tor.rotation.x=Math.PI/2;g.add(tor);
+      wait(45+Math.random()*60,()=>{p.rotation.set(0,0,0);rest&&rest(p);const K=J.slice().reverse();p.position.set(K[0][0],.04,K[0][1]);world.remove(m);mover(p,K,1.1,0,()=>{world.remove(p);BEACH.mat.splice(BEACH.mat.indexOf(q),1)})})})}
+  function tubeGoer(){const z=PTI.renang(),x0=coastX(z)+8,[p,F]=goer(),q={p};BEACH.tube.push(q);const tc=rp(TUBC);
+    mover(p,PTI.jalur(F,x0,z,'b')||[F,[coastX(z)+2.2,z],[x0,z]],1.1,0,()=>{const g=new THREE.Group();world.add(g);q.g=g;const tor=new THREE.Mesh(new THREE.TorusGeometry(.32,.12,8,16),MP(tc));tor.rotation.x=Math.PI/2;g.add(tor);
       for(let i=0;i<4;i++){const s2=new THREE.Mesh(new THREE.TorusGeometry(.32,.125,6,3,.35),MP('#f6f4ef'));s2.rotation.set(Math.PI/2,0,i*Math.PI/2);g.add(s2)}
       g.add(p);p.position.set(0,-.38,0);p.rotation.set(0,0,0);sitDown(p);const L=p.userData.limbs;
       let gx=x0+3+Math.random()*3,gz=z,el=0;const dur=60+Math.random()*70,ph=Math.random()*6,out=[x0,z];g.position.set(x0,water(),z);
@@ -123,7 +126,7 @@ try{(function(){const sb=B.find(b=>b.name==='Sewa Ban & Tikar');if(!sb)return;
         const dx=gx-P.x,dz=gz-P.z,d=Math.hypot(dx,dz)||1;P.x+=dx/d*.35/60;P.z+=dz/d*.35/60;P.y=water()+Math.sin(T*1.8+ph)*.04;g.rotation.y+=.002;tor.rotation.z=Math.sin(T*1.3+ph)*.06;
         if(L){L.aL.rotation.x=-.9+Math.sin(T*3+ph)*.5;L.aR.rotation.x=-.9-Math.sin(T*3+ph)*.5}if(Math.random()<.004&&typeof splash==='function')splash(P.x,P.z,.5)},
         ()=>{const P=g.position,to=[coastX(P.z)+8,P.z];tween(6,k=>{P.x+=(to[0]-P.x)*.02;P.z+=(to[1]-P.z)*.02},()=>{g.remove(p);world.remove(g);rest&&rest(p);p.position.set(P.x,.04,P.z);world.add(p);
-          mover(p,[[P.x,P.z],[coastX(P.z)+2.2,P.z],F],1.1,0,()=>{world.remove(p);BEACH.tube.splice(BEACH.tube.indexOf(q),1)})})})})}
+          mover(p,(PTI.jalur(F,P.x,P.z,'b')||[F,[coastX(P.z)+2.2,P.z],[P.x,P.z]]).reverse(),1.1,0,()=>{world.remove(p);BEACH.tube.splice(BEACH.tube.indexOf(q),1)})})})})}
   let tm=6;VIS.push({b:sb,c:{every:[1,1],max:0},t:1e9,ppl:[],tick(dt){if(!S.role)return;tm-=dt;if(tm>0)return;tm=8+Math.random()*10;const day=HOUR>=7.5&&HOUR<17.5&&!(RAIN.on&&RAIN.k>.3);if(!day)return;
     if(BEACH.mat.length<3&&Math.random()<.6)matGoer();else if(BEACH.tube.length<3)tubeGoer()}})})()}catch(e){console.error(e)}
 
