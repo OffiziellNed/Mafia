@@ -1117,6 +1117,7 @@ vec3 transformed=position;
 vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);mvPosition.xyz+=n*k*clamp(-mvPosition.z,1.,400.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,fragmentShader:INK.fragmentShader});
+const TANPARAY=()=>{};/* di luar skinPerson: closure di dalamnya menahan semua bahan mentah badan NPC di memori */
 function skinPerson(g,bones){try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),P=[],N=[],C=[],SI=[],IP=[],IN=[],IS=[],kill=[];
   const owner=o=>{for(let p=o.parent;p;p=p.parent){const i=bones.indexOf(p);if(i>=0)return i}return 0};
   g.traverse(o=>{if(!o.isMesh)return;const bi=owner(o);let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
@@ -1130,7 +1131,7 @@ function skinPerson(g,bones){try{g.updateMatrixWorld(true);const inv=new THREE.M
       const A=new Float32Array(mp.size*3),O=new Float32Array(n*3);for(let i=0;i<n;i++){const j=idx[i]*3;A[j]+=nor[i*3];A[j+1]+=nor[i*3+1];A[j+2]+=nor[i*3+2]}for(let i=0;i<n;i++){const j=idx[i]*3,l=Math.hypot(A[j],A[j+1],A[j+2])||1;O[i*3]=A[j]/l;O[i*3+1]=A[j+1]/l;O[i*3+2]=A[j+2]/l}geo.setAttribute('onorm',new THREE.BufferAttribute(O,3))}
     else{geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
     geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));const w=new Float32Array(n*4);for(let i=0;i<n;i++)w[i*4]=1;geo.setAttribute('skinWeight',new THREE.BufferAttribute(w,4));
-    const m=new THREE.SkinnedMesh(geo,mat);m.castShadow=false;m.receiveShadow=!ink;g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);if(ink){m.raycast=()=>{};m.userData.isInk=1;INKD.push(m)}return m};
+    const m=new THREE.SkinnedMesh(geo,mat);m.castShadow=false;m.receiveShadow=!ink;g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);if(ink){m.raycast=TANPARAY;m.userData.isInk=1;INKD.push(m)}return m};
   mk(P,N,SI,C,CHARMS,false);if(IP.length)mk(IP,IN,IS,null,INKS,true)}catch(e){console.error(e)}}
 function person(spec={}){const g=new THREE.Group(),body=new THREE.Bone();g.add(body);g.userData.inkAll=1;g.userData.vcol=1;
   const skin=spec.skin||rp(SKIN),shirt=spec.shirt||rp(SHIRT),pants=spec.pants||rp(PANTS),type=spec.type!==undefined?spec.type:R();

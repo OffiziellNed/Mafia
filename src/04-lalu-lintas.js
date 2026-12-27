@@ -22,10 +22,10 @@ function routeFwd(x0,z0,ang,x1,z1){const A=nearestOnEdge(x0,z0),e=A.e,hx=Math.si
   if(Z.e===e&&(toB?Z.i>=A.i:Z.i<=A.i))return route(x0,z0,x1,z1);
   const dist={},prev={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[sn]=0;
   while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
-    for(const q of G[u]){if(q.e===e)continue;const v=q.dir>0?q.e.b:q.e.a,nd=dist[u]+q.e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e:q.e,dir:q.dir}}}}
+    for(const q of G[u]){if(q.e===e||!owOK(q.e,q.dir))continue;const v=q.dir>0?q.e.b:q.e.a,nd=dist[u]+q.e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e:q.e,dir:q.dir}}}}
   const LZ=Z.e.pts.length-1;let best=null;for(const[tn,tc,tl]of[[Z.e.a,Z.e.cum[Z.i],slice(Z.e,0,Z.i)],[Z.e.b,Z.e.len-Z.e.cum[Z.i],slice(Z.e,LZ,Z.i)]]){
-    if(Z.e===e&&tn!==sn)continue;const c=dist[tn]+tc;if(c<1e9&&(!best||c<best.c))best={c,tl,tn}}
-  if(!best)return route(x0,z0,x1,z1);
+    if(Z.e===e&&tn!==sn||!owOK(Z.e,tn===Z.e.a?1:-1))continue;const c=dist[tn]+tc;if(c<1e9&&(!best||c<best.c))best={c,tl,tn}}
+  if(!best)return routeV(x0,z0,x1,z1);
   const segs=[];let n=best.tn;while(prev[n]){segs.unshift(prev[n]);n=prev[n].u}
   const mid=[];segs.forEach(({e,dir})=>{const L2=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L2):slice(e,L2,0)))});
   const all=[[x0,z0],...sl,...mid,...best.tl,[x1,z1]],out=[all[0]];for(const p of all){const q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)out.push(p)}return out}
@@ -39,6 +39,7 @@ function routeV(x0,z0,x1,z1){if(typeof owOK!=='function')return route(x0,z0,x1,z
     while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
       for(const q of G[u]){if(!owOK(q.e,q.dir))continue;const v=q.dir>0?q.e.b:q.e.a,nd=dist[u]+q.e.len;if(nd<dist[v]){dist[v]=nd;prev[v]={u,e:q.e,dir:q.dir}}}}
     for(const[tn,tc,tl,td]of[[ez.a,ez.cum[Z.i],slice(ez,0,Z.i),1],[ez.b,ez.len-ez.cum[Z.i],slice(ez,LZ,Z.i),-1]]){if(!owOK(ez,td))continue;const c=sc+dist[tn]+tc;if(c<1e9&&(!best||c<best.c))best={c,sl,tl,prev,tn}}}
+  /* tujuan/asal terkurung penutupan jalan: tetap ikut arah, lewat ruas yang ditutup */if(!best&&JTX.size&&!JTX.lewat)return rutePol(x0,z0,x1,z1);
   if(!best)return route(x0,z0,x1,z1);
   const segs=[];let n=best.tn;while(best.prev[n]){segs.unshift(best.prev[n]);n=best.prev[n].u}
   const mid=[];segs.forEach(({e,dir})=>{const L=e.pts.length-1;mid.push(...(dir>0?slice(e,0,L):slice(e,L,0)))});
@@ -102,7 +103,10 @@ const G={};EDGES.forEach(e=>{(G[e.a]=G[e.a]||[]).push({e,dir:1});(G[e.b]=G[e.b]|
    sampai tujuan lalu parkir (hilang sebentar), kemudian berangkat lagi ke tujuan baru */
 /* jalan satu arah (Tata Kota): S.oneway[e.ix] = 1 (hanya a→b) | -1 (hanya b→a); kosong = dua arah. Hanya untuk kendaraan */
 EDGES.forEach((e,i)=>e.ix=i);
-const owOK=(e,d)=>{if(JTX.size&&JTX.has(e))return false;const w=typeof S!=='undefined'&&S.oneway?S.oneway[e.ix]:0;return!w||w===d};
+/* owSah: arah yang sah di ruas itu, terlepas dari penutupan jalan; JTX.lewat=1: petugas boleh melewati ruas yang ditutup (tetap mematuhi arah) */
+const owSah=(e,d)=>{const w=typeof S!=='undefined'&&S.oneway?S.oneway[e.ix]:0;return!w||w===d};
+const owOK=(e,d)=>!(JTX.size&&!JTX.lewat&&JTX.has(e))&&owSah(e,d);
+function rutePol(x0,z0,x1,z1){const l=JTX.lewat;JTX.lewat=1;try{return routeV(x0,z0,x1,z1)}finally{JTX.lewat=l}}
 /* jarak terpendek dari tiap simpul MENUJU simpul n, mematuhi arah jalan */
 function rdj(n){const dist={},Q=new Set(Object.keys(G));Q.forEach(k=>dist[k]=1e9);dist[n]=0;
   while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(dist[u]>=1e9)break;
@@ -113,8 +117,8 @@ function tripHd(e,d){const A=djd(e.a),Bd=djd(e.b),h={},fa=owOK(e,1),fb=owOK(e,-1
 /* hitung ulang rute kendaraan setelah aturan arah berubah / save dimuat */
 function owRefresh(){for(const k in DJC)delete DJC[k];for(const a of agents){if(a.kind==='p')continue;
   if(a.hp){const n=nearestOnEdge(a.hp[0],a.hp[1]);a.hd=tripHd(n.e,n.e.cum[n.i])}if(a.tgt)a.tgt.hd=tripHd(a.tgt.e,a.tgt.d);a.next=null;
-  if(!a.o.visible&&!owOK(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}}}
-const owFix=a=>{if(a.kind!=='p'&&!owOK(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}};
+  if(!a.o.visible&&!owSah(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}}}
+const owFix=a=>{if(a.kind!=='p'&&!owSah(a.e,a.dir)){a.dir=-a.dir;a.s=Math.max(0,a.e.len-a.s)}};
 function newTrip(a){a.tgt=null;
   if(R()<.1){const oe=EDGES.find(e=>e.out&&(e.a==='X1'||e.b==='X1'));if(oe){const d=oe.a==='X1'?0:oe.len;a.tgt={e:oe,d,out:1,hd:tripHd(oe,d)};return}}
   const pool=B.filter(b=>!TRIPX.has(b.kind));
@@ -143,14 +147,14 @@ function setHome(a){const pool=a.kind==='p'?B.filter(b=>HOMEK.has(b.kind)):B.fil
 const OUTC={n:0};const atHome=a=>{const hp=(HOUR-5+24)%24;return hp>=a.leave-5||hp<a.back-5};
 function goIn(a){a.st='in';a.o.visible=false;a.q=null}
 const clearAt=(x,z,a)=>!VEH||(!VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<5)&&![...MOVV].some(o=>o.parent&&Math.hypot(o.position.x-x,o.position.z-z)<6));
-function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;if(a.kind!=='p'&&!owOK(a.e,a.dir))a.dir=-a.dir;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];a.next=null;a.prev=null;if(a.kind!=='p')placeNow(a);a.o.visible=true;
+function comeOut(a){if(a.kind!=='p'){const n=nearestOnEdge(a.hp[0],a.hp[1]),P=n.e.pts[n.i];if(!clearAt(P[0],P[1],a))return}a.init=a.kind==='p'?1:0;const n=nearestOnEdge(a.hp[0],a.hp[1]);a.e=n.e;a.dir=R()<.5?1:-1;if(a.kind!=='p'&&!owSah(a.e,a.dir))a.dir=-a.dir;a.s=a.dir>0?n.e.cum[n.i]:n.e.len-n.e.cum[n.i];a.next=null;a.prev=null;if(a.kind!=='p')placeNow(a);a.o.visible=true;
   if(a.kind==='p'){a.o.position.set(a.door[0],.04,a.door[1]);a.st='walk';mover(a.o,[a.door,a.hp],a.sp,0,()=>{a.st='out'})}else{a.st='out'}}
 const ROADX=new Set(),OFFERS=[];let BOSSES=null,CURB=null,PATRON=null;
 function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe&&!(a.kind==='p'&&q.e.out));if(!o.length)o=G[node].filter(q=>!(a.kind==='p'&&q.e.out&&q.e!==oe));if(!o.length)o=G[node];
-  if(a.kind!=='p'){const f=o.filter(q=>owOK(q.e,q.dir));if(f.length)o=f;else{const f2=G[node].filter(q=>owOK(q.e,q.dir));if(f2.length)o=f2}}
-  if(ROADX.size&&a.kind!=='p'){const tn=q=>q.dir>0?q.e.b:q.e.a;if(ROADX.has(node)){/* sudah di dalam zona tertutup: pilih arah keluar (bundaran → simpang jaga → luar) */const dp=n=>!ROADX.has(n)?2:ROADX.ring&&ROADX.ring.has(n)?0:1,d0=dp(node),f=o.filter(q=>dp(tn(q))>d0),f2=G[node].filter(q=>q.e!==oe&&dp(tn(q))>d0);o=f.length?f:f2.length?f2:o}
-    else{const f=o.filter(q=>!ROADX.has(tn(q)));o=f.length?f:G[node].filter(q=>q.e===oe);if(!o.length)o=G[node]}}
-  if(a.kind==='p'){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&!hasZ(oe,node))&&!(r.nw&&!hasZ(c.e,node))});if(!o.length)return null}
+  if(a.kind!=='p'){const f=o.filter(q=>owOK(q.e,q.dir));if(f.length)o=f;else{const f2=G[node].filter(q=>owOK(q.e,q.dir)),f3=f2.length?f2:G[node].filter(q=>owSah(q.e,q.dir));if(f3.length)o=f3}}
+  if(ROADX.size&&a.kind!=='p'){const tn=q=>q.dir>0?q.e.b:q.e.a;if(ROADX.has(node)){/* sudah di dalam zona tertutup: pilih arah keluar (bundaran → simpang jaga → luar) */const dp=n=>!ROADX.has(n)?2:ROADX.ring&&ROADX.ring.has(n)?0:1,d0=dp(node),f=o.filter(q=>dp(tn(q))>d0),f2=G[node].filter(q=>q.e!==oe&&owSah(q.e,q.dir)&&dp(tn(q))>d0);o=f.length?f:f2.length?f2:o}
+    else{const f=o.filter(q=>!ROADX.has(tn(q)));if(f.length)o=f;else{const f2=G[node].filter(q=>owSah(q.e,q.dir)&&!ROADX.has(tn(q)));if(f2.length)o=f2}}}
+  /* yang mau pulang boleh menyeberang tanpa zebra supaya tidak berputar-putar di blok yang sama */if(a.kind==='p'&&!a.goHome){o=o.filter(c=>{const r=crossNeed(a,oe,od,c.e,c.dir,ND[node]);return!(r.old&&!hasZ(oe,node))&&!(r.nw&&!hasZ(c.e,node))});if(!o.length)return null}
   if(a.goHome&&a.hd){const h=o.find(c=>c.e===a.he);if(h)return h;let best=null,bv=1e9;o.forEach(c=>{const far=c.dir>0?c.e.b:c.e.a,v=a.hd[far]+c.e.len*.5+R()*3;if(v<bv){bv=v;best=c}});return best}
   if(a.tgt&&a.kind!=='p'){const t=tripPick(a,o);if(t)return t}
   return o[Math.floor(R()*o.length)]}
@@ -185,7 +189,7 @@ function lajurTik(a,dt,spd){const e=a.e,b=Math.abs(a.lat),rem=e.len-a.s,ow=satuA
 function placeNow(a){a.next=null;a.nn=null;a.prev=null;a.ln=a.mau=null;a.lk=a.kind!=='p'&&satuArah(a.e)&&R()<.5?-Math.abs(a.lat):a.lat;a.q=null;a.v=0;const[tx,tz,dx,dz]=posOn(a);a.o.position.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1;a.lag=0;a.tp=[tx,tz];a.th=a.o.rotation.y}
 function tlQ(a){if(!a.e)return false;const tl=TL[a.dir>0?a.e.b:a.e.a];if(!tl||a.e.len-a.s>24)return false;const ai=tl.app.findIndex(p=>p.e===a.e);return ai>=0&&(ai!==tl.g||tl.yellow)}
 function unjam(a){const c=cam.t;for(let k=0;k<40;k++){const e=EDGES[Math.floor(R()*EDGES.length)];if(e.out||JTX.has(e))continue;/* jangan muncul di ruas tertutup (demo) */const s2=R()*e.len,[x,z]=posAt(e,1,s2,.6);if(k<20&&Math.hypot(x-c.x,z-c.z)<cam.dist*.3)continue;if(VEH.some(b=>b!==a&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<6)||[...MOVV].some(o=>Math.hypot(o.position.x-x,o.position.z-z)<7))continue;
-  a.e=e;a.dir=owOK(e,1)?1:-1;a.lat=Math.abs(a.lat);a.s=a.dir>0?s2:e.len-s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
+  a.e=e;a.dir=owSah(e,1)?1:-1;a.lat=Math.abs(a.lat);a.s=a.dir>0?s2:e.len-s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
 function inJ(b,node){if(b.dead||b.st!=='out'||!b.o.visible)return false;const bn=b.dir>0?b.e.b:b.e.a;if(bn===node&&b.e.len-b.s<1.9)return true;return!!(b.prev&&b.prev.node===node&&b.s<TRN+.6)}
 const vHW=o=>{const U=o.userData,l=U.len||2;return U.hw||(l<1.5?.24:l>2.6?.52:.45)};
 function fpGap(o,q,P,h){const U=o.userData,hl=(U.len||2)/2,hw=vHW(o)+.26;if(h===undefined)h=o.rotation.y;const fx=Math.sin(h),fz=Math.cos(h),p=P||o.position,V=q.userData,ql=(V.len||2)/2,qw=vHW(q),cx=q.position.x-p.x,cz=q.position.z-p.z;

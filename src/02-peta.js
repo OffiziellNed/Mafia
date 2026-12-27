@@ -40,7 +40,7 @@ const ED=[['N2','C1',[[33,-8],[42,-7.6],[46.4,-4],[47.9,1.5]],1],['C1','C2',[[48
   ['M0','M1',[[37,17]]],['M1','MK',[[37,34]]],
   ['W2','X1',[[-20,26],[-45,26],[-80,25.6],[-120,25.3]],1]];
 const NZP=new Set(['RN-RE','RE-RS','RS-RW','RW-RN','N1-RN','W1-RW','RE-M1','RS-S1','N2-C1','C1-C2','C2-C4','C4-S2','W2-X1']),NOZ=new Set([]);
-const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK',/* jalan tembus ke jalan pantai: tanpa zebra (permintaan pemilik) */'N1-M0@N1','N1-M0@M0','M0-C1@M0','M0-C1@C1','MK-C4@MK','MK-C4@C4']);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
+const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK',/* jalan tembus ke jalan pantai: tanpa zebra (permintaan pemilik) */'N1-M0@N1','N1-M0@M0','M0-C1@M0','M0-C1@C1','MK-C4@MK','MK-C4@C4','S1-MK@S1','S1-MK@MK',/* semua ruas satu arah lainnya (73b): tanpa zebra */...['S1-S2','N2-N1','W0-N2','P1-N1','P1-W1','W8-P1','W0-W8','W8-W2'].flatMap(e=>e.split('-').map(n=>e+'@'+n))]);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
 /* jalan tambahan dari Editor Peta (01z-jalan-editor.js) */if(typeof jalanEditorTambah==='function')try{jalanEditorTambah(ND,ED,NZP)}catch(e){console.warn('jalan editor',e)}
 const EDGES=ED.map(([a,b,mid,main])=>{const pts=crSample([ND[a],...mid,ND[b]],.5);return{a,b,pts,cum:cumOf(pts),len:0,main,out:b==='X1'}});
 EDGES.forEach((e,i)=>{e.len=e.cum[e.cum.length-1];e.nz=NZP.has(e.a+'-'+e.b)});
@@ -99,8 +99,8 @@ float ground(float o,float tp){tp=max(tp,.02);
   if(o<o1)return .2;if(o<o2)return mix(y1,y2,(o-o1)/(o2-o1));if(o<o3)return mix(y2,y3,(o-o2)/(o3-o2));if(o<o4)return mix(y3,y4,(o-o3)/(o4-o3));if(o<o5)return mix(y4,y5,(o-o4)/(o5-o4));return y5-(o-o5)*.25;}
 void main(){
   float cx=texture2D(uCoast,vec2((vW.z+140.)/330.,.5)).r,off=vW.x-cx;
-  float tp=pow(clamp(min((vW.z+5.)/3.,(uMZ-2.6-vW.z)/4.5),0.,1.),.6);float tpF=smoothstep(0.,1.,clamp(min((vW.z+9.)/16.,(uMZ-1.-vW.z)/16.),0.,1.));tp=mix(tp,tpF,smoothstep(5.,13.,off));
-  float depth=vW.y-mix(-1.05-(off-13.7)*.25,ground(off,tp),smoothstep(30.,14.,off)),far=smoothstep(8.,95.,off);
+  float tp=pow(clamp(min((vW.z+5.)/3.,(uMZ-2.6-vW.z)/4.5),0.,1.),.6);float tpF=smoothstep(0.,1.,clamp(min((vW.z+9.)/16.,(uMZ-1.-vW.z)/16.),0.,1.));/* pesisir tanpa pasir (muara, tepi batu): air dangkal biasa, bukan bibir pantai */float ps=smoothstep(.2,.75,tp);tp=mix(tp,tpF,smoothstep(5.,13.,off));
+  float depth=vW.y-mix(-1.05-(off-13.7)*.25,ground(off,tp),smoothstep(30.,14.,off)),far=smoothstep(8.,95.,off);depth=mix(max(depth,.22+.05*max(off,0.)),depth,ps);
   /* warna: pirus dangkal → biru laut → biru tua */
   vec3 col=mix(vec3(.42,.80,.76),vec3(.16,.58,.70),smoothstep(.08,.8,depth));
   col=mix(col,vec3(.07,.33,.52),clamp(smoothstep(.9,3.5,depth)*.55+far*.6,0.,1.));
@@ -113,11 +113,12 @@ void main(){
   col*=1.+.05*smoothstep(.6,.85,r1*.5+.5)*(1.-far*.5);
   /* busa bibir pantai: pinggiran putih bergerigi + garis ombak yang maju-mundur */
   vec2 rq=mat2(.8,-.6,.6,.8)*vW.xz;float nz=fbm(rq*1.9+vec2(0.,uT*.2))*.9;
-  float shore=step(depth,.035+nz*.09);
+  float shore=step(depth,.035+nz*.09)*smoothstep(-.10,-.03,depth);
   float wl=fract(uT*.11),band=.12+wl*.5,nb=vn(vW.xz*1.8+vec2(uT*.1,0.));float wave=step(abs(depth-band-nb*.06),.012+nb*.02)*(1.-wl)*step(.3,nb);
-  float shoreF=max(shore,wave)*step(off,16.);
+  float shoreF=max(shore,wave)*step(off,16.)*ps;
+  /* di muara warna menyatu dengan air sungai (18) */col=mix(col,vec3(.20,.53,.56),(1.-ps)*(1.-smoothstep(0.,9.,off+nz*2.))*.85);
   col=mix(col,vec3(.97,.99,1.),shoreF);
-  float a=mix(.5,1.,smoothstep(.0,.6,depth));a=max(a,shoreF);
+  float a=mix(1.,mix(.5,1.,smoothstep(.0,.6,depth)),ps);a=max(a,shoreF);
   gl_FragColor=vec4(col,a);
 #include <fog_fragment>
 }`});})();

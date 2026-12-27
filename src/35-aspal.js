@@ -23,7 +23,8 @@
   const ZONA=[['W2','K2'],['K2','W5'],['K2','K1'],['K1','P3'],['W5','P3'],['P3','S2'],['C4','S2',p=>p[1]>60&&p[0]<36]];
   /* placeholder abu netral (128 → ×2 = 1) selama gambar belum termuat, supaya jalan tidak hitam */
   const ph=()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t};
-  const U={aspT:{value:ph()},jalT:{value:ph()},jalB:{value:new THREE.Vector4(...ZB)},zonT:{value:null},zonB:{value:new THREE.Vector4()}};
+  const U={aspT:{value:ph()},jalT:{value:ph()},jalB:{value:new THREE.Vector4(...ZB)},zonT:{value:null},zonB:{value:new THREE.Vector4()},
+    /* basah (123-hujan-pantul): wetK 0..1, rufT = roughness map (genangan) */wetK:{value:0},rufT:{value:ph()}};window.ASPU=U;
   const muat=(f,k)=>new THREE.TextureLoader().load(f,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());U[k].value=t},
     undefined,e=>console.warn('tekstur '+f+' gagal dimuat',e));
   muat('tex/aspal.jpg','aspT');
@@ -44,7 +45,7 @@
   const patch=m=>{if(!m||m.userData.aspal)return;m.userData.aspal=1;
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
       sh.vertexShader='varying vec2 vAspW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvAspW=(modelMatrix*vec4(transformed,1.)).xz;');
-      sh.fragmentShader='uniform sampler2D aspT,jalT,zonT;uniform vec4 zonB,jalB;varying vec2 vAspW;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+      sh.fragmentShader='uniform float wetK;uniform sampler2D rufT;float aspRf=0.;uniform sampler2D aspT,jalT,zonT;uniform vec4 zonB,jalB;varying vec2 vAspW;\n'+sh.fragmentShader.replace('#include <map_fragment>',
         '#include <map_fragment>\n{vec2 p=vAspW*'+SKALA.toFixed(3)+';'+
         /* aspal biasa: dua sampel (skala & arah beda) dirata-rata supaya pola ubin tidak kelihatan berulang */
         'vec3 a=texture2D(aspT,p).rgb,b=texture2D(aspT,mat2(.8,-.6,.6,.8)*p*.37+.31).rgb;'+
@@ -53,8 +54,12 @@
         'vec2 zu=(vAspW-zonB.xy)/zonB.zw;float w=0.;'+
         'if(zu.x>0.&&zu.y>0.&&zu.x<1.&&zu.y<1.)w=smoothstep(.12,.8,texture2D(zonT,zu).r);'+
         'if(w>0.){vec2 ju=clamp((vAspW-jalB.xy)/jalB.zw,0.,1.);d=mix(d,d*mix(vec3(1.),texture2D(jalT,ju).rgb*2.,'+KUAT2.toFixed(3)+'),w);}'+
-        'diffuseColor.rgb*=d;}')};
-    m.customProgramCacheKey=()=>'aspal4';m.needsUpdate=true};
+        'diffuseColor.rgb*=d;'+
+        /* hujan: aspal menggelap; kilap = genangan (licin) + aspal lembap (kasar). Dititipkan di alpha gambar untuk pantulan layar (123) */
+        'if(wetK>.003){float n=texture2D(rufT,vAspW*.055).r,g=smoothstep(.60-.12*wetK,.70-.10*wetK,n)*wetK,bt=dot(a,vec3(.333));'+
+        'aspRf=clamp(wetK*(.30+.5*(bt-.5))+g*.62,0.,.95);diffuseColor.rgb*=mix(1.,.70,wetK)*mix(1.,.80,g);}}')
+        .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-aspRf;')};
+    m.customProgramCacheKey=()=>'aspal5';m.needsUpdate=true};
   patch(M(COL));patch(M2(COL));
 
   /* marka jalan (garis putus-putus tengah + zebra cross) dihilangkan di zona tambal-sulam → jalan polos.

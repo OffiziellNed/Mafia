@@ -42,8 +42,8 @@ const jauh=()=>{for(let k=0;k<20;k++){const e=pick(EDGES);if(e.out||e.wide)conti
 function mobil(){for(const s of APT.slot)if(s.car&&(!s.car.parent||s.car.userData.stolen)){s.car=null}
   if(APT.mv)return;const isi=APT.slot.filter(s=>s.car),ksg=APT.slot.filter(s=>!s.car),X=jauh();if(!X)return;
   if(isi.length&&(Math.random()<.5||!ksg.length)){const s=pick(isi),v=s.car,K=kaki(s).reverse(),p=orang(K[0]);APT.mv=1;
-    mover(p,K,1.1,0,()=>{buang(p);if(v.userData.stolen||!v.parent){s.car=null;APT.mv=0;return}PARKV.delete(v);tungguKosong(D[0],D[1],2.6,v,()=>{const m=mover(v,[[v.position.x,v.position.z],W(s.x,.9),W(-1.7,2.6),W(-1.7,4.3),D],1.4,0,()=>{s.car=null;APT.mv=0;let r=route(D[0],D[1],X[0],X[1]);if(r.length<2)r=[D,X];mover(v,r,6,.6,()=>world.remove(v))});m.rev=1})})}
-  else if(ksg.length){const s=pick(ksg);let r=route(X[0],X[1],D[0],D[1]);if(r.length<2)return;APT.mv=1;const v=spCar();v.position.set(X[0],.04,X[1]);world.add(v);
+    mover(p,K,1.1,0,()=>{buang(p);if(v.userData.stolen||!v.parent){s.car=null;APT.mv=0;return}PARKV.delete(v);tungguKosong(D[0],D[1],2.6,v,()=>{const m=mover(v,[[v.position.x,v.position.z],W(s.x,.9),W(-1.7,2.6),W(-1.7,4.3),D],1.4,0,()=>{s.car=null;APT.mv=0;let r=routeV(D[0],D[1],X[0],X[1]);if(r.length<2)r=[D,X];mover(v,r,6,.6,()=>world.remove(v))});m.rev=1})})}
+  else if(ksg.length){const s=pick(ksg);let r=routeV(X[0],X[1],D[0],D[1]);if(r.length<2)return;APT.mv=1;const v=spCar();v.position.set(X[0],.04,X[1]);world.add(v);
     mover(v,r,6,.6,()=>mover(v,[[v.position.x,v.position.z],W(-1.7,4.3),W(-1.7,2.6),W(s.x,.9),W(s.x,-.85)],1.6,0,()=>{taruh(s,v);APT.mv=0;const K=kaki(s),p=orang(K[0]);mover(p,K,1.1,0,()=>buang(p))}))}}
 APT.mobil=mobil;
 glbMuat('kafe-apung.glb',sc=>{KDP.A[NK]={sc};const b=cari(NK);if(!b){console.warn('[kafe apung] bangunan tak ada');return}b.g.position.y=.1;b.seats=null;if(b.apSt)world.remove(b.apSt);kdpPasang(b);

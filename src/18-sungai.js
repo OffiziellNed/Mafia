@@ -20,8 +20,8 @@ void main(){float u=vUv.x,e=abs(u-.5)*2.;vec2 fp=vec2(u*4.1,vUv.y*5.-uT*.9);
   float n=vn(fp*vec2(1.2,.6)),r1=sin(fp.y*5.+n*5.+fp.x*.8),r2=sin(fp.y*3.1-fp.x*1.7+vn(fp*.8+7.)*4.);
   vec3 N=normalize(vec3(r1*.07+r2*.05,1.,r2*.06));col*=mix(.94,1.05,smoothstep(.3,.9,dot(N,uSun)));col*=1.+.06*smoothstep(.6,.85,r1*.5+.5);
   float st=step(.84,vn(fp*vec2(3.,.35)))*step(e,.8);
-  float nz=fbm(vec2(fp.y*1.3,u*3.)+vec2(0.,uT*.3))*.9,shore=step(.87-nz*.12,e);
-  col=mix(col,vec3(.93,.97,.98),max(shore,st*.5));gl_FragColor=vec4(col,1.);
+  float nz=fbm(vec2(fp.y*1.3,u*3.)+vec2(0.,uT*.3))*.9,tepi=smoothstep(.62,1.,e+(nz-.4)*.22),buih=smoothstep(.95,1.,e+(nz-.4)*.12)*smoothstep(.38,.6,nz);
+  col=mix(col,vec3(.46,.76,.73),tepi*.6);col=mix(col,vec3(.86,.95,.94),max(buih*.4,st*.3));gl_FragColor=vec4(col,1.);
 #include <fog_fragment>
 }`});
   fm.material=mat;return mat})();

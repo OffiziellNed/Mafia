@@ -31,7 +31,7 @@ const dkrTanah=(b,v)=>{const f=b.ry||0,x=v.position.x-b.x,z=v.position.z-b.z,lz=
 const damkarGoLama=damkarGo;damkarGo=function(b,st){const L=DKR.P.filter(s=>s.b!==b&&!s.b.gone&&s.b.kind==='damkar'&&s.b.g&&s.b.g.parent).sort((p,q)=>Math.hypot(p.b.x-b.x,p.b.z-b.z)-Math.hypot(q.b.x-b.x,q.b.z-b.z));
   if(!L.length)return damkarGoLama(b,st);let S,pt;for(const s of L){pt=s.petak[1].pergi?s.petak[0].pergi?null:s.petak[0]:s.petak[1];if(pt){S=s;break}}if(!S){wait(3,()=>{if(!st.done)damkarGo(b,st)});return}
   const no=S.petak.indexOf(pt),d0=S.b,PT=()=>S.petak[no],F=LW(d0,pt.x,d0.d/2+2.6),s=nearestOnEdge(F[0],F[1]),s0=s.e.pts[s.i],tg=nearestOnEdge(b.x,b.z),t0=tg.e.pts[tg.i];
-  let pts=route(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];const penuh=pts.slice();
+  let pts=routeV(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];const penuh=pts.slice();
   /* mulai ikut jalan 4,6 m setelah garasi supaya beloknya wajar */{const c=cumOf(pts);let i=0;while(i<pts.length-2&&c[i]<4.6)i++;pts=pts.slice(i)}
   pt.pergi=1;pt.mau=1;S.aktif++;const v=damkarTruck(),I=LW(d0,pt.x,DKR.zIn);v.position.set(I[0],DKR.lantai,I[1]);v.rotation.y=d0.ry||0;pt.t.visible=false;world.add(v);v.userData.dkr=1;
   bubble(v,'Damkar meluncur!',1.8,'',2.1);log('Damkar dari '+d0.name+' meluncur ke '+b.name+'.');

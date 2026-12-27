@@ -61,10 +61,10 @@ function vehNear(x,z,r,self){for(const b of VEH||[])if(!b.dead&&b.o.visible&&b.s
   for(const q of[...MOVV,...PARKV])if(q!==self&&q.parent&&Math.hypot(q.position.x-x,q.position.z-z)<r)return true;return false}
 function tungguKosong(x,z,r,self,cb,t=0){if(!vehNear(x,z,r,self)||t>25){cb();return}wait(.3,()=>tungguKosong(x,z,r,self,cb,t+.3))}
 /* mobil polisi keluar dari garasi Polres (lewat antrean): pintu terbuka → tunggu depan pintu kosong → keluar pelan → tunggu celah di jalan → jalan ke tujuan.
-   antrean dilepas setelah mobil > 7 dari pintu. opt.dar: mode darurat (sirene, abaikan lampu merah & satu arah, cepat, menyalip tanpa tembus — ovStep di 08);
+   antrean dilepas setelah mobil > 7 dari pintu. opt.dar: mode darurat (sirene, abaikan lampu merah, tetap ikut arah jalan, cepat, menyalip tanpa tembus — ovStep di 08);
    opt.tengah: berhenti tepat di titik tujuan */
 function polresKeluar(v,to,sp,cb,opt={}){const pr=named['Polres Tanjung Sari'],U=v.userData;U.lewatDemo=1;
-  const jalan=from=>{if(opt.dar)U.noTraffic=1;let r=route(from[0],from[1],to[0],to[1]);if(r.length<2)r=[from,to];const m=mover(v,r,sp,.6,()=>{if(opt.dar)U.noTraffic=0;cb&&cb()});if(opt.dar)m.dar=1;if(opt.tengah)m.c1=0;return m};
+  const jalan=from=>{if(opt.dar)U.noTraffic=1;let r=rutePol(from[0],from[1],to[0],to[1]);if(r.length<2)r=[from,to];const m=mover(v,r,sp,.6,()=>{if(opt.dar)U.noTraffic=0;cb&&cb()});if(opt.dar)m.dar=1;if(opt.tengah)m.c1=0;return m};
   if(!pr||!pr.garDoor){const P0=pr?frontOf(pr,0,1.2):to;v.position.set(P0[0],.04,P0[1]);world.add(v);return jalan(P0)}
   const x=PGX(pr),A=frontOf(pr,x,-1.75),Bp=frontOf(pr,x,.25),C=frontOf(pr,x,1.6),Rd=frontOf(pr,x,2.9);
   garQ(rel=>garasi(pr,1,()=>tungguKosong(C[0],C[1],2.8,v,()=>{v.position.set(A[0],.04,A[1]);v.rotation.y=pr.ry||0;world.add(v);
@@ -72,8 +72,8 @@ function polresKeluar(v,to,sp,cb,opt={}){const pr=named['Polres Tanjung Sari'],U
       const lepas=(t=0)=>{if(t>14||!v.parent||Math.hypot(v.position.x-C[0],v.position.z-C[1])>7){rel();garasi(pr,0);return}wait(.3,()=>lepas(t+.3))};lepas()})})})))}
 /* mobil polisi pulang: ke depan garasi, antre, pintu terbuka, masuk pelan, hilang ke dalam, pintu menutup (kalau tidak ada antrean lagi) */
 function polresMasuk(v,sp,cb){const pr=named['Polres Tanjung Sari'];v.userData.lewatDemo=1;const done=()=>{world.remove(v);MOVV.delete(v);cb&&cb()};
-  if(!pr){done();return}if(!pr.garDoor){const P0=frontOf(pr,0,1.2);let pts=route(v.position.x,v.position.z,P0[0],P0[1]);if(pts.length<2){done();return}mover(v,pts,sp,0,done);return}
-  const x=PGX(pr),A=frontOf(pr,x,-1.75),Bp=frontOf(pr,x,.25),C=frontOf(pr,x,1.6);let pts=route(v.position.x,v.position.z,C[0],C[1]);if(pts.length<2)pts=[[v.position.x,v.position.z],C];
+  if(!pr){done();return}if(!pr.garDoor){const P0=frontOf(pr,0,1.2);let pts=rutePol(v.position.x,v.position.z,P0[0],P0[1]);if(pts.length<2){done();return}mover(v,pts,sp,0,done);return}
+  const x=PGX(pr),A=frontOf(pr,x,-1.75),Bp=frontOf(pr,x,.25),C=frontOf(pr,x,1.6);let pts=rutePol(v.position.x,v.position.z,C[0],C[1]);if(pts.length<2)pts=[[v.position.x,v.position.z],C];
   const m=mover(v,pts,sp,.6,()=>{MOVV.add(v);garQ(rel=>garasi(pr,1,()=>{MOVV.delete(v);mover(v,[C,Bp,A],2.2,0,()=>{done();rel();wait(.6,()=>garasi(pr,0))})}))});m.noGh=1}
 /* mobil patroli (agen lalu lintas) dipinjam untuk tugas: dibekukan sebagai agen (outT besar, hold=2) lalu dikendalikan sebagai mover;
    kembaliPatroli memasangnya lagi ke ruas terdekat searah hadapnya, lanjut patroli biasa */
@@ -84,7 +84,7 @@ function kembaliPatroli(a){const v=a.o,U=v.userData;PARKV.delete(v);for(let j=mo
   a.e=e;a.dir=dir;a.s=Math.max(.3,Math.min(e.len-.3,dir>0?s:e.len-s));a.next=null;a.prev=null;a.q=null;a.outT=0;a.hold=0;a.st='out';delete U.dinas;U.lewatDemo=0;U.noTraffic=0;placeNow(a);v.visible=true}
 /* kendaraan (mover) yang rutenya menembus zona tertutup dialihkan ke jalan lain (kecuali mobil polisi / tujuan di dalam zona) */
 {const mv0=mover;mover=function(o,pts,sp,lat,cb){try{const U=o&&o.userData;if(JTX.size&&JTX.inZ&&U&&U.wheels&&!U.lewatDemo&&pts&&pts.length>1){const a=pts[0],z=pts[pts.length-1];
-    if(pts.some(p=>JTX.inZ(p[0],p[1]))&&!JTX.inZ(a[0],a[1])&&!JTX.inZ(z[0],z[1])){JTX.kend=1;let p2;try{p2=route(a[0],a[1],z[0],z[1])}finally{JTX.kend=0}if(p2&&p2.length>1&&!p2.some(p=>JTX.inZ(p[0],p[1])))pts=p2}}}catch(e){}
+    if(pts.some(p=>JTX.inZ(p[0],p[1]))&&!JTX.inZ(a[0],a[1])&&!JTX.inZ(z[0],z[1])){JTX.kend=1;let p2;try{p2=routeV(a[0],a[1],z[0],z[1])}finally{JTX.kend=0}if(p2&&p2.length>1&&!p2.some(p=>JTX.inZ(p[0],p[1])))pts=p2}}}catch(e){}
   return mv0.call(this,o,pts,sp,lat,cb)}}
 /* polisi jaga simpang: berdiri menghadap jalan masuk, kadang memberi isyarat stop, sesekali jalan kecil lalu kembali ke posnya */
 function copJaga(c,st,ox,oz,D){if(DEMO!==D||D.bubar||!c.parent)return;face(c,st[0]+ox*5,st[1]+oz*5);const L=limbs(c);if(L)L.aR.rotation.x=R()<.45?-1.6:0;
@@ -121,9 +121,9 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
           c.position.set(q0[0],.04,q0[1]);world.add(c);wait(.4+(s>0?.5:0),()=>{if(DEMO!==D||D.bubar||!c.parent)return;mover(c,[q0,st],1.6,0,()=>{if(DEMO!==D||D.bubar)return;bubble(c,'Jalan ditutup!',3,'',1.4);copJaga(c,st,ox,oz,D)})})}};
     let bi=-1,bd=70;pat.forEach((a,k)=>{const d=Math.hypot(a.o.position.x-c0[0],a.o.position.z-c0[1]);if(d<bd){bd=d;bi=k}});
     if(bi>=0){const a=pat.splice(bi,1)[0],v=a.o,U=v.userData;pinjamPatroli(a);U.noTraffic=1;D.cars.push(v);bubble(v,'Meluncur!',1.4,'',1.7);
-      const p0=[v.position.x,v.position.z];let r=route(p0[0],p0[1],park[0],park[1]);if(r.length<2)r=[p0,park];else if(Math.hypot(r[0][0]-p0[0],r[0][1]-p0[1])>.3)r=[p0,...r];
+      const p0=[v.position.x,v.position.z];let r=rutePol(p0[0],p0[1],park[0],park[1]);if(r.length<2)r=[p0,park];else if(Math.hypot(r[0][0]-p0[0],r[0][1]-p0[1])>.3)r=[p0,...r];
       const m=mover(v,r,12,.6,()=>{U.noTraffic=0;tiba(v)});m.dar=1;m.c1=0}
-    else sisa.push({park,tiba,L:(()=>{const r=route(P0[0],P0[1],park[0],park[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(park[0]-P0[0],park[1]-P0[1])})()})});
+    else sisa.push({park,tiba,L:(()=>{const r=rutePol(P0[0],P0[1],park[0],park[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(park[0]-P0[0],park[1]-P0[1])})()})});
   /* sisa simpang diisi dari garasi: yang keluar duluan ke simpang terjauh (rute), terakhir ke yang terdekat — tidak saling menyusul */
   sisa.sort((p,q)=>q.L-p.L).forEach(t=>{const v=vehicle('polisi');v.userData.lewatDemo=1;D.cars.push(v);polresKeluar(v,t.park,12,()=>t.tiba(v),{dar:1,tengah:1})});
   /* massa dari pasar: lebih ramai, berbaris di depan Kantor Bupati */
@@ -155,7 +155,7 @@ function aksiMassa(pay,klien,nx,onEnd){if(DEMO)return false;const kb=named['Kant
       /* polisi kembali ke mobil, mobil pulang ke Polres, simpang dibuka, NPC yang disembunyikan muncul lagi bertahap */
       wait(5,()=>{D.cops.forEach(c=>{const v=c.userData.car;if(limbs(c))rest(c);if(!c.parent)return;for(let j=movers.length-1;j>=0;j--)if(movers[j].o===c)movers.splice(j,1);mover(c,[[c.position.x,c.position.z],[v.position.x,v.position.z]],2.2,0,()=>world.remove(c))});
         wait(3,()=>{/* pulang: patroli langsung kembali ke lalu lintas; mobil garasi berangkat dari simpang TERDEKAT ke Polres dulu, yang lebih jauh menyusul 5 dtk kemudian */
-          const P1=frontOf(pol,PGX(pol),1.6),jr=v=>{const r=route(v.position.x,v.position.z,P1[0],P1[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(v.position.x-P1[0],v.position.z-P1[1])};
+          const P1=frontOf(pol,PGX(pol),1.6),jr=v=>{const r=rutePol(v.position.x,v.position.z,P1[0],P1[1]);return r.length>1?cumOf(r)[r.length-1]:Math.hypot(v.position.x-P1[0],v.position.z-P1[1])};
           const urut=D.cars.filter(v=>v.userData.dinas).concat(D.cars.filter(v=>!v.userData.dinas).map(v=>[v,jr(v)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]));let gi=0;
           urut.forEach(v=>wait(v.userData.dinas?0:(gi++)*5,()=>{PARKV.delete(v);if(!v.parent)return;const U=v.userData;if(U.dinas){if(U.siren)U.siren.forEach(s=>s.visible=false);kembaliPatroli(U.dinas);return}if(U.siren){U.siren.forEach(s=>s.visible=false);U._siren=U.siren;U.siren=null}U.noTraffic=0;polresMasuk(v,6)}));
           ROADX.clear();ROADX.ring=null;JTX.clear();JTX.inZ=null;if(typeof owRefresh==='function')owRefresh();D.hid.forEach(a=>{if(a.outT>1e5)a.outT=1+R()*10});DEMO=null;log('Polisi membuka lagi simpang-simpang menuju alun-alun.');render();onEnd&&onEnd()})});

@@ -30,18 +30,18 @@ for(const n in C){Object.assign(C[n],{lt:.12,jauh:5,dalam:1,halus});KDP.C[n]=C[n
 {const b0=build;build=function(b){const r=b0.apply(this,arguments);if(b&&C[b.name])try{lengkap(b)}catch(e){console.warn('[pantai senja]',b.name,e)}return r}}
 const org=(x,z,y,ry,jam,p=person())=>{p.position.set(x,y,z);p.rotation.y=ry;world.add(p);sitDown(p);wait(.1,()=>{sitDown(p);p.position.y=y});PSJ.org.push({p,jam})};
 glbMuat('halaman-senja.glb',sc=>{const X=53,Z=38,m=PSJ.m=KPR.halaman(sc,X,Z,0,(cari('Kafe Pantai Senja (24 jam)')||{}).id,.062);
-  for(const[x,z,y]of[[50.6,37,.1],[55.3,37,.12],[54.3,37.7,0],[53.7,29.4,0],[54,42.1,0],[54,33,0],[52.1,44.25,.02]])kolamCahaya(m,x-X,y,z-Z,2.4,2.4);
-  for(const[x,z,w,d]of[[50.35,36.44,.3,.3],[50.35,37.56,.3,.3],[56,37,.3,1.7],[54.9,33.75,1.1,1.1],[55,39.45,1.1,1.1],[54.75,40.75,1.1,1.1],[56.2,34.1,.7,2],[54.9,42.4,.6,.6],[52.1,44.25,1.5,1.5],[53.2,44.1,.6,2]])RECTS.push(mkRect(x,z,w,d,0));
-  const S=()=>inH(8,18);for(const[x,z,s,y]of[[54.9,33.75,-1,-.12],[55,39.45,1,-.2],[54.75,40.75,-1,-.22]])org(x+.18,z+s*.34,y,H,S);
+  for(const[x,z,y]of[[50.6,37,.1],[55.3,37.6,.12],[54.2,38.3,0],[53.7,29.4,0],[54,42.1,0],[54,33,0],[52.1,44.25,.02]])kolamCahaya(m,x-X,y,z-Z,2.4,2.4);
+  for(const[x,z,w,d]of[[50.42,36.4,.3,.3],[50.28,37.5,.3,.3],[55.97,37.68,.3,1.7],[55.15,33.75,1.1,1.1],[56.2,34.1,.7,2],[54.9,42.4,.6,.6],[52.1,44.25,1.5,1.5],[53.2,44.1,.6,2]])RECTS.push(mkRect(x,z,w,d,0));
+  const S=()=>inH(8,18);for(const[x,z,s,y]of[[55.15,33.75,-1,-.14]])org(x+.18,z+s*.34,y,H,S);
   for(const a of[1.2,3.3,5.3])org(52.1+Math.sin(a)*.7,44.25+Math.cos(a)*.7,-.03,a+PI,()=>inH(16.5,24));
-  for(let i=0;i<3;i++){const p=person();p.visible=false;p.position.set(49.6,.04,37);world.add(p);PSJ.jln.push({p,s:[[55.6,37],[55.5,36.5],[55.5,37.5]][i],sibuk:0,jeda:3+i*9})}});
+  for(let i=0;i<3;i++){const p=person();p.visible=false;p.position.set(49.6,.04,36.85);world.add(p);PSJ.jln.push({p,s:[[55.55,37.63],[55.55,37.12],[55.4,38.12]][i],sibuk:0,jeda:3+i*9})}});
 /* tiang lampu tepat di muka gapura digeser ke selatan bersama kabelnya (kecuali sudah diatur di Editor Peta) */
 {const i=TIANG.findIndex(q=>Math.hypot(q[0]-49.28,q[1]-36.89)<.3),pg=TIANGP[i];if(pg&&!(typeof EDL!=='undefined'&&EDL.tiang&&EDL.tiang['Lampu Jalan '+(i+1)])){pg.position.set(48.95,0,38.2);tiangTaruh(pg)}}
 /* motor pinggir jalan yang terparkir di muka kawasan */
 wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]),L=Object.keys(C).map(cari).filter(Boolean);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;if(L.some(b=>dRect(b.R,o.position.x,o.position.z)<.7)){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.position.z;
   for(const q of PSJ.jln){const p=q.p;if(p.visible){const y=p.position.x>49.95&&p.position.x<56.3?.11:.04;p.position.y+=(y-p.position.y)*Math.min(1,dt*12)}
-    if(q.sibuk)continue;q.jeda-=dt;if(q.jeda>0||hujan||!inH(6,23))continue;q.sibuk=1;const z=Math.random()<.5?33.5:39,P=[[z<35?49.75:48.6,z],[49.6,37],[53,37],q.s];p.position.set(P[0][0],.04,z);p.visible=true;
+    if(q.sibuk)continue;q.jeda-=dt;if(q.jeda>0||hujan||!inH(6,23))continue;q.sibuk=1;const z=Math.random()<.5?33.5:39,P=[[z<35?49.75:48.6,z],[49.6,36.85],[53,37.3],[54.8,37.53],q.s];p.position.set(P[0][0],.04,z);p.visible=true;
     mover(p,P,.9,0,()=>{p.rotation.y=H;if(Math.random()<.5)say(p,['Foto di bingkai SENJA yuk','Senjanya cakep banget','Jangan lupa di-tag ya','Boat-nya ngebut tuh'],'psj',3);wait(14+Math.random()*20,()=>mover(p,P.slice().reverse(),.9,0,()=>{p.visible=false;q.sibuk=0;q.jeda=6+Math.random()*16}))})}
   PSJ.t-=dt;if(PSJ.t>0)return;PSJ.t=1;for(const o of PSJ.org)o.p.visible=!hujan&&o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
   /* bangunan terbuka ikut terang oleh lampu gantungnya */if(CHJ.m)for(const n in C){const A=KDP.A[n],c=C[n];if(!A||!A.m||A.m.userData.pendar)continue;A.m.userData.pendar=1;for(const[y,z,w,h,r]of[[.16,0,c.w*1.2,c.d*1.3,-H],[1.05,-c.d/2+.3,c.w,2,0]]){const k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,y,z);k.rotation.x=r;k.scale.set(w,h,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}}

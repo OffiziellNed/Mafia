@@ -78,7 +78,7 @@ function excavator(){const g=new THREE.Group();g.userData.wheels=[];for(const sd
   const stick=new THREE.Group();stick.position.set(0,.08,1.45);boom.add(stick);box(stick,.13,.13,1.1,'#e3b23c',0,0,.55);stick.rotation.x=1.3;const bk=new THREE.Group();bk.position.set(0,0,1.1);stick.add(bk);box(bk,.36,.28,.3,'#5d5a55',0,-.14,.08);bk.rotation.x=.4;
   g.userData.ex={up,boom,stick,bk};texify(g,2);return g}
 function gusurAnim(L,done){const tg=L[0];if(!tg){done();return}const base=named['Markas Satpol PP']||tg,gal=named['Galian Pasir']||B.find(q=>q.kind==='galian')||base;
-  const go=(v,from,sp,cb)=>{const s=nearestOnEdge(from.x,from.z),s0=s.e.pts[s.i],t=nearestOnEdge(tg.x,tg.z),t0=t.e.pts[t.i];let pts=route(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];v.position.set(pts[0][0],.04,pts[0][1]);world.add(v);mover(v,pts,sp,.6,()=>cb(pts))};
+  const go=(v,from,sp,cb)=>{const s=nearestOnEdge(from.x,from.z),s0=s.e.pts[s.i],t=nearestOnEdge(tg.x,tg.z),t0=t.e.pts[t.i];let pts=routeV(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];v.position.set(pts[0][0],.04,pts[0][1]);world.add(v);mover(v,pts,sp,.6,()=>cb(pts))};
   const car=vehicle('pickup');box(car,.5,.12,.3,'#e8692c',0,1.0,.6,{edge:false});car.userData.siren=[glowBox(car,.2,.1,.18,'#ff8a1a',-.15,1.08,.6),glowBox(car,.2,.1,.18,'#ffd34f',.15,1.08,.6)];
   const ex=excavator();bubble(car,'Satpol PP!',1.6,'bad',1.6);log('Mobil dinas Satpol PP dan ekskavator keluar dari markas menuju '+tg.name+'.','hot');let carPts;
   go(car,base,8,p=>{carPts=p;bubble(car,'Bongkar!',1.6,'bad',1.6)});
@@ -95,7 +95,7 @@ function stepSpray(dt){for(const d of DROPS){if(!d.on)continue;d.t+=dt;if(d.t>=d
 function garage(d0,open,done){const ds=d0.doors||[];tween(.9,k=>{const q=open?k:1-k;ds.forEach(m=>{m.scale.y=1-q*.92;m.position.y=m.userData.y0+2.02*q*.92/2})},done)}
 function damkarGo(b,st){const ds=B.filter(q=>q.kind==='damkar'&&q!==b);if(!ds.length)return;ds.sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z));const d0=ds[0];
   const f=d0.ry||0,L=(lx,lz)=>[d0.x+Math.cos(f)*lx+Math.sin(f)*lz,d0.z-Math.sin(f)*lx+Math.cos(f)*lz],IN=L(.95,-.6),DOOR=L(.95,d0.d/2+.3),F=L(.95,d0.d/2+2.6);
-  const v=damkarTruck(),s=nearestOnEdge(F[0],F[1]),s0=s.e.pts[s.i],tg=nearestOnEdge(b.x,b.z),t0=tg.e.pts[tg.i];let pts=route(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];
+  const v=damkarTruck(),s=nearestOnEdge(F[0],F[1]),s0=s.e.pts[s.i],tg=nearestOnEdge(b.x,b.z),t0=tg.e.pts[tg.i];let pts=routeV(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];
   pts=[IN,DOOR,F,...pts];v.position.set(IN[0],.04,IN[1]);v.rotation.y=Math.atan2(DOOR[0]-IN[0],DOOR[1]-IN[1]);v.visible=false;world.add(v);v.userData.wait=1;garage(d0,true,()=>{v.visible=true;v.userData.wait=0});
   const mv0=mover;mover=(o,p,sp,lat,cb)=>{mover=mv0;const go=()=>v.userData.wait?wait(.1,go):mv0(o,p,sp,lat,cb);go()};bubble(v,'Damkar meluncur!',1.8,'',2.1);log('Damkar dari '+d0.name+' meluncur ke '+b.name+'.');
   mover(v,pts,11,.6,()=>{PARKV.add(v);/* truk tetap searah jalan; hanya semprotan (monitor di atap) yang diarahkan ke rumah */const pa=pts[pts.length-2],pb=pts[pts.length-1];if(pa&&pb&&Math.hypot(pb[0]-pa[0],pb[1]-pa[1])>.05)v.rotation.y=Math.atan2(pb[0]-pa[0],pb[1]-pa[1]);const ang=Math.atan2(b.x-v.position.x,b.z-v.position.z);bubble(v,'Semprot!',1.4,'',2.1);const H=(b.top||3)*.7;
@@ -118,7 +118,7 @@ function fire(b,sec){const g=new THREE.Group();g.position.set(b.x,.12,b.z);g.rot
 function crowd(b,sec){const g=[],f=b.ry||0;for(let i=0;i<9;i++){const p=person(),r=b.d/2+1.6+(i%3)*.6,s=(Math.floor(i/3)-1)*1+(R()-.5)*.4;
   p.position.set(b.x+Math.sin(f)*r+Math.cos(f)*s,.04,b.z+Math.cos(f)*r-Math.sin(f)*s);p.rotation.y=f+Math.PI;armsUp(p);world.add(p);g.push(p)}
   bubble(g[1],'Turunkan!',sec*.8,'bad');bubble(g[7],'Lawan!',sec*.6,'bad');tween(sec,k=>{g.forEach((p,i)=>{limbs(p).body.position.y=Math.abs(Math.sin(T*6+i))*.12})},()=>g.forEach(p=>world.remove(p)))}
-function callVehicle(type,x,z,fromB,onArrive,onBack){const v=vehicle(type);const st=nearestOnEdge(fromB.x,fromB.z),s0=st.e.pts[st.i];let pts=route(s0[0],s0[1],x,z).slice(0,-1);
+function callVehicle(type,x,z,fromB,onArrive,onBack){const v=vehicle(type);const st=nearestOnEdge(fromB.x,fromB.z),s0=st.e.pts[st.i];let pts=(type==='polisi'?rutePol:routeV)(s0[0],s0[1],x,z).slice(0,-1);
   if(pts.length<2)pts=[s0,[x,z]];const cum=cumOf(pts),L=cum[cum.length-1];if(L>45){const i=cum.findIndex(c=>c>L-45);pts=pts.slice(Math.max(0,i))}
   v.position.set(pts[0][0],.04,pts[0][1]);if(pts[1])v.rotation.y=Math.atan2(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]);world.add(v);
   mover(v,pts,13,.6,()=>{PARKV.add(v);bubble(v,type==='ambulans'?'Ambulans!':'Polisi!',1.6,'',1.7);wait(1.6,()=>{onArrive&&onArrive();wait(.8,()=>(PARKV.delete(v),mover(v,pts.slice().reverse(),13,.6,()=>{world.remove(v);onBack&&onBack()})))})});return v}
