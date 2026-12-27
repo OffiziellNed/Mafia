@@ -57,7 +57,7 @@ glbMuat('halaman-polres.glb',sc=>{const O={x:41.2,z:17,ry:-H},m=halaman(sc,O.x,O
   clearArea(mkRect(41.3,17,6,14.2,0))});
 glbMuat('halaman-rsud.glb',sc=>{const O={x:40,z:66.7,ry:PI},m=halaman(sc,O.x,O.z,O.ry,id('RSUD Tanjung Sari')),W=(x,z)=>LW(O,x,z);
   for(const[x,z]of[[5.6,3],[.75,2.95],[-3.9,-4.55],[.1,-5.7]])kolamCahaya(m,x,.11,z,2.8,2.8);
-  for(const[x,z,w,d]of[[-1.9,-5.1,1.9,1.9],[.12,2.35,.7,.5],[4.65,2.75,1.3,.7]]){const q=W(x,z);RECTS.push(mkRect(q[0],q[1],w,d,0))}
+  for(const[x,z,w,d]of[[-1.9,-5.1,1.9,1.9],[.12,2.35,.7,.5]]){const q=W(x,z);RECTS.push(mkRect(q[0],q[1],w,d,0))}
   clearArea(mkRect(42,71.8,8.8,5.8,0));clearArea(mkRect(40,66,14.2,6.6,0))});
 glbMuat('gang-kampung.glb',sc=>{const m=halaman(sc,KPR.gx,52,0,id('Rumah Warga 12'));
   for(const z of[-5,-1.7,1.6,5])kolamCahaya(m,0,.08,z,3,3.4);kolamCahaya(m,3.2,.45,6.8,2,1.8);
