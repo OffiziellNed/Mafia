@@ -51,7 +51,7 @@ const SCA=(()=>{const pk=named['Parkiran Sport Center'];if(!pk||!SPORT)return nu
       if(((d1>1e-6&&d2<-1e-6)||(d1<-1e-6&&d2>1e-6))&&((d3>1e-6&&d4<-1e-6)||(d3<-1e-6&&d4>1e-6)))return true}return false};
   const near=(a,b)=>!(Math.max(a[0],b[0])<bx[0]-.5||Math.min(a[0],b[0])>bx[2]+.5||Math.max(a[1],b[1])<bx[1]-.5||Math.min(a[1],b[1])>bx[3]+.5);
   const legal=(a,b)=>!near(a,b)||!hit(a,b);
-  const VIS=N.map((p,i)=>N.map((q,j)=>i!==j&&legal(p,q)));
+  let VIS=N.map((p,i)=>N.map((q,j)=>i!==j&&legal(p,q)));
   /* jalur a→b lewat titik pintu; null kalau tidak ketemu */
   function cari(a,b){const n=N.length,A=n,Z=n+1,P=[...N,a,b],vis=(i,j)=>i<n&&j<n?VIS[i][j]:legal(P[i],P[j]);
     const dist=new Array(n+2).fill(1e9),prev=new Array(n+2).fill(-1),done=new Array(n+2).fill(false);dist[A]=0;
@@ -68,7 +68,9 @@ const SCA=(()=>{const pk=named['Parkiran Sport Center'];if(!pk||!SPORT)return nu
   const henti=(x,z)=>[Math.max(pk.x-hw+1.2,Math.min(pk.x+hw-1.2,x)),lz];
   /* tujuan "depan Lapangan Futsal" (doBuilding: depan + 1,4) ada di luar jaring → dialihkan ke dalam gerbang futsal */
   const alih=(x,z)=>{if(ft&&fGate&&!ft.ry){const ex=ft.w/2+.25,ez=ft.d/2+.7,dx=x-ft.x,dz=z-ft.z;if(Math.abs(dx)<ex+.5&&dz>ez-.1&&dz<ez+2.5)return[fGate[0][0]+1,fGate[0][1]]}return[x,z]};
-  return{WALL,inside,legal,fix,keluar,jalur,henti,alih,mulut:[DX,SPORT.z0+.8],lz}})();
+  /* 120-sport-center.js mengganti dinding & titik jalan sesuai kawasan baru */
+  const atur=(W,T)=>{WALL.length=N.length=0;WALL.push(...W);N.push(...T);bx[0]=bx[1]=1e9;bx[2]=bx[3]=-1e9;W.forEach(([a,b,c,d])=>{bx[0]=Math.min(bx[0],a,c);bx[1]=Math.min(bx[1],b,d);bx[2]=Math.max(bx[2],a,c);bx[3]=Math.max(bx[3],b,d)});VIS=N.map((p,i)=>N.map((q,j)=>i!==j&&legal(p,q)))};
+  return{WALL,atur,inside,legal,fix,keluar,jalur,henti,alih,mulut:[DX,SPORT.z0+.8],lz}})();
 
 if(SCA){
   /* semua gerakan lewat mover(): potongan yang menembus dinding kawasan dibelokkan lewat pintu */
@@ -81,7 +83,7 @@ if(SCA){
     if(!ai&&!bi)P=route0(x0,z0,x1,z1);
     else if(ai&&bi)P=SCA.jalur([x0,z0],[x1,z1]);
     else if(bi)P=bersih([...route0(x0,z0,M[0],M[1]),...SCA.jalur(M,[x1,z1]).slice(1)]);
-    else P=bersih([...SCA.jalur([x0,z0],M),...route0(M[0],M[1],x1,z1).slice(1)]);
+    else{const K=SCA.mulutKeluar||M;P=bersih([...SCA.jalur([x0,z0],K),...route0(K[0],K[1],x1,z1).slice(1)])}
     /* driveTo membuang titik terakhir (tujuan pejalan kaki); untuk kendaraan yang masuk parkiran titik berhenti harus tetap ada */
     if(tahan&&x1===tahan[0]&&z1===tahan[1]){tahan=null;P.push(P[P.length-1].slice())}return P};
   /* pemain berkendara ke tempat di dalam kawasan: kendaraan ikut masuk lewat jalan masuk, berhenti di jalur parkiran

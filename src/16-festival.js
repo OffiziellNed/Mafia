@@ -167,7 +167,7 @@ function wsUmkm(){const at=wsAt([-1.5,37],[-1.5,37,0,3,2.4]);/* dulu di samping 
     props:g=>{for(let r=0;r<2;r++)for(let i=0;i<3;i++){const lx=(i-1)*.72,lz=-.32+r*.72;box(g,.5,.04,.25,'#8c5a3c',lx,.42,lz,{edge:false,cs:false});box(g,.2,.13,.01,'#2b2420',lx,.46,lz-.07,{edge:false,cs:false});glowBox(g,.18,.11,.005,'#7fd3ff',lx,.47,lz-.062)}},
     lines:['Foto produk yang terang ya','Pasang QRIS, pembeli makin gampang','Balas chat pelanggan cepat','Tulis harga yang jelas','Promo lewat status WA juga bisa'],qa:['QRIS itu potong berapa?','Kalau HP saya jadul gimana?','Wah, gampang juga','Bisa jual sambal online?'],
     end:()=>{S.flags.umkmDig=S.day+40;S.apprMod+=1;log('Peserta Workshop UMKM Digital mulai jualan online. Pajak usaha kecil naik 10% untuk sementara.','ok')}})}
-function wsNelayan(){const nb=B.find(b=>b.name==='Rumah Nelayan 11'),at=wsAt(nb?[nb.x-3,nb.z]:[30,38.5],[30,38.5,0,3,2.4]);
+function wsNelayan(){const at=wsAt([30,38.5],/* Rumah Nelayan 11 pindah ke Pecinan (119) */[30,38.5,0,3,2.4]);
   workshop({at,c:'#0f6e8c',title:'PELATIHAN NELAYAN',board:'GPS & ALAT TANGKAP',name:'Pelatihan Nelayan Modern',icon:'🎣',desc:'Nelayan belajar GPS laut dan alat tangkap ramah lingkungan. Pemasukan pelabuhan naik 15% sementara.',n:6,
     teacher:{shirt:'#0f6e8c',pants:'#2b2420',type:.55},att:()=>({shirt:rpk(['#e3b23c','#c2412f','#4a5a3a','#3f7fb5']),type:.55}),from:()=>homePt(b=>/Nelayan/.test(b.name)||b.kampung==='Kampung Nelayan Pesisir'),
     props:g=>{const h=new THREE.Group();h.position.set(1.18,0,.42);g.add(h);box(h,.4,.18,1,'#8c5a3c',0,.05,0,{edge:false});box(h,.3,.04,.86,'#d9c39a',0,.23,0,{edge:false,cs:false});add(CYL(.015,.015,.6,5),'#e8e2d6',h,0,.53,.1,{edge:false,cs:false});

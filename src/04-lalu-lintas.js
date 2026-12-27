@@ -154,13 +154,35 @@ function pickNext(a,node,oe,od){let o=G[node].filter(q=>q.e!==oe&&!(a.kind==='p'
   if(a.goHome&&a.hd){const h=o.find(c=>c.e===a.he);if(h)return h;let best=null,bv=1e9;o.forEach(c=>{const far=c.dir>0?c.e.b:c.e.a,v=a.hd[far]+c.e.len*.5+R()*3;if(v<bv){bv=v;best=c}});return best}
   if(a.tgt&&a.kind!=='p'){const t=tripPick(a,o);if(t)return t}
   return o[Math.floor(R()*o.length)]}
-function advance(a,dt,spd){a.s+=dt*spd;let guard=0;while(a.s>=a.e.len&&guard++<5){a.s-=a.e.len;const oe=a.e,od=a.dir,node=a.dir>0?a.e.b:a.e.a,n=a.next||pickNext(a,node,oe,od);a.next=null;if(a.kind!=='p'&&n)a.prev={e:oe,dir:od,node};
+function advance(a,dt,spd){a.s+=dt*spd;let guard=0;while(a.s>=a.e.len&&guard++<5){a.s-=a.e.len;const oe=a.e,od=a.dir,node=a.dir>0?a.e.b:a.e.a,n=a.next||pilihLanjut(a,node,oe,od);a.next=null;if(a.kind!=='p'&&n){a.prev={e:oe,dir:od,node};const l1=lajurNanti(a,oe,od,n);a.lp=lajur(a);a.lk=l1;a.ln=null;a.mau=null}
   if(!n){a.dir=-a.dir;if(a.kind==='p')a.lat=-a.lat;a.s=0;break}a.e=n.e;a.dir=n.dir;if(a.kind==='p'){a.s=0;planCross(a,oe,od,ND[node]);break}}}
 function crossNeed(a,oe,od,ne,nd2,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz]=dirFrom(ne,nd2,true),no=[tz,-tx],nn=[uz,-ux];
   const side=(P,n)=>Math.sign((P[0]-nd[0])*n[0]+(P[1]-nd[1])*n[1])||1;const Po=[nd[0]+no[0]*L,nd[1]+no[1]*L],Pn=[nd[0]+nn[0]*L,nd[1]+nn[1]*L];
   const old=side(Pn,no)!==side(Po,no),cur=old?[nd[0]-tx*ZD-no[0]*L,nd[1]-tz*ZD-no[1]*L]:Po;return{old,nw:side(cur,nn)!==side(Pn,nn)}}
 let VEH=null;
-function placeNow(a){a.next=null;a.prev=null;a.q=null;a.v=0;const[tx,tz,dx,dz]=posOn(a);a.o.position.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1;a.lag=0;a.tp=[tx,tz];a.th=a.o.rotation.y}
+/* ---------- LAJUR DI JALAN SATU ARAH ----------
+   lat > 0 = sisi kiri arah jalan, < 0 = sisi kanan. Jalan dua arah: selalu kiri (a.lat). Jalan satu arah: bebas kiri/kanan (a.lk, bergeser halus sambil maju),
+   tetapi sebelum belok kanan pindah ke sisi kanan, belok kiri ke sisi kiri; lurus masuk jalan dua arah → kembali ke kiri. Pindah hanya kalau sebelahnya kosong. */
+const satuArah=e=>!!(typeof S!=='undefined'&&S.oneway&&S.oneway[e.ix])&&!e.wide;
+const cincin=e=>/^R[NESW]$/.test(e.a)&&/^R[NESW]$/.test(e.b);/* bundaran: yang lurus di sisi dalam (kiri), sisi luar hanya untuk yang mau keluar ke kanan */
+const lajur=a=>a.lk===undefined||a.lk===null?a.lat:a.lk;
+const belok=(e0,d0,e1,d1)=>{const[tx,tz]=dirFrom(e0,d0,false),[ux,uz]=dirFrom(e1,d1,true),c=tx*uz-tz*ux;return c>.5?1:c<-.5?-1:0};/* 1 kanan, -1 kiri, 0 lurus */
+/* ruas bundaran terlalu pendek untuk pindah sisi: ruas sesudahnya dipilih lebih awal supaya yang mau keluar ke kanan masuk dari sisi kanan */
+const lanjut=(a,n)=>{if(!a.nn||a.nn.e!==n.e)a.nn={e:n.e,r:pickNext(a,n.dir>0?n.e.b:n.e.a,n.e,n.dir)};return a.nn.r};
+const pilihLanjut=(a,node,e,dir)=>{const q=a.nn;a.nn=null;return q&&q.e===e&&q.r?q.r:pickNext(a,node,e,dir)};
+/* lajur saat masuk ruas berikutnya */
+function lajurNanti(a,e,dir,n){if(a.ln!==null&&a.ln!==undefined)return a.ln;const b=Math.abs(a.lat);if(!satuArah(n.e))return a.lat;if(cincin(n.e)){const q=lanjut(a,n);return q&&!cincin(q.e)&&belok(n.e,n.dir,q.e,q.dir)>0?-b:b}const t=belok(e,dir,n.e,n.dir);return t>0?-b:t<0?b:(lajur(a)<0?-b:b)}
+function lajurKosong(a,lt){const P=posAt(a.e,a.dir,a.s,lt),G={x:P[0],z:P[1],h:Math.atan2(P[2],P[3]),l:(a.o.userData.len||2)/2+1.7,w:vHW(a.o)+.05},A=fpOf(a.o),hit=o=>o!==a.o&&o.parent&&Math.abs(o.position.x-G.x)<6&&Math.abs(o.position.z-G.z)<6&&obbOv(G,fpOf(o),0)&&!obbOv(A,fpOf(o),-.05);
+  return!(VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&hit(b.o))||[...MOVV].some(hit)||[...PARKV].some(hit))}
+function lajurTik(a,dt,spd){const e=a.e,b=Math.abs(a.lat),rem=e.len-a.s,ow=satuArah(e);let k=lajur(a),mau=a.lat;
+  if(ow){if(!a.next&&rem<22)a.next=pilihLanjut(a,a.dir>0?e.b:e.a,e,a.dir);
+    if(a.mau===null||a.mau===undefined)a.mau=k<0?-b:b;mau=a.mau;
+    const t=a.next?belok(e,a.dir,a.next.e,a.next.dir):0;let wajib=0;if(a.next){if(t)wajib=t>0?-b:b;else if(!satuArah(a.next.e))wajib=b}
+    if(!wajib&&cincin(e))wajib=b;if(wajib)mau=a.mau=wajib;
+    else{a.lj=(a.lj===undefined?R()*6:a.lj)-dt;/* bebas: sesekali ganti sisi, atau menyalip yang lambat di depan */if(a.lj<=0&&rem>8&&a.s>TRN){const lambat=a.gap<2.6&&a.v<a.sp*.6;if(lambat||R()<.3){if(lajurKosong(a,-mau))mau=a.mau=-mau}a.lj=lambat?2.5:4+R()*6}}}
+  if(Math.abs(mau-k)>.004){/* di dalam tikungan lajur dikunci */if(rem>TRN&&!(a.prev&&a.s<TRN)&&(Math.sign(mau)===Math.sign(k)&&Math.abs(mau-k)<b*.9||lajurKosong(a,mau))){const d=spd*dt*.34;k+=Math.max(-d,Math.min(d,mau-k))}a.lk=k}else a.lk=mau;
+  if(a.next&&rem<TRN+.3){if(a.ln===null||a.ln===undefined)a.ln=lajurNanti(a,e,a.dir,a.next)}else a.ln=null}
+function placeNow(a){a.next=null;a.nn=null;a.prev=null;a.ln=a.mau=null;a.lk=a.kind!=='p'&&satuArah(a.e)&&R()<.5?-Math.abs(a.lat):a.lat;a.q=null;a.v=0;const[tx,tz,dx,dz]=posOn(a);a.o.position.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1;a.lag=0;a.tp=[tx,tz];a.th=a.o.rotation.y}
 function tlQ(a){if(!a.e)return false;const tl=TL[a.dir>0?a.e.b:a.e.a];if(!tl||a.e.len-a.s>24)return false;const ai=tl.app.findIndex(p=>p.e===a.e);return ai>=0&&(ai!==tl.g||tl.yellow)}
 function unjam(a){const c=cam.t;for(let k=0;k<40;k++){const e=EDGES[Math.floor(R()*EDGES.length)];if(e.out||JTX.has(e))continue;/* jangan muncul di ruas tertutup (demo) */const s2=R()*e.len,[x,z]=posAt(e,1,s2,.6);if(k<20&&Math.hypot(x-c.x,z-c.z)<cam.dist*.3)continue;if(VEH.some(b=>b!==a&&Math.hypot(b.o.position.x-x,b.o.position.z-z)<6)||[...MOVV].some(o=>Math.hypot(o.position.x-x,o.position.z-z)<7))continue;
   a.e=e;a.dir=owOK(e,1)?1:-1;a.lat=Math.abs(a.lat);a.s=a.dir>0?s2:e.len-s2;a.q=null;a.qdone=null;a.next=null;a.prev=null;a.jam=0;a.wt=0;a.v=0;a.o.visible=false;a.outT=2+R()*3;return true}a.jam=0;return false}
@@ -184,7 +206,7 @@ const MOVV=new Set();function vLimit(a){const e=a.e,rem=e.len-a.s,node=a.dir>0?e
     const hit=q=>q!==a.o&&Math.abs(q.position.x-Gp.x)<6&&Math.abs(q.position.z-Gp.z)<6&&obbOv(Gp,fpOf(q),.05)&&!obbOv(fpOf(a.o),fpOf(q),-.05);
     if(VEH.some(b=>b!==a&&!b.dead&&b.o.visible&&b.st==='out'&&hit(b.o))||[...MOVV].some(q=>q.parent&&hit(q))){stopAt(ahd===.9?.2:.9);a.gap=Math.min(a.gap,ahd===.9?.3:1);break}}
   if(a.force>0||inside)return lim;
-  for(const b of VEH){if(b===a||b.dead||b.pit||b.st!=='out'||!b.o.visible)continue;if(b.e===e&&b.dir===a.dir&&b.s>a.s){const gap=b.s-a.s-hl-(b.o.userData.len||(b.kind==='c'?2.1:1.15))/2-.5;if(gap<5)stopAt(gap)}}
+  for(const b of VEH){if(b===a||b.dead||b.pit||b.st!=='out'||!b.o.visible)continue;if(b.e===e&&b.dir===a.dir&&b.s>a.s&&!(satuArah(e)&&Math.abs(lajur(b)-lajur(a))>vHW(a.o)+vHW(b.o)+.12)){const gap=b.s-a.s-hl-(b.o.userData.len||(b.kind==='c'?2.1:1.15))/2-.5;if(gap<5)stopAt(gap)}}
   if(rem<6){for(const b of VEH){if(b!==a&&inJ(b,node)&&!(b.e===a.e&&b.dir===a.dir)){stopAt(rem-2.3-hl);break}}if(!tl&&ND[node]){const nd=ND[node];for(const o of MOVV)if(o.parent&&!o.userData.mblk&&Math.hypot(o.position.x-nd[0],o.position.z-nd[1])<3.6){stopAt(rem-2.3-hl);break}}}
   return lim}
 function planCross(a,oe,od,nd){const L=a.lat,[tx,tz]=dirFrom(oe,od,false),[ux,uz]=dirFrom(a.e,a.dir,true),no=[tz,-tx],nn=[uz,-ux];
@@ -196,13 +218,13 @@ function posAt(e,dir,s,lat){const d=dir>0?s:e.len-s;let lo=0,hi=e.cum.length-1;w
   const p=e.pts[lo],q=e.pts[hi],t=(d-e.cum[lo])/((e.cum[hi]-e.cum[lo])||1);let tx=(q[0]-p[0])*dir,tz=(q[1]-p[1])*dir;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
   return[p[0]+(q[0]-p[0])*t+tz*lat,p[1]+(q[1]-p[1])*t-tx*lat,tx,tz]}
 const TRN=3.2;/* batch9: radius belok lebih lebar (edge terpendek 8 > 2·TRN) */
-function turnPt(e0,d0,e1,d1,node,lat,u){const A=posAt(e0,d0,e0.len-TRN,lat),Bq=posAt(e1,d1,TRN,lat),nd=ND[node],[tx,tz]=dirFrom(e0,d0,false),[ux,uz]=dirFrom(e1,d1,true);
-  const n0=[tz,-tx],n1=[uz,-ux],den=Math.max(.3,1+n0[0]*n1[0]+n0[1]*n1[1]),C=[nd[0]+(n0[0]+n1[0])*lat/den,nd[1]+(n0[1]+n1[1])*lat/den],v=1-u;
+function turnPt(e0,d0,e1,d1,node,l0,u,l1=l0){const A=posAt(e0,d0,e0.len-TRN,l0),Bq=posAt(e1,d1,TRN,l1),nd=ND[node],[tx,tz]=dirFrom(e0,d0,false),[ux,uz]=dirFrom(e1,d1,true);
+  const n0=[tz,-tx],n1=[uz,-ux],cs=n0[0]*n1[0]+n0[1]*n1[1],den=Math.max(.3,1+cs),beda=Math.abs(l0-l1)>.01,q0=beda&&Math.abs(cs)<.75?(l0-cs*l1)/(1-cs*cs):l0/den,q1=beda&&Math.abs(cs)<.75?(l1-cs*l0)/(1-cs*cs):l1/den,C=[nd[0]+n0[0]*q0+n1[0]*q1,nd[1]+n0[1]*q0+n1[1]*q1],v=1-u;
   const x=v*v*A[0]+2*v*u*C[0]+u*u*Bq[0],z=v*v*A[1]+2*v*u*C[1]+u*u*Bq[1],dx=2*v*(C[0]-A[0])+2*u*(Bq[0]-C[0]),dz=2*v*(C[1]-A[1])+2*u*(Bq[1]-C[1]),l=Math.hypot(dx,dz)||1;return[x,z,dx/l,dz/l]}
-function posOn(a){if(a.kind!=='p'){const rem=a.e.len-a.s;if(a.next&&rem<TRN)return turnPt(a.e,a.dir,a.next.e,a.next.dir,a.dir>0?a.e.b:a.e.a,a.lat,(TRN-rem)/(2*TRN));
-    if(a.prev&&a.s<TRN)return turnPt(a.prev.e,a.prev.dir,a.e,a.dir,a.prev.node,a.lat,(TRN+a.s)/(2*TRN));a.prev=null}
+function posOn(a){if(a.kind!=='p'){const rem=a.e.len-a.s;if(a.next&&rem<TRN)return turnPt(a.e,a.dir,a.next.e,a.next.dir,a.dir>0?a.e.b:a.e.a,lajur(a),(TRN-rem)/(2*TRN),lajurNanti(a,a.e,a.dir,a.next));
+    if(a.prev&&a.s<TRN)return turnPt(a.prev.e,a.prev.dir,a.e,a.dir,a.prev.node,a.lp===undefined||a.lp===null?a.lat:a.lp,(TRN+a.s)/(2*TRN),lajur(a));a.prev=null}
   return posAt(a.e,a.dir,a.s,laneLat(a))}
-function laneLat(a){const e=a.e;if(!e.wide||a.kind==='p')return a.lat;const xe=String(e.b).startsWith('X')?e.b:e.a,inb=(a.dir>0?e.b:e.a)!==xe,base=Math.abs(a.lat);if(!inb)return base+(1.4-base)*Math.min(1,a.s/8);const l=(a.o.userData.len||2)>2.6?2:.8,rem=e.len-a.s;return base+(l-base)*Math.min(1,rem/8)}
+function laneLat(a){const e=a.e;if(a.kind==='p')return a.lat;if(!e.wide)return lajur(a);const xe=String(e.b).startsWith('X')?e.b:e.a,inb=(a.dir>0?e.b:e.a)!==xe,base=Math.abs(a.lat);if(!inb)return base+(1.4-base)*Math.min(1,a.s/8);const l=(a.o.userData.len||2)>2.6?2:.8,rem=e.len-a.s;return base+(l-base)*Math.min(1,rem/8)}
 function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math.floor(T*4)%2;
  if(!VEH)VEH=agents.filter(a=>a.kind!=='p');
  for(const a of agents){if(a.dead)continue;if(a.outT>0){a.outT-=dt;if(a.outT<=0){const P=posAt(a.e,a.dir,Math.min(a.s,a.e.len),a.lat);if(a.kind!=='p'&&!clearAt(P[0],P[1],a)){a.outT=.6;continue}placeNow(a);a.o.visible=true;a.oc=T+12}continue}
@@ -218,7 +240,7 @@ function moveAgents(dt){const k=1-Math.exp(-dt*6),kr=Math.min(1,dt*7),blink=Math
    const tx=me.o.position.x-Math.sin(y)*bk+Math.cos(y)*sd,tz=me.o.position.z-Math.cos(y)*bk-Math.sin(y)*sd,q=Math.min(1,dt*3),mx=(tx-p.x)*q,mz=(tz-p.z)*q;p.x+=mx;p.z+=mz;
    const mv=Math.hypot(mx,mz)/dt;if(mv>.3){let d=Math.atan2(mx,mz)-a.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.o.rotation.y+=d*kr}
    const L=a.o.userData.limbs;if(L){if(mv>.3){a.ph=walkAnim(a.o,a.ph||0,mv,dt)}else rest(a.o)}continue}
-  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;const tq=tlQ(a),nearC=Math.hypot(a.o.position.x-cam.t.x,a.o.position.z-cam.t.z)<cam.dist*.6;a.jam=(!tq||a.gap<0)&&a.gap<.75&&a.v<.2?(a.jam||0)+dt*(a.gap<0?3:1):0;if(a.jam>(nearC&&a.gap>=0?25:6)&&unjam(a))continue;a.stall=!tq&&a.v<.2&&!a.red&&a.gap>=.75?(a.stall||0)+dt:0;if(a.stall>(nearC?30:12)&&unjam(a)){a.stall=0;continue}a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);if(!a.next&&a.e.len-a.s<9){a.next=pickNext(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
+  if(!a.hold){let spd=a.sp;if(a.kind!=='p'){const lim=vLimit(a);a.wt=lim<.15&&a.v<.2?a.wt+dt:0;const tq=tlQ(a),nearC=Math.hypot(a.o.position.x-cam.t.x,a.o.position.z-cam.t.z)<cam.dist*.6;a.jam=(!tq||a.gap<0)&&a.gap<.75&&a.v<.2?(a.jam||0)+dt*(a.gap<0?3:1):0;if(a.jam>(nearC&&a.gap>=0?25:6)&&unjam(a))continue;a.stall=!tq&&a.v<.2&&!a.red&&a.gap>=.75?(a.stall||0)+dt:0;if(a.stall>(nearC?30:12)&&unjam(a)){a.stall=0;continue}a.force=Math.max(0,(a.force||0)-dt);if(a.wt>4){a.force=2.5;a.wt=0}a.v=lim<a.v?Math.max(lim,a.v-12*dt):Math.min(lim,a.v+2.5*dt);spd=Math.max(0,a.v);lajurTik(a,dt,spd);if(!a.next&&a.e.len-a.s<9){a.next=pilihLanjut(a,a.dir>0?a.e.b:a.e.a,a.e,a.dir)}}advance(a,dt,spd);a.cs=spd}
   const[tx,tz,dx,dz]=posOn(a),p=a.o.position;
   if(!a.init){p.set(tx,.04,tz);a.o.rotation.y=Math.atan2(dx,dz);a.init=1}
   const mx=(tx-p.x)*k,mz=(tz-p.z)*k;p.x+=mx;p.z+=mz;if(a.kind!=='p'){a.lag=Math.hypot(tx-p.x,tz-p.z);a.tp=[tx,tz];a.th=Math.atan2(dx,dz)}

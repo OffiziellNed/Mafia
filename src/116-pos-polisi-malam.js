@@ -1,6 +1,8 @@
-/* Mafia: Kota Kecil — lampu malam Pos Polisi (Alun-alun, Pelabuhan, Selatan): kaca kabin memakai PKM.kaca sehingga menyala hangat + berpendar lembut
+/* Mafia: Kota Kecil — lampu malam Pos Polisi (Alun-alun, Pelabuhan): kaca kabin memakai PKM.kaca sehingga menyala hangat + berpendar lembut
    lewat 91-cahaya-jendela, ditambah cahaya lampu teras di lantai & dinding meja jaga. Siang hari kacanya tetap gelap seperti semula.
    Ukuran mengikuti case'pos' di 03-bangunan. */
+/* Pos Polisi Selatan dihapus (slot B tetap, ditandai gone seperti 110) */
+{const b=B.find(b=>b.name==='Pos Polisi Selatan');if(b){rmR(b);b.gone=1;b.kind='hapus';b.tag=null;delete named[b.name];if(b.g)world.remove(b.g)}}
 {const PSM=window.PSM={n:0,antre:[]};
 function pasang(b){if(!b||b.kind!=='pos'||!b.g||b.gone||b.g.userData.psm)return;b.g.userData.psm=1;PSM.n++;
   if(!PKM.kaca){PKM.kaca=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gm});PKM.kaca.userData.shared=1}

@@ -40,7 +40,7 @@ const ED=[['N2','C1',[[33,-8],[42,-7.6],[46.4,-4],[47.9,1.5]],1],['C1','C2',[[48
   ['M0','M1',[[37,17]]],['M1','MK',[[37,34]]],
   ['W2','X1',[[-20,26],[-45,26],[-80,25.6],[-120,25.3]],1]];
 const NZP=new Set(['RN-RE','RE-RS','RS-RW','RW-RN','N1-RN','W1-RW','RE-M1','RS-S1','N2-C1','C1-C2','C2-C4','C4-S2','W2-X1']),NOZ=new Set([]);
-const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK']);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
+const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK',/* jalan tembus ke jalan pantai: tanpa zebra (permintaan pemilik) */'N1-M0@N1','N1-M0@M0','M0-C1@M0','M0-C1@C1','MK-C4@MK','MK-C4@C4']);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
 /* jalan tambahan dari Editor Peta (01z-jalan-editor.js) */if(typeof jalanEditorTambah==='function')try{jalanEditorTambah(ND,ED,NZP)}catch(e){console.warn('jalan editor',e)}
 const EDGES=ED.map(([a,b,mid,main])=>{const pts=crSample([ND[a],...mid,ND[b]],.5);return{a,b,pts,cum:cumOf(pts),len:0,main,out:b==='X1'}});
 EDGES.forEach((e,i)=>{e.len=e.cum[e.cum.length-1];e.nz=NZP.has(e.a+'-'+e.b)});
@@ -148,8 +148,7 @@ EDGES.forEach(e=>{if(e.out){e.wide=1;ribbon(e.pts,6.8,.012,'#d9cfbb');ribbon(e.p
     /* median jalan masuk: belang hitam-putih + deretan palem tinggi (tajuk di atas kendaraan) */add(BX(.34,.32,len+.02),(i/3|0)%2?'#1f1f1f':'#f6f4ef',mg,mx,.16,mz,{ry,edge:false});add(BX(.36,.04,len+.03),'#8c8c86',mg,mx,.34,mz,{ry,edge:false,cs:false});acc+=len;if(acc>3.6){acc=0;tree(TCH(mx,mz),mx,mz,1.15+(i*37%10)*.025,'palm')}}mergeGroup(mg);world.add(mg)}else{ribbon(e.pts,3.7,.012,'#d9cfbb');ribbon(e.pts,2.5,.03,'#7b766f');if(!(/^R[NESW]$/.test(e.a)&&/^R[NESW]$/.test(e.b)))e.garis=dashes(e.pts,e.cum,.12,.045,'#efe6d2')}e.pts.forEach((p,i)=>{if(i%2===0)ROADP.push(p)})});
 add(new THREE.CylinderGeometry(RR+1.85,RR+1.85,.02,48),'#d9cfbb',world,RC[0],0,RC[1],{edge:false,cs:false});
 Object.values(ND).forEach(([x,z])=>{add(CYL(1.85,1.85,.02,20),'#d9cfbb',world,x,.003,z,{edge:false,cs:false});add(CYL(1.25,1.25,.02,20),'#7b766f',world,x,.024,z,{edge:false,cs:false})});
-/* garis tengah bundaran alun-alun: lingkaran putih utuh */
-{const rm=new THREE.Mesh(new THREE.RingGeometry(RR-.06,RR+.06,120),M2('#efe6d2'));rm.rotation.x=-Math.PI/2;rm.position.set(RC[0],.047,RC[1]);rm.raycast=()=>{};world.add(rm)}
+/* bundaran alun-alun: aspal polos tanpa garis tengah (permintaan pemilik) */
 const md=(x,z,arr)=>{let m=1e9;for(const p of arr){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m)m=d}return Math.sqrt(m)};
 /* batch3: sudut trotoar di setiap simpang dibulatkan (fillet), tidak siku lagi */
 const FILLET=(FR,SW,col,yy)=>{const fg=new THREE.Group();

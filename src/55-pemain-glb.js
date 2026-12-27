@@ -108,7 +108,7 @@ function kgSinkron(I){const o=I.o;if(!o||!I.root.parent)return;
   const ov=o.userData.kgPose;/* pose khusus (mis. berenang): siku & condong badan diatur langsung */
   for(const m of I.map){const s=I.src[m.src];
     if(ov&&(m.src==='eL'||m.src==='eR'||m.src==='sp')){_pq.setFromAxisAngle(_px,m.src==='sp'?(ov.sp||0):-(ov[m.src]||0));m.t.userData.z=0}
-    else if(m.src==='kL'||m.src==='kR'){if(!s)continue;const a=s.rotation.x*(1-w)+R[m.src]*w;_pq.setFromAxisAngle(_px,a)}
+    else if(m.src==='kL'||m.src==='kR'){if(!s)continue;if(s.rotation.z)_pq.copy(s.quaternion);/* bersila */else{const a=s.rotation.x*(1-w)+R[m.src]*w;_pq.setFromAxisAngle(_px,a)}}
     else if(m.src==='eL'||m.src==='eR'){if(!w&&m.t.userData.z)continue;_pq.setFromAxisAngle(_px,-R.el*w);m.t.userData.z=!w}
     else if(m.src==='sp'){if(!w&&m.t.userData.z)continue;_pq.setFromAxisAngle(_px,R.lean*w);m.t.userData.z=!w}
     else{if(!s)continue;_pq.copy(s.quaternion).multiply(m.C)}

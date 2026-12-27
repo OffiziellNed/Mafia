@@ -10,7 +10,7 @@
    Lensa & ikon memakai MeshBasicMaterial → tetap menyala terang siang & malam. */
 const TLX={tinggi:1.903,skala:2.95/1.903,im:{},app:[]};const LALINP=[];
 /* daftar lampu + nama tetap per simpang, posisi dari editor diterapkan ke grup lama (dipakai juga bila GLB gagal dimuat) */
-{let n=0;for(const k in TL)TL[k].app.forEach((a,i)=>{if(!a.g)return;a.nama='Lampu Lalin '+k+' '+(i+1);a.idx=n++;TLX.app.push(a);
+{let n=0;for(const k in TL)TL[k].app.forEach((a,i)=>{if(!a.g)return;a.nama='Lampu Lalin '+k+' '+(a.no||i+1);a.idx=n++;TLX.app.push(a);
   const v=typeof EDL!=='undefined'&&EDL.lalin&&EDL.lalin[a.nama];if(v){a.g.position.x=v[0];a.g.position.z=v[1];a.g.rotation.y=v[2];a.p=[v[0],v[1]]}
   /* penanda untuk Editor (tidak tergambar; hanya bisa diklik saat editor terbuka) */
   const pg=new THREE.Group();pg.position.set(a.g.position.x,0,a.g.position.z);pg.rotation.y=a.g.rotation.y;pg.userData.objek=a.nama;pg.userData.lalin=a;pg.userData.edKat='lalin';pg.userData.edTaruh=g=>lalinTaruh(g);

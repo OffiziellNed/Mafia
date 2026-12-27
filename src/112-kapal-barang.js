@@ -4,8 +4,6 @@
    Koordinat lokal kapal: haluan +z, dermaga di sisi -x, geladak y=1,5. */
 const KBR={k:null,g:null,buruh:[],diam:[],u:0,arah:1,kerja:0,sandar:1,buka:0,t:0};
 {const H=Math.PI/2,PX=63,PZ=21.3,DK=1.5,DERMAGA=.4,XB=-1.4,XD=-2.2,halus=/tulisan|lampu|karpet|kertas|tali|logam|gelap/;
-/* pemancing ujung dermaga digeser sedikit supaya tidak kena derek */
-PIER[0].z=24.1;PIER[1].z=24.75;
 const ys=()=>KBR.k.position.y,yDm=()=>DERMAGA-ys(),lantai=x=>x<=XD?yDm():x>=XB?DK:yDm()+(DK-yDm())*(x-XD)/(XB-XD);
 const lembut=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)};
 /* pulang-pergi buruh: tumpukan barang -> tangga -> geladak -> pintu kabin -> dalam */
