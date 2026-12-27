@@ -59,7 +59,7 @@ const olhHujan=()=>typeof RAIN!=='undefined'&&RAIN.on;
     else{/* kuda-kuda siap: lutut sedikit ditekuk, memantul kecil */p.ph+=dt*6;const bb=Math.abs(Math.sin(p.ph))*.02;L.lL.rotation.x+=(-.18-L.lL.rotation.x)*Math.min(1,dt*8);L.lR.rotation.x+=(.12-L.lR.rotation.x)*Math.min(1,dt*8);L.aL.rotation.x+=(-.5-L.aL.rotation.x)*Math.min(1,dt*6);if(L.body)L.body.position.y=-.02+bb}
     ayun(p,dt)}
   /* keluar / datang lewat bukaan samping kanan lapangan (sisi kiri tertutup tribun) */
-  const jalurKeluar=p=>[[HW-.2,p.s*d*.12],[HW+.7,p.s*d*.12],[HW+1.4,p.s*d*.12]];
+  const jalurKeluar=p=>[[HW-.25,p.s*.38],[HW+.7,p.s*.38],[HW+1.4,p.s*.38]];/* pintu tunggal di tengah sisi timur (120) */
   function ikutJalur(p,dt){if(!p.jl||!p.jl.length)return true;const[tx,tz]=p.jl[0];p.tx=tx;p.tz=tz;if(Math.hypot(tx-p.x,tz-p.z)<.12)p.jl.shift();return!p.jl.length}
   PD.step=function(dt){const hujan=olhHujan();
     if(PD.st==='pergi'){let semua=true;for(const p of P){if(!p.o.visible)continue;const ok=ikutJalur(p,dt);gerak(p,dt);if(ok&&Math.hypot(p.tx-p.x,p.tz-p.z)<.15)p.o.visible=false;else semua=false}

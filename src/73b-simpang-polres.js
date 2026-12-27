@@ -4,7 +4,8 @@
    Jalan pantai juga satu arah: simpang RSUD (S2) → Kafe Pantai Senja → pelabuhan → SPBU Gerbang Utara (N2); dipasang sekali (S.arusPantai).
    Alun-alun: W1 → bundaran (berputar RW→RS→RE→RN→RW) → N1 → M0 → jalan pantai (S.arusAlun).
    Harus dimuat setelah 48 dan sebelum 74 (74 membuat model GLB untuk tiap lampu yang tersisa di TL). */
-const ARUSP={d:[['RE','M1'],['M1','C2'],['M0','M1'],['MK','M1']],pantai:[['S2','C4'],['C4','C2'],['C2','C1'],['C1','N2']],alun:[['W1','RW'],['RW','RS'],['RS','RE'],['RE','RN'],['RN','N1'],['N1','M0'],['M0','C1']]};
+const ARUSP={d:[['RE','M1'],['M1','C2'],['M0','M1'],['MK','M1']],pantai:[['S2','C4'],['C4','C2'],['C2','C1'],['C1','N2']],alun:[['W1','RW'],['RW','RS'],['RS','RE'],['RE','RN'],['RN','N1'],['N1','M0'],['M0','C1']],
+/* sisi bundaran depan Gedung DPRD (S.arusDprd): menutup putaran, sekaligus memunculkan panahnya */dprd:[['RN','RW']]};
 {const L=TL.M1;if(L){for(const a of L.app){world.remove(a.g);const k=RECTS.findIndex(r=>r.tl&&Math.hypot(r.x-a.p[0],r.z-a.p[1])<.1);if(k>=0)RECTS.splice(k,1)}delete TL.M1}}
 /* lampu di depan Sentra Pecel Lele (N1 sisi jalan ke M0) dicabut: ruasnya satu arah keluar simpang, tidak ada yang perlu berhenti di sana */
 {const L=TL.N1,i=L?L.app.findIndex(a=>a.e.a==='N1'&&a.e.b==='M0'):-1;if(i>=0){L.app.forEach((a,j)=>a.no=j+1);/* nomor asli dipertahankan: posisi hasil Editor Peta dikunci per nama (74) */const a=L.app[i];world.remove(a.g);const k=RECTS.findIndex(r=>r.tl&&Math.hypot(r.x-a.p[0],r.z-a.p[1])<.1);if(k>=0)RECTS.splice(k,1);L.app.splice(i,1);L.g=0}}
@@ -25,4 +26,4 @@ const profil=m=>{if(!S.oneway||m.len<8||!(m.lat>0))return null;const P=m.pts,C=m
   if(!K.length)return null;return s=>{let v=1;for(const[x,w,l]of K){if(s<=x)break;const k=Math.min(1,(s-x)/l);v+=(w-v)*k*k*(3-2*k)}return v}};ARUSP.profil=profil;
 {const mv1=mover;mover=function(o,...r){const m=mv1.call(this,o,...r);try{const U=o&&o.userData;if(m&&U&&U.wheels&&!U.noTraffic&&!m.dar&&!['ambulans','damkar'].includes(U.vtype))m.lj=profil(m)}catch(e){if(!ARUSP.err){ARUSP.err=1;console.warn('[lajur]',e)}}return m}}
 /* jalan satu arah tanpa garis putus-putus tengah (ikut berubah kalau arahnya diubah lewat Tata Kota) */{let t1=0;tween(1e12,()=>{if(T<t1)return;t1=T+.7;for(const e of EDGES)if(e.garis)e.garis.visible=!(S.oneway&&S.oneway[e.ix])})}
-tween(1e12,()=>{if(S.role)for(const[D,t]of[[ARUSP.d,'arusPolres'],[ARUSP.pantai,'arusPantai'],[ARUSP.alun,'arusAlun']])if(!S[t])try{pasang(D,t)}catch(e){S[t]=1;console.warn('[arus polres]',e)}})}
+tween(1e12,()=>{if(S.role)for(const[D,t]of[[ARUSP.d,'arusPolres'],[ARUSP.pantai,'arusPantai'],[ARUSP.alun,'arusAlun'],[ARUSP.dprd,'arusDprd']])if(!S[t])try{pasang(D,t)}catch(e){S[t]=1;console.warn('[arus polres]',e)}})}
