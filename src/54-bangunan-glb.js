@@ -3,10 +3,10 @@
    depan model = +Z glTF (= −Y Blender) menghadap depan bangunan (sisi jalan). Warna toon dari warna material (garis tinta game);
    material bernama *Outline* dibuang (garis tinta dibuat game). Kalau file gagal dibaca, bangunan lama tetap dipakai. */
 /* k = pembesaran tapak lama; s = skala model langsung (mengabaikan k); geser = [kiri, mundur] lokal supaya lahan muat.
-   Gudang Tua: Gudang Pelabuhan A dihapus, model 1.6× (tapak 6.4×5.2, tinggi ±4.7), digeser 1.5 ke kiri & 0.5 ke belakang (sisi kanan = garis pantai) — dicek validRect */
+   Gudang Tua sudah diganti Gedung Tua (130-gedung-tua-tekstil.js) */
 /* lebar = lebar model di game (sumbu x model); warna = warna per nama material (model tanpa warna dasar); nyala = regex material yang menyala (neon, tanpa bayangan toon).
    Karaoke Bintang Malam: model/karaoke.glb, lebar 6 (tapak 6×4.3, tinggi ±3.3), posisi di PETA_BAKU menghadap barat ke Sawah Bu Ijah — dicek validRect */
-const GLB_BANGUNAN={'Gudang Tua':{f:'model/logcottage.glb',s:1.6,geser:[1.5,.5],turun:.16,batu:1},
+const GLB_BANGUNAN={
   'Karaoke Bintang Malam':{f:'model/karaoke.glb',lebar:6,nyala:/neon|glow|KRK_red|KRK_warm/,
     warna:{KRK_wall:'#4a3a6e',KRK_dark:'#221c33',KRK_roof:'#2c2540',KRK_plinth:'#5a5468',KRK_stone:'#8a8490',KRK_metal:'#8d929c',KRK_steel:'#b8bdc6',
       KRK_floor:'#3d3846',KRK_glass:'#2f5577',KRK_cream:'#efe3c8',KRK_belt:'#2a2533',KRK_cone:'#1c1c20',KRK_speaker:'#232328',KRK_poster:'#e0609a',KRK_textdark:'#15111c'}}};

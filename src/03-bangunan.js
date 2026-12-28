@@ -49,7 +49,7 @@ const U=[
  ['polres','Polres Tanjung Sari',42,16.5,4.6,4],['damkar','Damkar Pos 2',42,10.5,4,4.6,{road:1}],['pos','Pos Polisi Pelabuhan',41,23,1.3,1.3],
  // 3. pelabuhan & industri (pesisir utara)
  ['pabrik','PT Tekstil Sinar Jaya',12,-14,6.8,5.6],['mess','Mess Buruh',21,-13.5,2.8,5],['gov','Kantor Serikat Buruh',3,-12,2.6,2,{c:'#e4b96a',rc:'#8c5a43'}],
- ['gudang','Gudang Pelabuhan A',36,-13,3.6,4.2],['gudang','Gudang Tua',42,-12,3.2,3,{c:'#7f7a70'}],['spbu','SPBU Gerbang Utara',28.5,-13.5,6,5],
+ ['gudang','Gudang Pelabuhan A',36,-13,3.6,4.2],['gudang','Gedung Tua',42,-12,3.2,3,{c:'#7f7a70'}],['spbu','SPBU Gerbang Utara',28.5,-13.5,6,5],
  ['gudang','Gudang Pelabuhan B',42,37.5,3.6,2.2,{c:'#8d8f86'}],['show','Showroom Mobil Jaya',41.5,30.5,2.8,3,{road:1}],['puskes','Puskesmas Pabrik',-3,-12,2.4,1.7],
  ['ikan','Pasar Ikan Tanjung',51.5,18,5,3.6,{beach:1}],['cafe',C[4],51.5,30,2.2,1.8,{beach:1}],
  // 5. kawasan elit
@@ -890,7 +890,7 @@ const EDL=(()=>{let o={};try{const D=window.desktop,j=D&&D.load?D.load('editorla
 {for(const[n,[x,z,ry]]of Object.entries(EDL.bld)){const b=B.find(o=>o.name===n);if(!b)continue;rmR(b);b.x=x;b.z=z;b.ry=ry;if(b.at)b.at=[x,z];b.R=mkRect(x,z,b.w+.8,b.d+.8,ry);RECTS.push(b.R)}}
 /* bangunan yang dihapus lewat Editor Peta (EDL.del): tidak dibangun, lahannya dibebaskan */
 {for(const n of EDL.del||[]){const b=B.find(o=>o.name===n);if(!b)continue;b.gone=true;b.edDel=1;rmR(b)}}
-/* Gudang Pelabuhan A dihapus (lahannya untuk Gudang Tua yang diperbesar). Tetap di daftar B supaya urutan/id bangunan di save tidak bergeser */
+/* Gudang Pelabuhan A dihapus (lahannya untuk Gedung Tua yang diperbesar). Tetap di daftar B supaya urutan/id bangunan di save tidak bergeser */
 {const b=B.find(o=>o.name==='Gudang Pelabuhan A');if(b){b.gone=true;rmR(b)}}
 /* Rumah Elit dilebarkan untuk garasi lantai bawah: ukuran terbesar yang tidak menabrak bangunan/jalan (posisi tetap) */
 B.forEach(b=>{if(b.kind!=='elit'||b.gone)return;b.padC='#e8dcc4';/* alas/pondasi krem */const r0=rmR(b)||b.R;let ok=false;for(const[w,d]of[[4.6,3.3],[4.6,3],[4.2,3.2],[4.2,3],[3.8,3]]){const R=mkRect(b.x,b.z,w+.8,d+.8,b.ry||0);if(validRect(R)){b.w=w;b.d=d;b.R=R;ok=true;break}}if(!ok)b.R=r0;RECTS.push(b.R)});
