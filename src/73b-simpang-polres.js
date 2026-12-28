@@ -32,4 +32,6 @@ const profil=m=>{if(!S.oneway||m.len<8||!(m.lat>0))return null;const P=m.pts,C=m
 /* jalan satu arah tanpa garis putus-putus tengah (ikut berubah kalau arahnya diubah lewat Tata Kota) */{let t1=0;tween(1e12,()=>{if(T<t1)return;t1=T+.7;for(const e of EDGES)if(e.garis)e.garis.visible=!(S.oneway&&S.oneway[e.ix])})}
 /* lampu merah: giliran hijau dilewati untuk lengan yang tidak lagi dimasuki siapa pun (ruas satu arah keluar simpang) */
 {const sl=stepLights;stepLights=function(dt){sl(dt);if(S.oneway)for(const k in TL){const L=TL[k];if(L.yellow)continue;for(let n=0;n<L.app.length&&L.app[L.g]&&!owSah(L.app[L.g].e,L.app[L.g].e.b===k?1:-1);n++)L.g=(L.g+1)%L.app.length}}}
-tween(1e12,()=>{if(S.role)for(const[D,t]of[[ARUSP.d,'arusPolres'],[ARUSP.pantai,'arusPantai'],[ARUSP.alun,'arusAlun'],[ARUSP.dprd,'arusDprd'],[ARUSP.s1,'arusS1'],[ARUSP.n1,'arusN1']])if(!S[t])try{pasang(D,t)}catch(e){S[t]=1;console.warn('[arus polres]',e)}})}
+/* dipasang sejak game dibuka (bukan menunggu peran dipilih) supaya jalan versi lama tidak terlihat di menu; simpanan lama yang belum punya tandanya dipasangi lagi setelah dimuat */
+{const l0=loadGame;loadGame=function(){const d=saveInfo();if(d)for(const t of['arusPolres','arusPantai','arusAlun','arusDprd','arusS1','arusN1'])if(!d.S[t])S[t]=0;return l0.apply(this,arguments)}}
+tween(1e12,()=>{for(const[D,t]of[[ARUSP.d,'arusPolres'],[ARUSP.pantai,'arusPantai'],[ARUSP.alun,'arusAlun'],[ARUSP.dprd,'arusDprd'],[ARUSP.s1,'arusS1'],[ARUSP.n1,'arusN1']])if(!S[t])try{pasang(D,t)}catch(e){S[t]=1;console.warn('[arus polres]',e)}})}

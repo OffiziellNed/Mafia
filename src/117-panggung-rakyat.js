@@ -46,7 +46,7 @@ function bangun(){const g=PGR.g=new THREE.Group();g.position.set(X0,0,Z0);g.rota
   /* lampu taman */
   for(const[x,z]of LAMPU){add(CYL(.09,.12,.12,8),'#4a4038',m,x,.1,z);add(CYL(.028,.035,1.35,6),'#4a4038',m,x,.8,z);add(SPH(.115,10),glow('#ffe6b0'),m,x,1.55,z,NI);add(CYL(.05,.13,.07,8),'#4a4038',m,x,1.68,z,NI)}
   /* umbul-umbul */
-  [[-24,'#c2412f'],[204,'#c2412f'],[47,'#e3b23c'],[133,'#2f7d8f']].forEach(([a,w])=>{const x=Math.cos(a*der)*4.08,z=Math.sin(a*der)*4.08;add(CYL(.022,.03,2.3,6),'#d9c9a0',m,x,1.2,z);box(m,.3,1.5,.02,w,x+.17,.72,z);box(m,.3,.1,.024,'#fff3d0',x+.17,1.9,z,NI);box(m,.3,.1,.024,'#fff3d0',x+.17,.86,z,NI);add(SPH(.045,6),'#e3b23c',m,x,2.38,z,NI)});
+  [[-24,'#c2412f'],[204,'#c2412f'],[47,'#e3b23c'],[133,'#2f7d8f']].forEach(([a,w])=>{const x=Math.cos(a*der)*4.08,z=Math.sin(a*der)*4.08;add(CYL(.022,.03,2.3,6),'#d9c9a0',m,x,1.2,z);(PGR.umbul=PGR.umbul||[]).push([x+.02,z,w]);/* kainnya: 126-umbul-umbul.js */add(SPH(.045,6),'#e3b23c',m,x,2.38,z,NI)});
   /* tiang bendera */
   add(CYL(.34,.4,.1,12),'#cbbfa6',m,TB[0],.1,TB[1]);add(CYL(.22,.26,.1,12),'#e0d5bd',m,TB[0],.2,TB[1]);add(CYL(.028,.04,TT,8),'#e9e6dc',m,TB[0],.2+TT/2,TB[1]);add(SPH(.06,8),'#e3b23c',m,TB[0],.24+TT,TB[1],NI);
   world.add(g);mergeGroup(m);
