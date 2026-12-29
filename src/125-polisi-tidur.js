@@ -2,7 +2,7 @@
    Geometri prosedural: GDK.tinggi(x,z) dipakai untuk membentuk gundukan DAN untuk mengangkat/memiringkan kendaraan per as roda.
    Semua kendaraan (warga, motor, bajaj, bus, truk, polisi, ambulans, damkar, mobil pemain) mengerem sebelum gundukan. Titik baru = tambah baris di GDK.L. */
 {const PI=Math.PI,TG=.085,PJ=.62,LB=2.5,GDK=window.GDK={pelan:1.05,lewat:0,
- /* [x, z, arah jalan: 'x' atau 'z'] */L:[[4,46.6,'z'],[4,56.2,'z'],[-10,47,'z'],[-10,56.4,'z'],[-.4,42,'x'],[-6.4,62,'x']]};
+ /* [x, z, arah jalan: 'x' atau 'z'] */L:[[4,47.2,'z'],[4,56.6,'z'],[-10,47.2,'z'],[-10,56.6,'z'],[-.4,42,'x'],[-5.6,42,'x'],[-6.4,62,'x'],[.4,62,'x']]};
 const hal=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 /* u = searah jalan, v = melintang jalan */
 const bentuk=(u,v)=>{const a=Math.abs(u)*2/PJ;if(a>=1)return 0;return TG*hal((1-a)/.72)*hal((LB/2-Math.abs(v))/.2)};

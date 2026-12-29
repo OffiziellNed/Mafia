@@ -6,20 +6,28 @@
    - Lampu penyeberang: ikon telapak tangan; HIJAU saat lampu kendaraan merah (boleh menyeberang), MERAH saat hijau/oranye.
    - Warna lensa per lampu disalin tiap langkah dari a.mats (stepLights 02: hijau 7 dtk → oranye 2 dtk → merah, bergantian per arah).
    - Editor Peta, alat "8 Objek": tiap lampu bisa dipilih, diseret, diputar (R / Shift+R, [ ], T). Disimpan di file editor bagian
-     "lalin": { "Lampu Lalin N1 1": [x, z, ry], ... } (EDL.lalin, dibaca 03). Tidak bisa dihapus.
+     "lalin": { "Lampu Lalin N1 1": [x, z, ry], ... } (EDL.lalin, dibaca 03).
+     Dihapus (Delete / tombol Hapus) = "lalinHapus": ["Lampu Lalin N1 1", ...]; kendaraan tidak lagi berhenti di lengan itu. Bisa dikembalikan lewat alat yang sama.
    Lensa & ikon memakai MeshBasicMaterial → tetap menyala terang siang & malam. */
 const TLX={tinggi:1.903,skala:2.95/1.903,im:{},app:[]};const LALINP=[];
 /* daftar lampu + nama tetap per simpang, posisi dari editor diterapkan ke grup lama (dipakai juga bila GLB gagal dimuat) */
-{let n=0;for(const k in TL)TL[k].app.forEach((a,i)=>{if(!a.g)return;a.nama='Lampu Lalin '+k+' '+(a.no||i+1);a.idx=n++;TLX.app.push(a);
+{let n=0;for(const k in TL)TL[k].app.forEach((a,i)=>{if(!a.g)return;a.nama='Lampu Lalin '+k+' '+(a.no||i+1);a.idx=n++;a.sim=k;TLX.app.push(a);
   const v=typeof EDL!=='undefined'&&EDL.lalin&&EDL.lalin[a.nama];if(v){a.g.position.x=v[0];a.g.position.z=v[1];a.g.rotation.y=v[2];a.p=[v[0],v[1]]}
   /* penanda untuk Editor (tidak tergambar; hanya bisa diklik saat editor terbuka) */
   const pg=new THREE.Group();pg.position.set(a.g.position.x,0,a.g.position.z);pg.rotation.y=a.g.rotation.y;pg.userData.objek=a.nama;pg.userData.lalin=a;pg.userData.edKat='lalin';pg.userData.edTaruh=g=>lalinTaruh(g);
   const m=new THREE.Mesh(new THREE.BoxGeometry(1.4,3.1,.8),new THREE.MeshBasicMaterial());m.position.set(-.35,1.55,0);m.visible=false;
-  const rc=m.raycast;m.raycast=function(){if(window.EDITOR_ON)return rc.apply(this,arguments)};pg.add(m);world.add(pg);LALINP.push(pg)})}
+  const rc=m.raycast;m.raycast=function(){if(window.EDITOR_ON)return rc.apply(this,arguments)};pg.add(m);world.add(pg);a.pg=pg;LALINP.push(pg)})}
+/* hapus / kembalikan satu lampu: gambar, penanda editor, giliran hijau di simpangnya. Simpang tanpa lampu tersisa = simpang bebas */
+const LALINTL={};
+function lalinHapus(a,ya){if(!a||!!a.hapus===!!ya)return;const k=a.sim;a.hapus=ya?1:0;
+  if(ya){const L=TL[k];if(L){const i=L.app.indexOf(a);if(i>=0)L.app.splice(i,1);L.g=0;L.yellow=false;L.t=0;if(!L.app.length){LALINTL[k]=L;delete TL[k]}}if(a.pg)world.remove(a.pg);const r=RECTS.findIndex(r=>r.tl&&Math.hypot(r.x-a.p[0],r.z-a.p[1])<.1);if(r>=0)a.rc=RECTS.splice(r,1)[0]}
+  else{if(!TL[k])TL[k]=LALINTL[k]||{app:[],g:0,t:0,yellow:false};const L=TL[k];L.app.push(a);L.app.sort((p,q)=>p.idx-q.idx);L.g=0;L.yellow=false;L.t=0;if(a.pg)world.add(a.pg);if(a.rc){RECTS.push(a.rc);a.rc=null}}
+  if(!Object.keys(TLX.im).length)a.g.visible=!ya;if(typeof CCG!=='undefined'&&CCG.im&&ya){CCG.im.setMatrixAt(a.idx,CCG.nol);CCG.im.instanceMatrix.needsUpdate=true}lalinMatriks(a.idx)}
+
 /* dipanggil editor (31 markO) setelah penanda digeser/diputar */
 function lalinTaruh(pg){const a=pg.userData.lalin;if(!a)return;a.g.position.x=pg.position.x;a.g.position.z=pg.position.z;a.g.rotation.y=pg.rotation.y;a.p=[pg.position.x,pg.position.z];lalinMatriks(a.idx)}
 const _lm4=new THREE.Matrix4(),_lq=new THREE.Quaternion(),_lp=new THREE.Vector3(),_ls=new THREE.Vector3(),_lY=new THREE.Vector3(0,1,0);
-function lalinMatriks(i){const a=TLX.app[i];if(!a)return;_lp.set(a.g.position.x,0,a.g.position.z);_lq.setFromAxisAngle(_lY,a.g.rotation.y);_ls.setScalar(TLX.skala);_lm4.compose(_lp,_lq,_ls);
+function lalinMatriks(i){const a=TLX.app[i];if(!a)return;_lp.set(a.g.position.x,0,a.g.position.z);_lq.setFromAxisAngle(_lY,a.g.rotation.y);_ls.setScalar(a.hapus?0:TLX.skala);_lm4.compose(_lp,_lq,_ls);
   for(const nm in TLX.im){const im=TLX.im[nm];im.setMatrixAt(i,_lm4);im.instanceMatrix.needsUpdate=true}}
 /* ikon telapak tangan putih di atas transparan (diwarnai warna instance) */
 function lalinTanganTex(){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#fff';
@@ -64,3 +72,4 @@ const LLN_H=new THREE.Color('#3ddc6a'),LLN_M=new THREE.Color('#ff3b30');
 function lalinWarna(){for(const c of['r','y','g']){const im=TLX.im['TLX_'+c];if(!im||!im.instanceColor)continue;TLX.app.forEach((a,i)=>im.setColorAt(i,a.mats[c].color));im.instanceColor.needsUpdate=true}
   const ik=TLX.im.TLX_ikon;if(ik&&ik.instanceColor){TLX.app.forEach((a,i)=>{const merah=a.mats.r.color.getHex()===new THREE.Color(TLC.r[0]).getHex();ik.setColorAt(i,merah?LLN_H:LLN_M)});ik.instanceColor.needsUpdate=true}}
 {const sl0=stepLights;stepLights=function(){const r=sl0.apply(this,arguments);try{lalinWarna()}catch(e){}return r}}
+/* lampu yang sudah dihapus lewat editor */for(const n of(typeof EDL!=='undefined'&&EDL.lalinHapus)||[])lalinHapus(TLX.app.find(a=>a.nama===n),true);

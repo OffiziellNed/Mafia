@@ -40,7 +40,7 @@ function fishProp(w){const g=new THREE.Group(),s=.11+Math.min(.04,w/500);const b
 const seaY=()=>SEA.position.y+.03;
 /* tinggi gelombang = rumus yang sama dengan shader laut */
 const _ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-function waveY(x,z){return SEA.position.y+(Math.sin(x*.42-T*1.6)*.13+Math.sin(z*.37-T*1.05)*.08+Math.sin((x*.6+z)*.9+T*2.2)*.04+Math.sin(x*.11-T*.7)*.09)*(.45+_ss(40,95,x))+.02}
+function waveY(x,z){return badaiY(x,z)+SEA.position.y+(Math.sin(x*.42-T*1.6)*.13+Math.sin(z*.37-T*1.05)*.08+Math.sin((x*.6+z)*.9+T*2.2)*.04+Math.sin(x*.11-T*.7)*.09)*(.45+_ss(40,95,x))+.02}
 /* cari 6 slot parkir perahu di pantai yang bebas bangunan, dermaga & kapal lain */
 function festSlots(n){const bad=B.filter(b=>b.kind==='sewaBoat'||/Dermaga|dermaga|Pier|Pelabuhan/.test(b.name)),stat=boats.filter(b=>b.visible&&b.position.x<75).map(b=>b.position).concat((typeof SPEED!=='undefined'?SPEED:[]).map(q=>q.o.position));
   const ok=z=>{if(Math.abs(z-24)<3.5)return false;const cx=coastX(z);for(const off of[8.6,9.8,11])for(const dz of[-.9,0,.9]){const x=cx+off,zz=z+dz;if(RECTS.some(R=>dRect(R,x,zz)<.2))return false;if(B.some(b=>b.g&&Math.hypot(b.x-x,b.z-zz)<Math.max(b.w,b.d)/2+1.2))return false;if(bad.some(b=>Math.hypot(b.x-x,b.z-zz)<Math.max(b.w,b.d)/2+3.5))return false;if(stat.some(q=>Math.hypot(q.x-x,q.z-zz)<3.2))return false}return true};

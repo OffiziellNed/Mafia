@@ -105,6 +105,6 @@ function kaliRenang(done){const K=KALI,n=3,dur=90+Math.random()*50;let left=n;
 /* --- bergiliran --- */
 function stepKali(dt){const K=KALI;if(!K||!S.role)return;if(typeof RB!=='undefined'&&RB)RB.forEach(q=>{if(Math.hypot(q.x-K.c[0],q.z-K.c[1])<9)q.b=1});
   if(K.busy||(RAIN.on&&RAIN.k>.4))return;K.T-=dt;if(K.T>0)return;
-  const opts=['mancing','cuci','renang'].filter(o=>o!==K.last),pickd=rpk(opts);K.last=pickd;K.busy=pickd;
+  const opts=['mancing','renang'/* ibu-ibu mencuci baju dihapus (permintaan pemilik) */].filter(o=>o!==K.last),pickd=rpk(opts);K.last=pickd;K.busy=pickd;
   const done=()=>{K.busy=null;K.T=15+Math.random()*30};try{({mancing:kaliMancing,cuci:kaliCuci,renang:kaliRenang})[pickd](done)}catch(e){console.error(e);done()}}
 {let _kt=T;tween(1e12,()=>{const dt=Math.min(.05,Math.max(0,T-_kt));_kt=T;if(dt>0)try{stepKali(dt*(S.speed||1))}catch(e){console.error(e)}})}

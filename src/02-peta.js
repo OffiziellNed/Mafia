@@ -77,10 +77,10 @@ MZ=0;const RIV=crSample([[-160,37],[-120,36.8],[-80,36.4],[-50,36],[-30,34],[-6,
    const cg=new THREE.Mesh(flatGeo(pos,idx),GROUNDM);cg.receiveShadow=true;cg.raycast=()=>{};world.add(cg)}
 /* ---------- LAUT CEL (shader GPU): gelombang, dangkal→dalam, busa putih tegas, busa pantai, kilau matahari ---------- */
 const SEAMAT=(()=>{const sd=new THREE.Vector3(44,80,-21).normalize();
-  const WAVE=`float wv(vec2 p){float near=smoothstep(40.,95.,p.x);return(sin(p.x*.42-uT*1.6)*.13+sin(p.y*.37-uT*1.05)*.08+sin((p.x*.6+p.y)*.9+uT*2.2)*.04+sin(p.x*.11-uT*.7)*.09)*(.45+near);}`;
+  const WAVE=`float wv(vec2 p){float near=smoothstep(40.,95.,p.x);return(sin(p.x*.42-uT*1.6)*.13+sin(p.y*.37-uT*1.05)*.08+sin((p.x*.6+p.y)*.9+uT*2.2)*.04+sin(p.x*.11-uT*.7)*.09)*(.45+near)*(1.+uB*(.25+.9*smoothstep(52.,90.,p.x)))+sin(p.x*.3+p.y*.08+uT*1.5)*uB*(.04+.26*smoothstep(52.,90.,p.x));}`;/* uB = ombak hujan (135): makin ke tengah makin tinggi; rumus kembar: waveY di 17 */
   return new THREE.ShaderMaterial({transparent:true,fog:true,
-    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0},uMZ:{value:99},uSun:{value:sd},uCoast:{value:null}}]),
-    vertexShader:`uniform float uT;varying vec3 vW;varying vec3 vN;varying float vH;
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0},uB:{value:0},uMZ:{value:99},uSun:{value:sd},uCoast:{value:null}}]),
+    vertexShader:`uniform float uT,uB;varying vec3 vW;varying vec3 vN;varying float vH;
 ${WAVE}
 #include <common>
 #include <fog_pars_vertex>
@@ -88,7 +88,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);float h=wv(w.xz);float hx=wv(w.
   w.y+=h;vH=h;vN=normalize(vec3(-(hx-h)/.25,1.,-(hz-h)/.25));vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader:`uniform float uT;uniform float uMZ;uniform vec3 uSun;uniform sampler2D uCoast;varying vec3 vW;varying vec3 vN;varying float vH;
+    fragmentShader:`uniform float uT,uB;uniform float uMZ;uniform vec3 uSun;uniform sampler2D uCoast;varying vec3 vW;varying vec3 vN;varying float vH;
 #include <common>
 #include <fog_pars_fragment>
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -109,11 +109,13 @@ void main(){
   float r1=sin(dot(vW.xz,vec2(.9,.35))*5.+uT*2.1+vn(vW.xz*.6)*4.),r2=sin(dot(vW.xz,vec2(-.3,1.))*6.3-uT*1.7+vn(vW.xz*.5+7.)*4.);
   vec3 Nd=normalize(N+vec3(r1*.07+r2*.05,0.,r2*.07-r1*.03));
   /* bayangan cel 2 nada di lereng gelombang */
-  col*=mix(.94,1.04,smoothstep(.3,.9,dot(Nd,uSun)));
+  col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.8,1.,1.08),.3*min(uB,1.4));col*=mix(.94-.12*uB,1.04+.06*uB,smoothstep(.3+.2*min(uB,1.),.9,dot(Nd,uSun)));
   col*=1.+.05*smoothstep(.6,.85,r1*.5+.5)*(1.-far*.5);
   /* busa bibir pantai: pinggiran putih bergerigi + garis ombak yang maju-mundur */
   vec2 rq=mat2(.8,-.6,.6,.8)*vW.xz;float nz=fbm(rq*1.9+vec2(0.,uT*.2))*.9;
   float shore=step(depth,.035+nz*.09)*smoothstep(-.10,-.03,depth);
+  /* hujan: buih putih di puncak ombak tengah laut */
+  float bk=smoothstep(56.,80.,vW.x)*min(uB,1.);if(bk>.02){float pc=smoothstep(.3,1.,vH/(.35+.55*uB)),br=vn(vec2(vW.x*1.5+vn(vW.zx*.5)*2.+uT*.6,vW.z*.38)),bh=vn(vW.xz*3.1);col=mix(col,vec3(.90,.95,.97),bk*.85*step(.80,pc*.55+br*.38+bh*.16));}
   float wl=fract(uT*.11),band=.12+wl*.5,nb=vn(vW.xz*1.8+vec2(uT*.1,0.));float wave=step(abs(depth-band-nb*.06),.012+nb*.02)*(1.-wl)*step(.3,nb);
   float shoreF=max(shore,wave)*step(off,16.)*ps;
   /* di muara warna menyatu dengan air sungai (18) */col=mix(col,vec3(.20,.53,.56),(1.-ps)*(1.-smoothstep(0.,9.,off+nz*2.))*.85);
@@ -134,6 +136,9 @@ const ROCKW=new THREE.Group();world.add(ROCKW);const ROCKX=new THREE.Group();for
   if(R()<.35)add(new THREE.DodecahedronGeometry(.12+R()*.15,0),'#9b978d',tgt,cx-.6-R()*1.4,-.02,z,{ry:R()*6,edge:false})}
 {const MRr=Math.random;for(let z=MZ+3.2;z<95;z+=.85){const cx=z>62?COAST[COAST.length-1][0]:coastX(z),n=MRr()<.6?2:1;for(let k=0;k<n;k++){const s2=.18+MRr()*.4,rx=cx+.2+MRr()*1.6;if(EDGES.some(e=>e.pts.some(p=>(p[0]-rx)**2+(p[1]-z)**2<8.4)))continue;add(new THREE.DodecahedronGeometry(s2,0),['#8c8c86','#7a776f','#9b978d','#6d6a63','#a8a49a'][Math.floor(MRr()*5)],ROCKW,rx,-.06+s2*.25,z+(MRr()-.5)*.8,{ry:MRr()*6,rx:MRr(),edge:false})}}}
 const SEAP=SEAG.attributes.position,SEAX=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getX(i)),SEAY=Float32Array.from({length:SEAP.count},(_,i)=>SEAP.getY(i));let TIDE=0;const SEAC=SEAG.attributes.color;const SHOREW=[0,.33,.66].map(ph=>{const pos=[],idx=[];COAST.forEach((p,i)=>{pos.push(p[0],0,p[1]-.0,p[0]+.5,0,p[1]);if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});const m=new THREE.Mesh(flatGeo(pos,idx),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.raycast=()=>{};world.add(m);return{m,ph}});
+/* ombak hujan (135): badaiY = tambahan tinggi ombak saat hujan (0 saat cerah), dipakai semua yang terapung */
+const _wss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},_wb=(x,z)=>Math.sin(x*.42-T*1.6)*.13+Math.sin(z*.37-T*1.05)*.08+Math.sin((x*.6+z)*.9+T*2.2)*.04+Math.sin(x*.11-T*.7)*.09;
+function badaiY(x,z){const b=SEAMAT.uniforms.uB.value;if(b<.001)return 0;const g=_wss(52,90,x);return _wb(x,z)*(.45+_wss(40,95,x))*b*(.25+.9*g)+Math.sin(x*.3+z*.08+T*1.5)*b*(.04+.26*g)}
 function stepSea(){{const tw=Math.sin(HOUR/12.4*Math.PI*2);TIDE=tw>0?tw*.04:tw*.24}SEA.position.y=-.32+TIDE;SEAMAT.uniforms.uT.value=T;SEAMAT.uniforms.uMZ.value=MZ;for(const w of SHOREW)w.m.visible=false}
 {const Ls=COAST.map(p=>[p[0]+1.7,p[1]]),pos=[],idx=[];const cols=[[1.7,-.02],[4.5,-.03],[7.6,-.12],[10.5,-.5],[14,-1.05]];
   const inRiv=i=>{const x=COAST[i][0]+4,z=COAST[i][1];return RIV.some(p=>(p[0]-x)**2+(p[1]-z)**2<10.9)};Ls.forEach((p,i)=>{const tp=Math.min(1,Math.max(0,(p[1]+5)/3),Math.max(0,(MZ-2.6-p[1])/4.5))**.6;cols.forEach(([o,y])=>{pos.push(COAST[i][0]+1.7+(o-1.7)*tp,y*tp-.02*(1-tp),p[1])});if(i&&COAST[i-1][1]>=-5&&COAST[i][1]<MZ-.5&&!inRiv(i)&&!inRiv(i-1)){const k=(i-1)*5;for(let c=0;c<4;c++)idx.push(k+c,k+c+1,k+5+c,k+c+1,k+6+c,k+5+c)}});
@@ -165,7 +170,7 @@ const FILLET=(FR,SW,col,yy)=>{const fg=new THREE.Group();
       const T1=[Q[0]-n1[0]*FR,Q[1]-n1[1]*FR],T2=[Q[0]-n2[0]*FR,Q[1]-n2[1]*FR],a1=Math.atan2(T1[1]-Q[1],T1[0]-Q[0]),a2=Math.atan2(T2[1]-Q[1],T2[0]-Q[0]);let da=a2-a1;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
       const sh=new THREE.Shape();sh.moveTo(P[0],-P[1]);sh.lineTo(T1[0],-T1[1]);for(let j=1;j<=8;j++){const an=a1+da*j/8;sh.lineTo(Q[0]+Math.cos(an)*FR,-(Q[1]+Math.sin(an)*FR))}sh.lineTo(P[0],-P[1]);
       const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),M2(col));m.rotation.x=-Math.PI/2;m.position.y=yy;m.receiveShadow=true;m.raycast=()=>{};fg.add(m)}});
-  mergeGroup(fg);world.add(fg)};
+  mergeGroup(fg);/* sudut aspal memakai bahan aspal bersama, supaya teksturnya sama dengan jalan */if(col==='#7b766f')fg.traverse(o=>{if(o.isMesh)o.material=M2(col)});world.add(fg)};
 /* batch4: sudut aspal/tepi trotoar (pertemuan jalan & trotoar) juga dibulatkan di semua simpang */
 FILLET(.95,e=>e.out?3.4:1.85,'#d9cfbb',.014);FILLET(.85,e=>e.out?2.75:1.25,'#7b766f',.032);
 // jembatan: pagar di ruas yang melintasi sungai
