@@ -3,15 +3,9 @@
    Dipakai: penangkapan bos mafia (arrestBoss) & pemain (arrest) — keluar garasi Polres (antrean polresKeluar), mode darurat, jemput di pintu,
    2 polisi berbaju hitam menggiring tersangka (tangan diborgol di belakang) ke belakang mobil, lalu pulang & masuk garasi (polresMasuk).
    Penangkapan bos ditutup konferensi pers di depan Polres + banner HOT NEWS. */
-/* ukuran diukur dari geometri suvGeo('body') (sekali): atap kabin, lebar & ujung belakang bak, belakang kabin; box belakang di-clamp
-   ke situ (−0,01…0,02) supaya tidak keluar kerangka / z-fighting */
-let SUVK=null;
-function suvUkur(){if(SUVK)return SUVK;const P=suvGeo('body').attributes.position;let at=0,x0=1e9,x1=-1e9,z0=1e9,zc=1e9;
-  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(Math.abs(z)<.3&&y>at)at=y;if(y>.55&&z<-.42){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z}if(y>at-.06&&y>.8&&z<zc)zc=z}
-  return SUVK={at,x0,x1,z0,zc:Math.min(zc,-.3)}}
-function mobilTangkap(){const g=suvCar('#1c1c1e'),U=g.userData,K='#1c1c1e',KC='#27313a',Q=suvUkur(),AT=Q.at;U.vtype='polisi';U.tangkap=1;U.job='Polisi';
-  /* lampu belakang bawaan SUV (strip di sisi bak) dibuang: lampu belakang pindah ke pintu belakang */
-  for(const c of[...g.children])if(c.isMesh&&c.position.z<-1&&c.material&&c.material.color&&c.material.color.getHexString()==='d23b2e')g.remove(c);
+/* ukuran bodi Badak 4x4 (04d): atap kabin, lebar & ujung belakang bak, belakang kabin */
+const suvUkur=()=>({at:.975,x0:-.435,x1:.435,z0:-1.12,zc:-.42});
+function mobilTangkap(){const g=suvCar('#1c1c1e',{tangkap:1}),U=g.userData,K='#1c1c1e',KC='#27313a',Q=suvUkur(),AT=Q.at;U.vtype='polisi';U.tangkap=1;U.job='Polisi';
   /* lightbar menempel di atas atap kabin, di tengah */
   box(g,.6,.045,.2,'#151517',0,AT-.005,(Q.zc+.35)/2,{edge:false});U.siren=[glowBox(g,.24,.08,.15,'#ff2d2d',-.15,AT+.04,(Q.zc+.35)/2),glowBox(g,.24,.08,.15,'#2f6bff',.15,AT+.04,(Q.zc+.35)/2)];U.siren.forEach(q=>q.userData.keep=1);
   /* bak ditutup: box bodi hitam selebar bodi (−0,02), setinggi atap (−0,01), dari belakang kabin sampai ujung bak (−0,05 untuk pintu) + kaca gelap samping */

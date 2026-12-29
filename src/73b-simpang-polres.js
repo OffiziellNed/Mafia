@@ -20,7 +20,7 @@ const ARUSP={d:[['RE','M1'],['M1','C2'],['M0','M1'],['M1','MK']],pantai:[['S2','
 /* W2 (jembatan Bank Tanjung - jalan keluar kota): lampu untuk 3 jalur masuk (W8, K2, X1); W2>W1 searah keluar, tanpa lampu */
 {const nd=ND.W2,app=[];for(const t of['W8','K2','X1']){const e=EDGES.find(e=>e.a===t&&e.b==='W2'||e.a==='W2'&&e.b===t);if(!e)continue;const[tx,tz]=dirFrom(e,e.a==='W2'?1:-1,true),W=e.wide?3.05:2.12,x=nd[0]+tx*3-tz*W,z=nd[1]+tz*3+tx*W,g=new THREE.Group(),mats={};g.position.set(x,0,z);g.rotation.y=Math.atan2(tx,tz);
  add(CYL(.06,.07,2.4,6),'#3a3532',g,0,1.2,0,{edge:false});box(g,.28,.78,.2,'#2b2420',0,2.15,0);['r','y','g'].forEach((c,j)=>{const m=new THREE.MeshBasicMaterial({color:TLC[c][1]});mats[c]=m;const q=new THREE.Mesh(SPHL,m);q.position.set(0,2.75-j*.24,.11);g.add(q)});
- world.add(g);app.push({e,mats,p:[x,z],g,no:app.length+1});RECTS.push(Object.assign(mkRect(x,z,.3,.3,0),{tl:1}))}
+ world.add(g);app.push({e,mats,p:[x,z],g,no:app.length+1,terus:t==='X1'?0:-1/* belok kiri jalan terus: dari jembatan (K2) ke luar kota & dari W8 ke arah bank; dari X1 kirinya W8 (searah, tertutup) */});RECTS.push(Object.assign(mkRect(x,z,.3,.3,0),{tl:1}))}
  TL.W2={app,g:0,t:0,yellow:false}}
 for(const[n,t]of[['N1','M0'],['S1','MK'],['N1','N2']]){const L=TL[n],i=L?L.app.findIndex(a=>a.e.a===n&&a.e.b===t||a.e.b===n&&a.e.a===t):-1;if(i>=0){L.app.forEach((a,j)=>a.no=a.no||j+1);/* nomor asli dipertahankan: posisi hasil Editor Peta dikunci per nama (74) */const a=L.app[i];world.remove(a.g);const k=RECTS.findIndex(r=>r.tl&&Math.hypot(r.x-a.p[0],r.z-a.p[1])<.1);if(k>=0)RECTS.splice(k,1);L.app.splice(i,1);L.g=0}}
 {const kunci=p=>p[0].toFixed(3)+','+p[1].toFixed(3),TI=new Map();EDGES.forEach(e=>e.pts.forEach((p,i)=>{if(i&&i<e.pts.length-1)TI.set(kunci(p),[e,i])}));

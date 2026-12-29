@@ -38,7 +38,7 @@
 
   /* ===== Satpol PP: mobil dinas dari garasi markas ke sawah ===== */
   const markas=()=>named['Markas Satpol PP']||B.find(x=>x.name==='Markas Satpol PP');
-  function mobilSatpol(){const car=vehicle('pickup');box(car,.5,.12,.3,'#e8692c',0,1.0,.6,{edge:false});car.userData.siren=[glowBox(car,.2,.1,.18,'#ff8a1a',-.15,1.08,.6),glowBox(car,.2,.1,.18,'#ffd34f',.15,1.08,.6)];return car}
+  function mobilSatpol(){const car=vehicle('pickup');box(car,.52,.04,.17,'#2b2420',0,.88,-.015,{edge:false});car.userData.siren=[glowBox(car,.22,.09,.15,'#ff8a1a',-.14,.915,-.015),glowBox(car,.22,.09,.15,'#ffd34f',.14,.915,-.015)];return car}
   const majuDari=(car,X)=>{const cx=car.position.x,cz=car.position.z,fx=Math.sin(car.rotation.y),fz=Math.cos(car.rotation.y);let r=route(cx,cz,X[0],X[1]);
     while(r.length>2&&Math.hypot(r[0][0]-cx,r[0][1]-cz)<3.2&&(r[0][0]-cx)*fx+(r[0][1]-cz)*fz<.8)r.shift();return[[cx,cz],...r]};
   function satpolSegel(b,done){SG[b.name]=Object.assign(SG[b.name]||{},{pending:1});const base=markas(),G=base&&base.garasi,car=mobilSatpol(),len=car.userData.len||2.1,n=nearestOnEdge(...frontOf(b,0,.8)),T=n.e.pts[n.i];

@@ -17,7 +17,7 @@ function kplAspal(){const b=KPL.K,g=new THREE.Group();g.userData.keep=1;
 /* ---------- mobil dinas: berjejer di samping Pengadilan, moncong ke jalan ---------- */
 function kplMobil(){const b=KPL.K,lama=VCOL;for(const[s,c]of[[2.45,'#17181b'],[1.15,'#2b3646']]){VCOL=c;let v;try{v=vehicle('sedan')}finally{VCOL=lama}
     const q=kplJ(s,3.7),P=LW(b,q[0],q[1]);v.position.set(P[0],.045,P[1]);v.rotation.y=(b.ry||0)+KPL.hadap;
-    for(const s of[-1,1]){const pl=new THREE.Mesh(BX(.3,.085,.012),M('#c8302c'));pl.position.set(0,.27,s*1.004);pl.userData.keep=1;v.add(pl);const t=new THREE.Mesh(BX(.2,.03,.014),M('#ffffff'));t.position.set(0,.27,s*1.004);t.userData.keep=1;v.add(t)}
+    for(const s of[-1,1]){const pl=new THREE.Mesh(BX(.3,.085,.012),M('#c8302c'));pl.position.set(0,.217,s*1.044);pl.userData.keep=1;v.add(pl);const t=new THREE.Mesh(BX(.2,.03,.014),M('#ffffff'));t.position.set(0,.217,s*1.044);t.userData.keep=1;v.add(t)}
     world.add(v);KPL.mobil.push(v)}}
 /* ---------- satpam + pintu belakang pos ---------- */
 const POS={x:3.95,z:-.25,h:.5};

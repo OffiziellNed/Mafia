@@ -80,7 +80,7 @@ function excavator(){const g=new THREE.Group();g.userData.wheels=[];for(const sd
   g.userData.ex={up,boom,stick,bk};texify(g,2);return g}
 function gusurAnim(L,done){const tg=L[0];if(!tg){done();return}const base=named['Markas Satpol PP']||tg,gal=named['Galian Pasir']||B.find(q=>q.kind==='galian')||base;
   const go=(v,from,sp,cb)=>{const s=nearestOnEdge(from.x,from.z),s0=s.e.pts[s.i],t=nearestOnEdge(tg.x,tg.z),t0=t.e.pts[t.i];let pts=routeV(s0[0],s0[1],t0[0],t0[1]);if(pts.length<2)pts=[s0,t0];v.position.set(pts[0][0],.04,pts[0][1]);world.add(v);mover(v,pts,sp,.6,()=>cb(pts))};
-  const car=vehicle('pickup');box(car,.5,.12,.3,'#e8692c',0,1.0,.6,{edge:false});car.userData.siren=[glowBox(car,.2,.1,.18,'#ff8a1a',-.15,1.08,.6),glowBox(car,.2,.1,.18,'#ffd34f',.15,1.08,.6)];
+  const car=vehicle('pickup');box(car,.52,.04,.17,'#2b2420',0,.88,-.015,{edge:false});car.userData.siren=[glowBox(car,.22,.09,.15,'#ff8a1a',-.14,.915,-.015),glowBox(car,.22,.09,.15,'#ffd34f',.14,.915,-.015)];
   const ex=excavator();bubble(car,'Satpol PP!',1.6,'bad',1.6);log('Mobil dinas Satpol PP dan ekskavator keluar dari markas menuju '+tg.name+'.','hot');let carPts;
   go(car,base,8,p=>{carPts=p;bubble(car,'Bongkar!',1.6,'bad',1.6)});
   go(ex,gal,4.5,pts=>{const X=ex.userData.ex;let i=0;const next=()=>{const b=L[i++];if(!b){wait(1,()=>{done();mover(ex,pts.slice().reverse(),4.5,.6,()=>world.remove(ex));if(carPts)mover(car,carPts.slice().reverse(),8,.6,()=>world.remove(car));else world.remove(car)});return}
@@ -137,7 +137,7 @@ const RIVW=RIV.filter(p=>p[0]<57),inRiv=(x,z)=>md(x,z,RIVW)<2.7&&gd(RG,x,z,3)>1.
 function motorP0(){const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;wheel(g,0,.42,.15,.08);wheel(g,0,-.4,.15,.08);box(g,.12,.12,.8,'#2b2420',0,.2,0,{edge:false});box(g,.26,.32,.36,'#c2412f',0,.24,.3);box(g,.24,.1,.5,'#2b2420',0,.44,-.1,{edge:false});
   box(g,.5,.04,.04,'#5d5a55',0,.7,.38,{edge:false});box(g,.16,.12,.08,'#2b2420',0,.5,.5,{edge:false});glowBox(g,.12,.08,.04,'#fff3c4',0,.52,.545);glowBox(g,.12,.05,.03,'#d23b2e',0,.4,-.48);vehStyle(g,3);return g}
 function myVeh(){const r=S.role||'preman';if(me.car&&me.car.role===r)return me.car;if(me.car)world.remove(me.car.o);let o;
-  if(r==='preman')o=motorP();else if(r==='mafia')o=motorMafia();else if(r==='aparat')o=vehicle('polisi');else{VCOL='#f6f4ef';o=vehicle('sedan');VCOL=null;if(r==='pemerintah')box(o,.12,.12,.12,'#c2412f',.3,.82,.4,{edge:false})}
+  if(r==='preman')o=motorP();else if(r==='mafia')o=motorMafia();else if(r==='aparat')o=vehicle('polisi');else{VCOL='#f6f4ef';o=vehicle('sedan');VCOL=null;if(r==='pemerintah')box(o,.02,.12,.02,'#c2412f',.33,.5,.86,{edge:false})}
   const P=me.o.position,n=nearestOnEdge(P.x,P.z),q=n.e.pts[n.i],dx=P.x-q[0],dz=P.z-q[1],l=Math.hypot(dx,dz)||1;o.position.set(q[0]+dx/l*1.6,.04,q[1]+dz/l*1.6);o.rotation.y=Math.atan2(-dz,dx);world.add(o);
   me.car={o,role:r,sp:r==='preman'||r==='mafia'?9:8};return me.car}
 function walkTo(x,z,done,force){if(!me.o||(me.busy&&!force))return;const P=me.o.position;if(S.role&&Math.hypot(x-P.x,z-P.z)>12){driveTo(x,z,done);return}walkFoot(x,z,done,force)}

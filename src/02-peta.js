@@ -184,9 +184,8 @@ function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir
 {const zg=new THREE.Group();EDGES.filter(e=>!e.nz).forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(NOZ.has(nk)||NZE.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);
   for(let k=-3;k<=3;k++)add(BX(.17,.02,.95),'#f4efe4',zg,cx+tz*k*.33,.045,cz-tx*k*.33,{ry,edge:false,cs:false});
   add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);zg.userData.zebra=1;world.add(zg);
-  /* grup sendiri tanpa tanda zebra: 35-aspal membuang cat grup zebra di zona tambal-sulam, yang ini harus tetap ada */const zt=new THREE.Group();EDGES.forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(!ZTB.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);/* selebar jalan 5.5; garis berhenti hanya di sisi masuk simpang */
-  for(let k=-7;k<=7;k++)add(BX(.17,.02,1.15),'#f4efe4',zt,cx+tz*k*.355,.045,cz-tx*k*.355,{ry,edge:false,cs:false});
-  add(BX(2.35,.02,.1),'#f4efe4',zt,cx+tx*.82-tz*1.4,.045,cz+tz*.82+tx*1.4,{ry,edge:false,cs:false})}));mergeGroup(zt);world.add(zt)}
+  /* grup sendiri tanpa tanda zebra: 35-aspal membuang cat grup zebra di zona tambal-sulam, yang ini harus tetap ada */const zt=new THREE.Group();EDGES.forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(!ZTB.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);/* selebar jalan 5.5, tanpa garis berhenti (permintaan pemilik) */
+  for(let k=-7;k<=7;k++)add(BX(.17,.02,1.15),'#f4efe4',zt,cx+tz*k*.355,.045,cz-tx*k*.355,{ry,edge:false,cs:false});}));mergeGroup(zt);world.add(zt)}
 // lampu merah di simpang-simpang utama
 const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ff9a1a','#4a2d10'],g:['#3ddc6a','#163d22']};
 ['N1','S1','W1','M1'].forEach(nk=>{const nd=ND[nk],app=[];EDGES.forEach(e=>{for(const[n2,dir]of[[e.a,1],[e.b,-1]])if(n2===nk){const[tx,tz]=dirFrom(e,dir,true);
