@@ -20,5 +20,5 @@ const tik=dt=>{const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.pos
   for(const q of TMC.jln){if(q.sibuk)continue;q.jeda-=dt;if(q.jeda>0||hujan||!inH(6,22))continue;q.sibuk=1;const P=q.bal?TMC.J.slice().reverse():TMC.J;q.p.position.set(P[0][0],.1,P[0][1]);q.p.visible=true;mover(q.p,P,.75,0,()=>{q.p.visible=false;q.sibuk=0;q.bal=1-q.bal;q.jeda=8+Math.random()*18})}
   if(TMC.sorot){const o=Math.min(1,POOLM.opacity*1.6);TMC.sorot.visible=o>.03;TMC.mt.opacity=o*.55;TMC.sorot.rotation.y+=dt*.7;
     if(!TMC.halo&&CHJ.m){TMC.halo=[0,PI/3,-PI/3].map(r=>{const h=new THREE.Mesh(POOLG,CHJ.m);h.position.set(0,2.7,0);h.rotation.y=r;h.scale.set(1.9,1.7,1);h.renderOrder=3;h.raycast=()=>{};h.userData.keep=1;TMC.m.add(h);return h})}}
-  TMC.t-=dt;if(TMC.t>0)return;TMC.t=1;for(const o of TMC.org)o.p.visible=!hujan&&o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60};
+  TMC.t-=dt;if(TMC.t>0)return;TMC.t=1;for(const o of TMC.org)TAMPAK(o.p,!hujan&&o.jam())};
 {let t0=T,err=0;tween(1e12,()=>{const dt=Math.min(.05,Math.max(0,T-t0));t0=T;try{tik(dt)}catch(e){if(!err){err=1;console.warn('[taman mercusuar] tik',e)}}})}}

@@ -114,10 +114,12 @@ const atur=dt=>{for(const s of semua){if(s.v&&!s.v.parent)s.v=null;if(s.mtr&&s.v
 delete FUEL.S[NB];const E=EDGES.find(e=>e.a==='P1'&&e.b==='W1'||e.a==='W1'&&e.b==='P1'),DR=E.b==='W1'?1:-1,SPJ=SEK.spbu={a:[null,null],k:null,t:3,masuk:0,isi:0,keluar:0},zK=24.4,sK=DR>0?(zK-8)/18*E.len:(26-zK)/18*E.len;
 const kosong=a=>{const kn=o=>o!==a.o&&o.visible&&o.position.x>2.7&&o.position.x<4.15&&o.position.z>20.4&&o.position.z<25.6;if(agents.some(b=>b.kind==='p'&&b.st==='out'&&!b.dead&&b.o.visible&&b.o.position.x>1.2&&b.o.position.x<3.9&&b.o.position.z>22.3&&b.o.position.z<25))return false;return!VEH.some(b=>b!==a&&!b.dead&&b.st==='out'&&!b.pit&&kn(b.o))&&![...MOVV].some(o=>o.parent&&kn(o))};
 /* pembeli minimarket sedang menyeberang mulut MASUK */const orangLewat=()=>{const A=KDP.A[NB];return!!(A&&A.V)&&A.V.some(V=>V.ppl.some(q=>q.p&&q.st!=='stay'&&q.p.position.x>-1.6&&q.p.position.x<3&&q.p.position.z>17.3&&q.p.position.z<19.6))};
+/* pintu keluar tepat di garis henti W1: tunggu hijau; yang akan belok kiri boleh terus (rambu 139). lanjut = arah sesudah W1, dipilih saat itu juga */
+const merahW1=a=>{const L=TL.W1,i=L?L.app.findIndex(q=>q.e===E):-1;if(i<0||i===L.g&&!L.yellow)return false;if(!a.sjN)a.sjN=pilihLanjut(a,'W1',E,DR);return!(L.app[i].terus&&a.sjN&&belok(E,DR,a.sjN.e,a.sjN.dir)===L.app[i].terus)};
 function isi(a){const m=a.kind==='m'||(a.o.userData.len||2)<1.3,k=m?1:0,b=Math.abs(a.lat),K=posAt(E,DR,sK,-b),lama=(m?4:5)+Math.random()*2.5;SPJ.a[k]=a;SPJ.masuk++;a.pit=NB;a.next=a.nn=null;let n=0;const X=m?[-.57,21.5]:[1.4,21.5],G=m?[-.57,22.1]:[1.42,21.8];
- const cek=()=>{const p=SPJ.k;if(p&&p!==a&&!p.dead&&p.pit===NB&&SPJ.a.includes(p)||!kosong(a)&&++n<130){a.q.unshift([G[0],G[1],.35,0,cek]);return}SPJ.k=a};
+ const cek=()=>{const p=SPJ.k;if(p&&p!==a&&!p.dead&&p.pit===NB&&SPJ.a.includes(p)||(!kosong(a)||merahW1(a)||typeof LLA!=='undefined'&&LLA.dilewati('W1',[[4,24.4],[4,26],[4,27.6]],a.o))&&++n<130){a.q.unshift([G[0],G[1],.35,0,cek]);return}SPJ.k=a};
  a.q=[[3.4,16.5],...(m?[[2.75,18.4],[.6,18.85],[-.2,19.1],[-.6,19.7],[-.6,20.6]]:[[3.15,18.1],[2.55,18.85],[1.8,19.7],[1.45,20.7]]),[X[0],X[1],lama,0,()=>{SPJ.isi++;bubble(a.o,pick(['Pertalite 50 ribu','Full tank, Bang','Isi bensin dulu','Pertamax 100 ribu','Mulai dari nol ya, Pak']),1.8)}],[G[0],G[1],.1,0,cek],...(m?[[-.56,23],[-.35,23.55],[.2,23.8],[1.2,23.85],[2.1,23.85],[2.9,23.95]]:[[1.55,22.6],[2.1,23.25],[2.85,23.75]]),[K[0],K[1]]];
- a.qdone=()=>{a.e=E;a.dir=DR;a.s=sK;a.prev=a.next=a.nn=null;a.ln=null;a.lk=a.mau=-b;a.v=1.4;a.lag=0;a.jam=0;a.pit=0;SPJ.a[k]=null;if(SPJ.k===a)SPJ.k=null;SPJ.keluar++}}
+ a.qdone=()=>{a.e=E;a.dir=DR;a.s=sK;a.prev=a.nn=null;a.next=a.sjN||null;a.sjN=null;a.ln=null;a.lk=a.mau=-b;a.v=1.4;a.lag=0;a.jam=0;a.pit=0;SPJ.a[k]=null;if(SPJ.k===a)SPJ.k=null;SPJ.keluar++}}
 const cocok=a=>!a.dead&&a.kind!=='p'&&a.e===E&&a.dir===DR&&a.st==='out'&&a.o.visible&&!(a.q&&a.q.length)&&!(a.qw>0)&&!a.pit&&!a.follow&&!a.hold&&!a.bj&&!a.goHome&&selA!==a&&(a.o.userData.len||2)<2.45&&lajur(a)<0&&a.o.position.z>12.6&&a.o.position.z<15.6&&!SPJ.a[a.kind==='m'||(a.o.userData.len||2)<1.3?1:0];
 const bensin=dt=>{for(let k=0;k<2;k++){const a=SPJ.a[k];if(a&&(a.dead||a.pit!==NB||!((a.q&&a.q.length)||a.qw>0))){if(a.pit===NB)a.pit=0;SPJ.a[k]=null}}
  for(const a of VEH)if(a.e===E&&a.dir===DR&&a.sjL!==1&&a.o.position.z>8.8&&a.o.position.z<12&&a.st==='out'){a.sjL=1;if(Math.random()<.5&&lajurKosong(a,-Math.abs(a.lat)))a.mau=-Math.abs(a.lat)}else if(a.sjL&&a.e!==E)a.sjL=0;
@@ -130,7 +132,7 @@ const bensin=dt=>{for(let k=0;k<2;k++){const a=SPJ.a[k];if(a&&(a.dead||a.pit!==N
 /* ---------- tik ---------- */
 let tB=0;const tik=dt=>{if(!VEH)return;if(S.role)bensin(dt);
  /* murid duduk: datang bertahap pagi hari, pulang bertahap sore; jauh dari kamera tidak digambar */
- const cx=camera.position.x,cz=camera.position.z;for(const n in SER){const A=KDP.A[n];if(!A||!A.org||!A.b)continue;const d=Math.hypot(A.b.x-cx,A.b.z-cz)<42,z=n===KM?20:15.6;for(const p of A.org){const k=p.userData.kelas;if(k===undefined){if(!d)p.visible=false}else p.visible=d&&inH(6.9+k*.2,z+k*.08)}}
+ const cx=camera.position.x,cz=camera.position.z;for(const n in SER){const A=KDP.A[n];if(!A||!A.org||!A.b)continue;const z=n===KM?20:15.6;for(const p of A.org){const k=p.userData.kelas;if(k!==undefined)TAMPAK(p,inH(6.9+k*.2,z+k*.08),beratap(p,A.b))}}
  SEK.t-=dt;if(SEK.t>0)return;SEK.t=.5;if((tB-=.5)<=0){tB=5;bersihVis()}
  if(CHJ.m)for(const n in C){const A=KDP.A[n];if(!A||!A.m||A.m.userData.pendar)continue;A.m.userData.pendar=1;const c=C[n],k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,.13,n===NB?-1.9:0);k.rotation.x=-H;k.scale.set(c.w*.95,n===NB?1.8:c.d*.9,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}
  if(S.role)atur(.5)};

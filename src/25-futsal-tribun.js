@@ -22,9 +22,9 @@ function trbBuild(){const ft=named['Lapangan Futsal'];if(!ft||TRB.built)return;T
     for(let i=0;i<8;i++){const lx=-W/2+.35+i*(W-.7)/7,lz=zN-r*.55;TRB.seats.push({side:'N',pos:LW(ft,lx,lz),y,face:ry,foot:LW(ft,lx<0?-W/2-.45:W/2+.45,lz),p:null})}}}
 /* penonton acak: datang, duduk, menonton, lalu pulang */
 function trbSit(s,shirt,dur){const from=homePt(),p=person(shirt?{shirt}:{});s.p=p;const a={p,s,t:dur,cheer:Math.random()*6};TRB.amb.push(a);
-  walkP(p,from,s.foot,2.4+Math.random()*.4,()=>{if(!p.parent||s.p!==p)return;p.position.set(s.pos[0],s.y,s.pos[1]);p.rotation.y=s.face+(Math.random()-.5)*.3;sitDown(p);a.on=true;
+  walkP(p,from,s.foot,2.4+Math.random()*.4,()=>{if(!p.parent||s.p!==p)return;naikTribun(p,s.pos[0],s.pos[1],s.y+.52,()=>{if(s.p!==p)return;p.position.set(s.pos[0],s.y,s.pos[1]);p.rotation.y=s.face+(Math.random()-.5)*.3;sitDown(p);a.on=true});
     if(Math.random()<.3)bubble(p,rpk(['Ayo, gas terus!','Mainnya bagus juga','Wih, tendangannya!','Sore-sore nonton bola enak','Kiper siaga!']),1.8,'',1.2)});return a}
-function trbLeave(a){const s=a.s,p=a.p;TRB.amb=TRB.amb.filter(x=>x!==a);if(s.p===p)s.p=null;if(!p.parent)return;rest(p);p.position.set(s.foot[0],.04,s.foot[1]);walkP(p,s.foot,homePt(),2.4,()=>world.remove(p))}
+function trbLeave(a){const s=a.s,p=a.p;TRB.amb=TRB.amb.filter(x=>x!==a);if(s.p===p)s.p=null;if(!p.parent)return;rest(p);naikTribun(p,s.foot[0],s.foot[1],.04,()=>walkP(p,s.foot,homePt(),2.4,()=>world.remove(p)))}
 function trbTick(dt){if(!TRB.built)trbBuild();if(!TRB.built||!S.role)return;const tour=!!TURN,night=HOUR>=22||HOUR<6;
   TRB.amb.slice().forEach(a=>{if(!a.on)return;a.t-=dt;if(a.t<=0||(tour&&a.s.side==='E'&&!a.tour)||(!tour&&a.tour))trbLeave(a)});
   /* saat turnamen tribun timur dipakai suporter kedua tim; tribun utara diisi penonton netral */

@@ -34,11 +34,11 @@ glbMuat('garasi-medika.glb',sc=>{const m=MDK.gr=new THREE.Group();m.userData.kee
 /* ---------- kendaraan ---------- */
 const MT=TRM.motor,PK=TRM.parkir,ZL=24.1,JLN=EDGES.find(e=>e.out&&(e.a==='W2'||e.b==='W2')),AMB=new Set();
 const setir=(v,L,arah,kec,done,macet=0)=>{const k=new THREE.CatmullRomCurve3(L.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal'),b={g:v,l:AMB.has(v)?1.08:1,y:.045};MOVV.add(v);PK.gerak.push(b);b.jl={k,len:k.getLength(),s:0,arah,v:kec,macet,kec:0,done:()=>{const i=PK.gerak.indexOf(b);if(i>=0)PK.gerak.splice(i,1);MOVV.delete(v);done()}}};
-const ANT=[],giliran=f=>{const id={},c=()=>{if(MDK.pakai||ANT[0]!==id){wait(.35,c);return}ANT.shift();MDK.pakai=1;f()};ANT.push(id);c()},lega=(L,v)=>L.every(p=>clearAt(p[0],p[1],v)),tungguLega=(L,v,f,n=0)=>{if(n<60&&!lega(L,v)){wait(.4,()=>tungguLega(L,v,f,n+1));return}f()};
+const ANT=[],giliran=f=>{const id={},c=()=>{if(MDK.pakai||ANT[0]!==id){wait(.35,c);return}ANT.shift();MDK.pakai=1;f()};const pr=LLA.dulu?ANT.findIndex(q=>!q.jln):-1;id.jln=LLA.dulu;/* yang menunggu di badan jalan masuk duluan */pr<0?ANT.push(id):ANT.splice(pr,0,id);c()},lega=(L,v)=>LLA.lega(L,v),tungguLega=(L,v,f,n=0)=>{if(n<60&&!lega(L,v)){wait(.4,()=>tungguLega(L,v,f,n+1));return}f()};
 const jauh=()=>{for(let k=0;k<20;k++){const e=pick(EDGES);if(e.out||e.wide)continue;const p=e.pts[e.pts.length>>1],d=Math.hypot(p[0]+25,p[1]-26);if(d>28&&d<95&&Math.hypot(p[0]-cam.t.x,p[1]-cam.t.z)>cam.dist*.35)return p}return ND.K2};
 /* dari luar kota di lajur dekat RS → berhenti sebelum gerbang barat; yang berikutnya menunggu di belakangnya */
 function dekat(v,tiba){if(!JLN||S.oneway&&S.oneway[JLN.ix]&&(JLN.a==='W2')===(S.oneway[JLN.ix]>0))return false;let X=0;for(const x of[-72,-84,-98,-115])if(!X&&Math.hypot(x-cam.t.x,26-cam.t.z)>cam.dist*.55&&clearAt(x,ZL,null))X=x;if(!X)return false;const ak=-44.8-Math.min(3,MDK.jalan)*2.9,P=JLN.pts.filter(p=>p[0]>X&&p[0]<ak-.3).map(p=>[p[0],p[1]-1.9]).sort((a,b)=>a[0]-b[0]).filter((p,i)=>i%3===0);P.push([ak,ZL]);
- MDK.jalan++;v.position.set(P[0][0],.04,P[0][1]);v.rotation.set(0,H,0);v.visible=true;v.userData.mdk=1;world.add(v);mover(v,P,6,0,()=>{MOVV.add(v);tiba()});return true}
+ MDK.jalan++;v.position.set(P[0][0],.04,P[0][1]);v.rotation.set(0,H,0);v.visible=true;v.userData.mdk=1;world.add(v);mover(v,P,6,0,()=>{MOVV.add(v);LLA.dulu=1;try{tiba()}finally{LLA.dulu=0}});return true}
 const usai=()=>{MDK.jalan--};
 /* sudah di lajur, menghadap timur */
 function keluar(v,done){const p=v.position,X=jauh(),R=MT.rute(p.x+.6,26,X[0],X[1]).slice();while(R.length>2&&R[0][0]<p.x+1.2&&Math.abs(R[0][1]-26)<1)R.shift();R.unshift([p.x,p.z]);mover(v,R,6,.6,()=>done())}

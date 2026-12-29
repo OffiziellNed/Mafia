@@ -82,7 +82,7 @@ let tD=3;const atur=dt=>{for(const s of semua){if(s.v&&!s.v.parent)s.v=null;if(s
 const nyanyi=(p,f)=>{const L=p&&p.visible&&p.userData.limbs;if(!L)return;const s=Math.sin(T*4.2+f);L.aR.rotation.x=-2.25+s*.06;L.aL.rotation.x=-.5-Math.max(0,Math.sin(T*2.1+f))*1.5;L.lL.rotation.x=Math.max(0,s)*-.16;L.lR.rotation.x=Math.max(0,-s)*-.16};
 let segar=0;const tik=dt=>{for(const k in KRO.pal){const q=KRO.pal[k];q.b+=(q.buka-q.b)*Math.min(1,dt*5);q.g.rotation.z=q.b*1.42}
  const A=KDP.A[NK],cx=camera.position.x,cz=camera.position.z;if(A&&A.b&&A.V&&Math.hypot(A.b.x-cx,A.b.z-cz)<45){if(A.org[1])nyanyi(A.org[1],0);let i=1;for(const p of KRO.nyanyi)nyanyi(p,i+=1.7);if(A.V[0])for(const q of A.V[0].ppl)if(q.st==='stay')nyanyi(q.p,2.6)}
- KRO.t-=dt;if(KRO.t>0)return;KRO.t=.5;for(const o of KRO.org||[])o.p.visible=o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
+ KRO.t-=dt;if(KRO.t>0)return;KRO.t=.5;for(const o of KRO.org||[])TAMPAK(o.p,o.jam());
  if(segar<60&&A&&A.b&&A.m){segar++;for(const o of A.b.g.children)if(o!==A.m)o.visible=false}
  if(CHJ.m&&A&&A.m&&!A.m.userData.pendar){A.m.userData.pendar=1;const k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,.13,0);k.rotation.x=-H;k.scale.set(5.6,3.8,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}
  if(S.role)atur(.5)};

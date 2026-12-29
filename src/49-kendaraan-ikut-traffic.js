@@ -12,7 +12,7 @@ function trafRed(o){const p=o.position,hx=Math.sin(o.rotation.y),hz=Math.cos(o.r
     const L=TL[k],n=nearestOnEdge(p.x,p.z);if(n.d2>4)continue;const ai=L.app.findIndex(q=>q.e===n.e);if(ai<0)continue;
     if(ai!==L.g||(L.yellow&&dist>ZD+3))if(best<0||dist<best)best=dist}return best}
 function trafLimit(m){const o=m.o,hl=(o.userData.len||2)/2;let lim=m.sp0;m.tlw=0;
-  const red=trafRed(o);if(red>=0){m.tlw=1;if(red<ZD+9)lim=Math.min(lim,Math.max(0,(red-(ZD+.95+hl))*2.4))}
+  const red=trafRed(o);if(red>=0&&!(typeof LLA!=='undefined'&&LLA.kiriM(m))){m.tlw=1;if(red<ZD+9)lim=Math.min(lim,Math.max(0,(red-(ZD+.95+hl))*2.4))}
   /* tikungan: lihat arah jalur 3 m di depan */
   if(m.len-m.s>1.5){const a=moverPose(m,m.s+.3),b=moverPose(m,Math.min(m.len,m.s+3.2)),c=Math.cos(b.h-a.h),cap=Math.max(1.2,m.sp0*(.35+.65*((1+c)/2)**2));lim=Math.min(lim,cap)}
   return lim}

@@ -53,3 +53,10 @@ function log(msg,cls){const li=document.createElement('li');if(cls)li.className=
 const usedToday=id=>S.used[id]!==undefined&&S.day-S.used[id]<(ACD[id]||1);
 const ACD={demo:3,gerebek:2,singkir:3,markup:2,buzzer:2};
 
+/* jarak tampak orang di kawasan: ikut zoom, supaya tidak lenyap saat kamera menjauh */
+const LIHAT=()=>Math.max(75,cam.dist*1.8);
+/* orang yang sedang terlihat di layar tidak pernah dimunculkan / disembunyikan mendadak oleh aturan jam, hujan, atau jarak: ditunda sampai di luar layar.
+   Pengecualian: orang di bawah atap (dari sudut kamera mana pun tertutup bangunan) boleh, karena memang tidak kelihatan. */
+const LYR={f:new THREE.Frustum(),m:new THREE.Matrix4(),v:new THREE.Vector3(),t:-1,k:null};
+const diLayar=o=>{if(LYR.t!==T){LYR.t=T;camera.updateMatrixWorld();LYR.k=LYR.k||new THREE.Matrix4();LYR.k.copy(camera.projectionMatrix);LYR.k.elements[0]*=.93;LYR.k.elements[5]*=.93;/* sedikit lebih lebar dari layar */LYR.f.setFromProjectionMatrix(LYR.m.multiplyMatrices(LYR.k,LYR.m.copy(camera.matrixWorld).invert()))}const v=o.getWorldPosition(LYR.v);v.y+=.6;return LYR.f.containsPoint(v)};
+function TAMPAK(p,buka,atap){const w=p.getWorldPosition(LYR.v),jr=Math.hypot(w.x-camera.position.x,w.z-camera.position.z),mau=!!buka&&jr<(atap?60:LIHAT());if(mau===p.visible)return;if(atap||!diLayar(p))p.visible=mau}

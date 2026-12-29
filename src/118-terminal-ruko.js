@@ -168,7 +168,7 @@ Object.assign(MT,{baru:motorBaru,naik,turun,pengendara,hapusOrang,rute,potong});
 /* motor pinggir jalan lama di kawasan */
 wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o),...TRM.bus.map(b=>b.g)]);for(const o of world.children.slice()){const u=o.userData;if(!u||u.mtr||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;if(dlm(o.position.x,o.position.z,.75)){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{for(const b of TRM.bus)maju(b,dt);for(const b of PK.gerak.slice())maju(b,dt);for(const p of TRM.lewat){const y=tinggi(p.position.x,p.position.z);p.position.y+=(y-p.position.y)*Math.min(1,dt*13)}
-  TRM.t-=dt;if(TRM.t>0)return;TRM.t=.5;const cx=camera.position.x,cz=camera.position.z,hujan=RAIN.on&&RAIN.k>.3;for(const o of TRM.org)o.p.visible=o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
+  TRM.t-=dt;if(TRM.t>0)return;TRM.t=.5;const cx=camera.position.x,cz=camera.position.z,hujan=RAIN.on&&RAIN.k>.3;for(const o of TRM.org)TAMPAK(o.p,o.jam());
   if(CHJ.m)for(const n in C){const A=KDP.A[n],c=C[n];if(!A||!A.m||A.m.userData.pendar)continue;A.m.userData.pendar=1;for(const[y,z,w,h,r]of[[.12,0,c.w,c.d,-H],[1,-c.d/2+.12,c.w,1.6,0]]){const k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,y,z);k.rotation.x=r;k.scale.set(w,h,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}}
   if(S.role){parkiran(.5);motorTik(.5)}
   if(!S.role||!TRM.siap)return;TRM.jeda-=.5;if(TRM.jeda>0||TRM.bus.some(b=>b.st==='jalan'))return;

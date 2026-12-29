@@ -1,4 +1,4 @@
-/* Mafia: Kota Kecil — Festival Pantai, Turnamen Futsal Antar-Kampung, Workshop warga */
+/* Mafia: Kota Kecil — Turnamen Futsal Antar-Kampung, Workshop warga */
 const rpk=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const W2L=(g,lx,lz)=>{const f=g.rotation.y;return[g.position.x+Math.cos(f)*lx+Math.sin(f)*lz,g.position.z-Math.sin(f)*lx+Math.cos(f)*lz]};
@@ -29,50 +29,7 @@ B.forEach(b=>{const k=KAMP.find(k=>k.m(b));if(k)b.kampung=k.n;else if(b.kind==='
 let FEST=null;
 function walkLine(p,a,b,y,sp,done){const d=Math.hypot(b[0]-a[0],b[1]-a[1])||.01;p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);if(!p.parent)world.add(p);const L=p.userData.limbs,ph=Math.random()*6;
   tween(d/sp,k=>{p.position.set(a[0]+(b[0]-a[0])*k,y,a[1]+(b[1]-a[1])*k);if(L){const s=Math.sin(T*9+ph)*.55;L.lL.rotation.x=s;L.lR.rotation.x=-s;L.aL.rotation.x=-s*.6;L.aR.rotation.x=s*.6}},()=>{rest(p);done&&done()})}
-function festival(){if(FEST)return;S.kas-=3;S.apprMod+=4;S.flags.festival=S.day+30;
-  /* panggung terapung di ujung dermaga (dermaga: x 50–65, z 22,9–25,1, lantai y 0,4) */
-  const X=66.5,Z=24,PY=.42,ROOT=[49.4,24],g=new THREE.Group();g.position.set(X,0,Z);g.rotation.y=-Math.PI/2;world.add(g);const dec=new THREE.Group();world.add(dec);const F=FEST={g,dec,extra:[],vis:[],D:[]};
-  for(const x of[-1.7,1.7])for(const z of[-.75,.75])add(CYL(.09,.09,1.6,8),'#5a4636',g,x,-.4,z,{edge:false});
-  box(g,3.8,.12,1.9,'#8c6a4a',0,.18,0,{edge:false});box(g,3.6,.45,1.7,'#2b2622',0,.3,0);box(g,3.7,.06,1.8,'#1a1716',0,.75,0,{edge:false});box(g,3.6,.05,.05,'#ffd34f',0,.75,.86,{edge:false,cs:false});
-  box(g,1.2,.06,1.2,'#8c6a4a',0,.36,1.45,{edge:false});
-  for(const x of[-1.75,1.75])for(const z of[-.8,.8])add(CYL(.05,.05,3.2,6),'#9a9a9a',g,x,2.35,z,{edge:false});
-  for(const z of[-.8,.8])box(g,3.6,.08,.08,'#9a9a9a',0,3.95,z,{edge:false});for(const x of[-1.75,1.75])box(g,.08,.08,1.6,'#9a9a9a',x,3.95,0,{edge:false});
-  box(g,3.5,2.6,.05,'#141218',0,.8,-.82,{edge:false,cs:false});
-  {const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.6),new THREE.MeshBasicMaterial({map:signTex('FESTIVAL PANTAI TANJUNG SARI','#0f3b57','#ffd34f'),side:THREE.DoubleSide}));m.position.set(0,3.6,.82);g.add(m)}
-  strand(g,[-1.75,3.87,.86],[1.75,3.87,.86],14,.18);strand(g,[-1.75,3.87,-.8],[-1.75,3.87,.8],5,.06);strand(g,[1.75,3.87,-.8],[1.75,3.87,.8],5,.06);
-  for(const x of[-1.55,1.55]){box(g,.45,.75,.4,'#1d1b1a',x,.78,.55);for(const y of[1,1.3])add(CYL(.12,.12,.03,12),'#3a3532',g,x,y,.76,{rx:Math.PI/2,edge:false,cs:false})}
-  const beams=[];[-1.3,-.45,.45,1.3].forEach((x,i)=>{const piv=new THREE.Group();piv.position.set(x,3.85,.7);g.add(piv);const m=new THREE.Mesh(CONE(.8,3.6,14),new THREE.MeshBasicMaterial({color:['#ff4fd8','#4fd2ff','#ffd34f','#7cff6b'][i],transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.y=-1.8;piv.add(m);piv.rotation.x=-.55;beams.push({piv,m,ph:i*1.3})});
-  const band=[],SY=.78;const mk=(spec,x,z)=>{const p=person(spec);p.position.set(x,SY,z);g.add(p);band.push(p);return p};
-  const sing=mk({shirt:'#ffd34f',pants:'#2b2420',type:.65},0,.4),gt=mk({shirt:'#2b2420',pants:'#3a3532',type:.7},-1.05,.15),bs=mk({shirt:'#c2412f',pants:'#2b2420',type:.75},1.05,.15),dr=mk({shirt:'#f6f4ef',pants:'#2b2420',type:.8},0,-.4);
-  add(CYL(.012,.012,1.05,5),'#2b2420',g,.12,SY+.53,.62,{edge:false,cs:false});
-  for(const[p,c]of[[gt,'#c2412f'],[bs,'#3f7fb5']]){const L=p.userData.limbs;const gu=box(L.body,.16,.42,.05,c,.02,.42,.14,{edge:false,cs:false});gu.rotation.z=.9}
-  sitDown(dr);dr.position.y=SY+.12;add(CYL(.22,.22,.28,12),'#c2412f',g,0,SY+.14,-.05,{edge:false,cs:false});for(const x of[-.3,.3])add(CYL(.13,.13,.15,10),'#c2412f',g,x,SY+.4,-.12,{edge:false,cs:false});for(const x of[-.42,.42])add(CYL(.17,.17,.015,12),'#e3b23c',g,x,SY+.75,-.25,{edge:false,cs:false});
-  /* lampu kerlap-kerlip sepanjang dermaga */
-  for(const z of[22.95,25.05]){for(let x=50.5;x<=65;x+=3.6)add(CYL(.03,.03,1.3,5),'#b89a6a',dec,x,PY+.65,z,{edge:false});for(let x=50.5;x<65;x+=3.6)strand(dec,[x,PY+1.28,z],[Math.min(65,x+3.6),PY+1.28,z],7,.15)}
-  /* pedagang dadakan di pangkal dermaga */
-  F.extra.push(stall(51.5,22.1,0),stall(51.5,25.9,Math.PI));
-  const SP=[];for(let i=0;i<13;i++)for(const z of[23.45,24.55])SP.push({x:53.6+i*.8+(z>24?.4:0),z,p:null});
-  const LY=['Selamat malam Tanjung Sari!','Tangan di ataaas!','Ayo goyang semua!','Satu lagi buat kalian!','Mana suaranya?!'];let li=0,fw=0,nt=0;
-  danceLoop(F.D,125);
-  tween(122,()=>{const t=T;beams.forEach(b=>{b.piv.rotation.z=Math.sin(t*.9+b.ph)*.6;b.piv.rotation.x=-.5+Math.sin(t*.6+b.ph)*.25;b.m.material.opacity=.14+Math.max(0,Math.sin(t*4+b.ph))*.16});
-    const Ls=sing.userData.limbs;Ls.aR.rotation.x=-1.6+Math.sin(t*3)*.15;Ls.aL.rotation.x=-.4-Math.max(0,Math.sin(t*1.5))*2;Ls.body.position.y=Math.abs(Math.sin(t*4))*.04;
-    for(const p of[gt,bs]){const L=p.userData.limbs;L.aR.rotation.x=-.9+Math.sin(t*14)*.35;L.aL.rotation.x=-1.2;L.body.rotation.y=Math.sin(t*2)*.2}
-    const Ld=dr.userData.limbs;Ld.aL.rotation.x=-1+Math.sin(t*16)*.5;Ld.aR.rotation.x=-1+Math.cos(t*16)*.5;
-    if(T>nt){nt=T+4.2;bubble(sing,LY[li++%LY.length],2.4,'',1.8);if(Math.random()<.7)bubble(rpk(band),'♪ ♫',1.6,'float',1.6)}
-    if(T>fw){fw=T+(inH(18,24)||inH(0,5)?2.5:6);burst(69+Math.random()*3,6+Math.random()*2.5,Z-4+Math.random()*8)}},null);
-  let spawned=0;const come=()=>{if(FEST!==F||spawned>=30)return;const free=SP.filter(s=>!s.p);if(!free.length)return;spawned++;const s=free.sort((a,b)=>b.x-a.x)[Math.floor(Math.random()*Math.min(4,free.length))],from=homePt(),p=person();s.p=p;F.vis.push(p);
-    const d={p,ph:Math.random()*6,mode:Math.random()<.3?'cheer':Math.random()<.5?'clap':'',on:false};F.D.push(d);
-    const onPier=()=>walkLine(p,[ROOT[0]+.6,ROOT[1]],[s.x,s.z],PY,2.4,()=>{if(FEST!==F)return;p.rotation.y=Math.PI/2+(Math.random()-.5)*.4;d.on=true;if(Math.random()<.3)bubble(p,rpk(['Seru banget!','Wuhuuu!','Lagu favorit gue!','Kembang apinya keren!']),1.8)});
-    const toRoot=()=>walkP(p,[p.position.x,p.position.z],ROOT,2.6+Math.random()*.5,onPier);
-    const beach=rpk(B.filter(b=>/umkmP|cafeP/.test(b.kind)));
-    if(beach&&Math.random()<.35){walkP(p,from,frontOf(beach,0,.6),2.6,()=>{bubble(p,rpk(['Es kelapa satu, Pak!','Jagung bakarnya dua!','Seafood-nya masih ada?']),1.8);wait(2.5,toRoot)})}else{p.position.set(from[0],.04,from[1]);toRoot()}
-    wait(1.2+Math.random()*2.4,come)};come();
-  toast('🎶','Festival Pantai Tanjung Sari','Konser di panggung terapung ujung dermaga! Warga dari semua kampung berdatangan.','Lihat',()=>{cam.follow=null;cam.t.set(60,0,Z);cam.dist=Math.min(cam.dist,26)});
-  log('Festival Pantai Tanjung Sari dibuka. Panggung terapung berdiri di ujung dermaga, pedagang berdatangan.','ok');
-  wait(124,()=>{world.remove(g);world.remove(dec);F.extra.forEach(o=>world.remove(o));FEST=null;S.kas+=.9;
-    F.vis.forEach((p,i)=>wait(i*.25,()=>{if(!p.parent)return;const k=F.D.find(d=>d.p===p);if(k)k.on=false;rest(p);
-      const back=()=>walkP(p,ROOT,homePt(),2.6,()=>world.remove(p));if(p.position.y>.3)walkLine(p,[p.position.x,p.position.z],[ROOT[0]+.6,ROOT[1]],PY,2.4,back);else back()}));
-    log('Festival Pantai selesai meriah. Pajak & retribusi festival masuk kas '+mil(.9)+'. Usaha pantai panen pembeli.','ok');render()})}
+/* konser Festival Pantai dihapus atas permintaan pemilik; FEST tetap null untuk sistem lain yang mengeceknya */
 
 /* ===================== 2. TURNAMEN FUTSAL ANTAR-KAMPUNG ===================== */
 let TURN=null;
@@ -186,7 +143,6 @@ function wsNarkoba(){const sm=named['SMA Negeri 1']||B.find(b=>b.kind==='sekolah
 {const dm=dinasMul;dinasMul=function(id){let m=dm(id);const F=S.flags;if(F.umkmDig>S.day&&/usaha|pkl|pasar/.test(id))m*=1.1;if(F.nelayan>S.day&&id==='pelabuhan')m*=1.15;if(F.festival>S.day&&/resto|hotel|usaha/.test(id))m*=1.1;return m}}
 
 Object.assign(POL,{
-  festival:{n:'Festival Pantai Tanjung Sari',u:['Kepuasan +4','Usaha pantai ramai, pajak resto/hotel +10% sementara','Pajak festival +Rp 900 juta'],r:['Kas kota −Rp 3 miliar'],t:['Konser musik di pantai ±2 menit: band, lampu sorot, lampu kerlap-kerlip, kembang api','Warga & pedagang berdatangan'],can:()=>FEST?'Festival sedang berjalan':S.kas>=3||'Kas kurang',go(){festival();again('festival',10)}},
   turnamen:{n:'Turnamen Futsal Antar-Kampung',u:['Kepuasan +2','Pemuda kampung sibuk positif'],r:['Kas kota −Rp 1,5 miliar'],t:['4 kampung: Sukamaju, Gang Mawar, Deret Asri, Bukit Indah','Semifinal diundi acak → final → arak-arakan juara & pesta 1 menit di kampungnya'],can:()=>TURN?'Turnamen sedang berjalan':S.kas>=1.5||'Kas kurang',go(){turnamen();again('turnamen',7)}},
   wsKerja:{n:'Workshop: Pelatihan Kerja BLK',u:['Pengangguran turun','Kepuasan +1,5','Preman kehilangan calon anak buah'],r:['Kas kota −Rp 2 miliar'],t:['8 pengangguran ikut kelas, lalu jalan ke PT Tekstil Sinar Jaya'],can:()=>S.kas>=2||'Kas kurang',go(){S.kas-=2;wsKerja();again('wsKerja',10)}},
   wsUmkm:{n:'Workshop: UMKM Digital & QRIS',u:['Pajak usaha kecil, PKL, pasar +10% sementara','Kepuasan +1'],r:['Kas kota −Rp 1 miliar'],t:['Pedagang belajar jualan online di tenda lapangan seberang kali'],can:()=>S.kas>=1||'Kas kurang',go(){S.kas-=1;wsUmkm();again('wsUmkm',10)}},

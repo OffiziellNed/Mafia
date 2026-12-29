@@ -48,7 +48,7 @@ function ott(){showModal(`<h2>Komisi Antirasuah datang</h2><p>Tim dari pusat sud
 /* ---------- SIMULASI HARIAN ---------- */
 const NEWS=[['Harga cabai di Pasar Sembako naik dua kali lipat.',()=>S.apprMod-=1],['Kapal nelayan tidak bisa melaut, ombak tinggi.',()=>S.unempMod+=.5],['Wartawan Kabar Tanjung membongkar proyek jalan yang cepat rusak.',()=>{if(S.role==='pemerintah')S.heat+=8}],
  ['Bentrok sopir angkot vs ojol di depan terminal.',()=>S.apprMod-=1],['Gedung Tua di pelabuhan terbakar. Damkar datang terlambat.',()=>{const g=named['Gedung Tua'];if(g)fire(g,14)}],['Investor dari kota sebelah batal masuk, katanya pungli terlalu banyak.',()=>S.unempMod+=.5],
- ['Seorang bos judi kecil ditemukan tewas di gudang tua.',()=>{}],['Akun anonim viral: "Siapa beking karaoke di Tanjung Sari?"',()=>{if(S.role==='aparat'&&S.beking)S.heat+=6}],['Ormas Garda Kampung bagi sembako gratis. Spanduknya besar.',()=>S.apprMod-=.5],['Pemkot menggelar festival pantai. Cafe-cafe penuh.',()=>S.apprMod+=1]];
+ ['Seorang bos judi kecil ditemukan tewas di gudang tua.',()=>{}],['Akun anonim viral: "Siapa beking karaoke di Tanjung Sari?"',()=>{if(S.role==='aparat'&&S.beking)S.heat+=6}],['Ormas Garda Kampung bagi sembako gratis. Spanduknya besar.',()=>S.apprMod-=.5]];
 /* pendapatan pemain (properti, usaha, gaji, setoran) dibayar sekali per hari game = 24 jam waktu game, saat lewat tengah malam */
 function dailyInc(){const r=S.role;let inc=owned().reduce((t,b)=>t+(b.inc||.45)*(b.split||1),0)+(S.passive||0)+S.judi*(S.flags.judiBan?.9:1.2)+S.beking*.9;
  if(r==='aparat')inc+=.25+.1*S.pangkat;if(r==='pemerintah')inc+=.6;return inc-S.anak*.04}

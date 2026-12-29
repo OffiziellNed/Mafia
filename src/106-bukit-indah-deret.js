@@ -89,7 +89,7 @@ const tik=dt=>{const cx=camera.position.x,cz=camera.position.z,hujan=RAIN.on&&RA
     for(const[o,sd]of[[p,1],[q,-1]]){const pukul=s===sd?f:f-1,L=o.userData.limbs,tz=s===sd?za:zb;o.position.z+=(tz-o.position.z)*Math.min(1,dt*3.5);if(L){L.aR.rotation.x=-.7-2*Math.exp(-pukul*pukul*30);L.aL.rotation.x=-.35;const g=Math.sin(T*9)*Math.min(.45,Math.abs(tz-o.position.z)*2);L.lL.rotation.x=g;L.lR.rotation.x=-g}}}}
   if(PKM.kain&&T-(PKM.tkain||0)>.024&&Math.hypot(19.4-cx,-1-cz)<70){PKM.tkain=T;PKM.kain.gerak(T)}
   BKI.t-=dt;if(BKI.t>0)return;BKI.t=1;HOME.aparat=S.pangkat>=6?'Rumah Dinas Kapolres':'Polres Tanjung Sari';
-  for(const o of BKI.org)o.p.visible=!hujan&&o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
+  for(const o of BKI.org)TAMPAK(o.p,!hujan&&o.jam());
   /* rumah terbakar/diganti: penghuni & pengunjung berhenti */const rd=B.find(b=>b.name==='Rumah Deret 1'&&!b.gone);for(const n of DR){const A=KDP.A[n];if(A&&A.u&&!rd&&A.u.g.parent)world.remove(A.u.g)}
   for(const n in C){const A=KDP.A[n];if(!A||(C[n].deret?!A.u||rd:!A.b||A.b.name===n))continue;
     for(const V of A.V)for(const q of V.ppl.slice())if(q.st==='stay')visLeave(V,q,1);

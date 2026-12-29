@@ -15,11 +15,11 @@ function pntInit(){const b=B.find(q=>q.kind==='padel'&&q.padelG&&q.trbP);if(!b)r
     PNT.seats.push({pos:[p.x,p.z],y:p.y,face,foot:[f.x,f.z],p:null})}}return true}
 function pntDuduk(s){const p=person({});s.p=p;const a={p,s,t:40+Math.random()*80,ph:Math.random()*6,on:false};PNT.amb.push(a);
   walkP(p,homePt(),s.foot,2.3+Math.random()*.4,()=>{if(!p.parent||s.p!==p)return;if(pntHujan()){pntPulang(a);return}
-    p.position.set(s.pos[0],s.y-DUDUK,s.pos[1]);p.rotation.y=s.face;sitDown(p);a.on=true;
+    naikTribun(p,s.pos[0],s.pos[1],s.y,()=>{if(s.p!==p)return;p.position.set(s.pos[0],s.y-DUDUK,s.pos[1]);p.rotation.y=s.face;sitDown(p);a.on=true});
     if(Math.random()<.25)bubble(p,rpk(['Reli-nya panjang!','Wih, smash-nya keras','Padel seru juga ya','Ayo, kejar bolanya!']),1.8,'',1.2)});return a}
 function pntPulang(a){const s=a.s,p=a.p;PNT.amb=PNT.amb.filter(x=>x!==a);if(s.p===p)s.p=null;if(!p.parent)return;rest(p);
   const hj=pntHujan();if(hj&&a.on&&Math.random()<.4)bubble(p,rpk(['Waduh, hujan!','Bubar, bubar!','Neduh dulu ah']),1.4,'',1);
-  p.position.set(s.foot[0],.04,s.foot[1]);walkP(p,s.foot,homePt(),hj?3.4:2.3,()=>world.remove(p))}
+  naikTribun(p,s.foot[0],s.foot[1],.04,()=>walkP(p,s.foot,homePt(),hj?3.4:2.3,()=>world.remove(p)))}
 function pntTick(dt){if(!PNT.b&&!pntInit())return;if(!S.role)return;const hj=pntHujan(),malam=HOUR>=21||HOUR<6;
   PNT.amb.slice().forEach(a=>{if(!a.on)return;a.t-=dt;if(a.t<=0||hj||malam)pntPulang(a)});
   if(hj||malam)return;const pool=PNT.seats.filter(s=>!s.p),want=5;

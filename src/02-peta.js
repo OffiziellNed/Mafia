@@ -40,7 +40,7 @@ const ED=[['N2','C1',[[33,-8],[42,-7.6],[46.4,-4],[47.9,1.5]],1],['C1','C2',[[48
   ['M0','M1',[[37,17]]],['M1','MK',[[37,34]]],
   ['W2','X1',[[-20,26],[-45,26],[-80,25.6],[-120,25.3]],1]];
 const NZP=new Set(['RN-RE','RE-RS','RS-RW','RW-RN','N1-RN','W1-RW','RE-M1','RS-S1','N2-C1','C1-C2','C2-C4','C4-S2','W2-X1']),NOZ=new Set([]);
-const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK',/* jalan tembus ke jalan pantai: tanpa zebra (permintaan pemilik) */'N1-M0@N1','N1-M0@M0','M0-C1@M0','M0-C1@C1','MK-C4@MK','MK-C4@C4','S1-MK@S1','S1-MK@MK',/* semua ruas satu arah lainnya (73b): tanpa zebra */...['S1-S2','N2-N1','W0-N2','P1-N1','P1-W1','W8-P1','W0-W8','W8-W2'].flatMap(e=>e.split('-').map(n=>e+'@'+n))]);const hasZ=(e,n)=>!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
+const NZE=new Set(['P3-S2@S2',/* simpang Polres (73b): tanpa zebra; juga di samping minimarket */'M0-M1@M1','M1-MK@M1','M1-C2@M1','M1-C2@C2',/* ruas satu arah: tanpa zebra di kedua ujung */'M0-M1@M0','RE-M1@RE','RE-M1@M1','M1-MK@MK',/* jalan tembus ke jalan pantai: tanpa zebra (permintaan pemilik) */'N1-M0@N1','N1-M0@M0','M0-C1@M0','M0-C1@C1','MK-C4@MK','MK-C4@C4','S1-MK@S1','S1-MK@MK',/* semua ruas satu arah lainnya (73b): tanpa zebra */...['S1-S2','N2-N1','W0-N2','P1-N1','P1-W1','W8-P1','W0-W8','W8-W2'].flatMap(e=>e.split('-').map(n=>e+'@'+n))]);/* zebra tambahan di ruas yang biasanya tanpa zebra: jalan lebar ke luar kota di samping Restoran Bu Tini (permintaan pemilik) */const ZTB=new Set(['W2-X1@W2']);const hasZ=(e,n)=>ZTB.has(e.a+'-'+e.b+'@'+n)||!e.nz&&!NOZ.has(n)&&!NZE.has(e.a+'-'+e.b+'@'+n);
 /* jalan tambahan dari Editor Peta (01z-jalan-editor.js) */if(typeof jalanEditorTambah==='function')try{jalanEditorTambah(ND,ED,NZP)}catch(e){console.warn('jalan editor',e)}
 const EDGES=ED.map(([a,b,mid,main])=>{const pts=crSample([ND[a],...mid,ND[b]],.5);return{a,b,pts,cum:cumOf(pts),len:0,main,out:b==='X1'}});
 EDGES.forEach((e,i)=>{e.len=e.cum[e.cum.length-1];e.nz=NZP.has(e.a+'-'+e.b)});
@@ -183,7 +183,10 @@ function dirFrom(e,dir,start){const p=e.pts,L=p.length-1;let a,b;if(start){a=dir
   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[dx/l,dz/l]}
 {const zg=new THREE.Group();EDGES.filter(e=>!e.nz).forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(NOZ.has(nk)||NZE.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);
   for(let k=-3;k<=3;k++)add(BX(.17,.02,.95),'#f4efe4',zg,cx+tz*k*.33,.045,cz-tx*k*.33,{ry,edge:false,cs:false});
-  add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);zg.userData.zebra=1;world.add(zg)}
+  add(BX(2.4,.02,.1),'#f4efe4',zg,cx+tx*.75,.045,cz+tz*.75,{ry,edge:false,cs:false})}));mergeGroup(zg);zg.userData.zebra=1;world.add(zg);
+  /* grup sendiri tanpa tanda zebra: 35-aspal membuang cat grup zebra di zona tambal-sulam, yang ini harus tetap ada */const zt=new THREE.Group();EDGES.forEach(e=>[[e.a,1],[e.b,-1]].forEach(([nk,dir])=>{if(!ZTB.has(e.a+'-'+e.b+'@'+nk))return;const nd=ND[nk],[tx,tz]=dirFrom(e,dir,true),cx=nd[0]+tx*ZD,cz=nd[1]+tz*ZD,ry=Math.atan2(tx,tz);/* selebar jalan 5.5; garis berhenti hanya di sisi masuk simpang */
+  for(let k=-7;k<=7;k++)add(BX(.17,.02,1.15),'#f4efe4',zt,cx+tz*k*.355,.045,cz-tx*k*.355,{ry,edge:false,cs:false});
+  add(BX(2.35,.02,.1),'#f4efe4',zt,cx+tx*.82-tz*1.4,.045,cz+tz*.82+tx*1.4,{ry,edge:false,cs:false})}));mergeGroup(zt);world.add(zt)}
 // lampu merah di simpang-simpang utama
 const TL={},TLC={r:['#ff3b30','#4a1d1a'],y:['#ff9a1a','#4a2d10'],g:['#3ddc6a','#163d22']};
 ['N1','S1','W1','M1'].forEach(nk=>{const nd=ND[nk],app=[];EDGES.forEach(e=>{for(const[n2,dir]of[[e.a,1],[e.b,-1]])if(n2===nk){const[tx,tz]=dirFrom(e,dir,true);

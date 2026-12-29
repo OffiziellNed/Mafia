@@ -23,7 +23,7 @@ glbMuat('halaman-pelabuhan.glb',sc=>{const X=38.7,Z=56.2,m=PJP.m=KPR.halaman(sc,
   for(const x of[-.25,.25])org(39.85+x,53.75-x*-.15,.025,PI-.15,()=>inH(7,22))});
 wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;const p=o.position;if(p.x>33.7&&p.x<43.7&&p.z>52.5&&p.z<60.3){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{PJP.t-=dt;if(PJP.t>0)return;PJP.t=1;const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.position.z;
-  for(const o of PJP.org)o.p.visible=!hujan&&o.jam()&&Math.hypot(o.p.position.x-cx,o.p.position.z-cz)<60;
+  for(const o of PJP.org)TAMPAK(o.p,!hujan&&o.jam());
   /* cahaya lampu dalam lewat bukaan pintu & meja saji */if(CHJ.m)for(const n in C){const A=KDP.A[n],c=C[n];if(!A||!A.m||A.m.userData.pendar)continue;A.m.userData.pendar=1;for(const[y,z,w,h,r]of[[.16,0,c.w,c.d,-H],[.95,-c.d/2+.2,c.w,1.6,0]]){const k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,y,z);k.rotation.x=r;k.scale.set(w,h,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}}
   for(const n in C){const A=KDP.A[n];if(!A||!A.b||A.bubar||A.b.name===n&&!A.b.gone)continue;A.bubar=1;for(const p of A.org)world.remove(p);A.org=[];for(const V of A.V){for(const q of V.ppl.slice())if(q.st==='stay')visLeave(V,q,1);V.c=Object.assign({},V.c,{max:0,when:()=>false})}}};
 {let t0=T,err=0;tween(1e12,()=>{const dt=Math.min(.05,Math.max(0,T-t0));t0=T;try{tik(dt)}catch(e){if(!err){err=1;console.warn('[pojok pelabuhan] tik',e)}}})}}

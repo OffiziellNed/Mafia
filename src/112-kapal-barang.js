@@ -65,5 +65,5 @@ const lama=voyage;voyage=function(kind){const k=KBR.k;if(!k)return lama(kind);if
         k.position.x=PX;k.position.z=PZ;k.rotation.y=H;k.userData.voy=0;SHIP.busy=false;SHIP.t=260+R()*180;KBR.arah=kind==='ekspor'?1:-1;KBR.u=0;KBR.sandar=1;
         const msg={ekspor:'Kapal barang kembali dari ekspor. Devisa masuk, buruh pelabuhan dapat upah.',impor:'Kapal barang bersandar membawa beras & BBM. Harga di pasar turun.',selundup:'Kapal barang bersandar. Kontainer "kosong" diturunkan malam-malam.',npc:'Kapal barang niaga bersandar. Bongkar muat di dermaga ramai.'}[kind];
         log(msg,kind==='selundup'?'hot':'ok');if(kind==='ekspor')S.kas+=2;if(kind==='impor')S.apprMod+=1;bubble(k,'Bongkar muat!',2,'',5)}))})};wait(45+R()*30,pulang)})})};
-/* panggung festival berdiri di ujung dermaga: kapal berlayar dulu, baru pulang setelah festival selesai */
-const fest0=festival;festival=function(){const r=fest0.apply(this,arguments);if(FEST&&!SHIP.busy)voyage('npc');return r};}
+
+}

@@ -10,7 +10,7 @@ window.JALAN_ED=(()=>{try{const D=window.desktop,j=D&&D.load?D.load('editorlayou
   return o&&Array.isArray(o.roads)?o.roads.filter(r=>r&&Array.isArray(r.p)&&r.p.length>=2):[]}catch(e){return[]}})();
 function jalanNamaSimpul(x,z){return'J'+Math.round(x*10)+'_'+Math.round(z*10)}
 /* arah jalan dari alat "11 Arah jalan" (134): ruas yang dijadikan satu arah tidak punya zebra cross, seperti ruas satu arah lain */
-window.ARAH_ED=(()=>{try{const D=window.desktop,j=D&&D.load?D.load('editorlayout'):localStorage.getItem('mkk_editorlayout'),o=j?JSON.parse(j):null;return o&&o.arah&&typeof o.arah==='object'?o.arah:{}}catch(e){return{}}})();
+window.ARAH_ED=Object.assign({},typeof PETA_BAKU!=='undefined'&&PETA_BAKU.arah||{},(()=>{try{const D=window.desktop,j=D&&D.load?D.load('editorlayout'):localStorage.getItem('mkk_editorlayout'),o=j?JSON.parse(j):null;return o&&o.arah&&typeof o.arah==='object'?o.arah:{}}catch(e){return{}}})());
 function jalanEditorTambah(ND,ED,NZP){for(const k in window.ARAH_ED)if(window.ARAH_ED[k])for(const n of k.split('-'))NZE.add(k+'@'+n);
   const R=window.JALAN_ED||[];if(!R.length)return;let n=0;
   const curve=e=>crSample([ND[e[0]],...e[2],ND[e[1]]],.5);
