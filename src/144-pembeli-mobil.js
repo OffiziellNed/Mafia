@@ -1,0 +1,55 @@
+/* Mafia: Kota Kecil — warga beli mobil di Showroom Jaya & mobil terkenal jadi omongan kota (setelah 143).
+   - Warga yang sedang jalan mampir ke showroom, memilih mobil + warna + velg + ban + neon, lalu mobil keluar dari garasi & dipakai di lalu lintas dengan pilihan itu.
+     Orangnya duduk di mobilnya (tidak lagi jalan kaki). Tersimpan di S.mobilNpc=[{no,id,t,c,v,r,k,j,b,s,n,a,x,hari,heboh}] dan dibuat lagi saat permainan dimuat.
+   - Jumlah kendaraan tidak bertambah: satu mobil biasa ditarik dari jalan begitu ada yang di luar pandangan (tukar tambah). Paling banyak PBM.MAKS pemilik; lebih dari itu pemilik terlama menjual mobilnya.
+   - Komodo X & Midnight Cruiser (milik pemain maupun warga): akun gosip, media & warga ramai membahasnya di Sosmed dengan nama pemiliknya; orang di jalan menunjuk mobilnya. */
+const PBM={MAKS:6,t:75,hidup:new Map(),proses:0,tenar:{komodo:'KomodoX',cruiser:'MidnightCruiser',kalong:'Kalong'}};
+{const pk=L=>L[Math.floor(Math.random()*L.length)],jns=t=>MBL.T.find(q=>q.t===t),wrn=k=>((MBL.W.find(w=>w[1]===k.c)||['',''])[0]).toLowerCase(),nmMobil=k=>jns(k.t).nm+(wrn(k)?' '+wrn(k):''),daftar=()=>S.mobilNpc=S.mobilNpc||[],
+ gedung=()=>B.find(b=>b.kind==='show'&&b.lot&&b.g&&!b.gone),jauh=o=>Math.hypot(o.position.x-cam.t.x,o.position.z-cam.t.z)>cam.dist*.9+14;
+/* ---------- pilihan warga ---------- */
+const pilihan=()=>{const L=daftar(),n=t=>L.filter(k=>k.t===t).length,tn=['komodo','cruiser','kalong'].filter(t=>n(t)<2).sort((a,b)=>n(a)-n(b)||Math.random()-.5),adaT=L.some(k=>PBM.tenar[k.t]);
+ const t=tn.length&&(!adaT&&L.length>0||Math.random()<.28)?tn[0]:pk(['sedan','sedan','suv','pickup']),J=jns(t),bw=J.bw||[0,0],k={t,c:pk(MBL.W)[1],v:pk(MBL.V)[1],r:(Math.random()<.4?MBL.R[bw[0]]:pk(MBL.R))[1],j:MBL.J[Math.random()<.75?bw[1]:1-bw[1]][1],b:Math.random()<.65?MBL.N[0][1]:pk(MBL.N)[1],k:pk([15,16,17,17,18,20]),s:Math.random()<.4?pk(MBL.G.slice(1))[1]:'',n:Math.random()<(PBM.tenar[t]?.75:.35)?pk(MBL.L.slice(1))[1]:''};
+ if(t==='cruiser')k.a=pk(MBL.A)[1];if(t==='komodo'||t==='kalong')k.x=pk(MBL.X)[1];return k};
+const buat=k=>MBL.mobilBeli(k.t,k.c,k.v,k.no+40,k);
+/* ---------- mobil warga di lalu lintas ---------- */
+const pasang=(a,k)=>{a.id=k.id;a.home=false;a.milikNpc=k.no;a.o.userData.job=k.id.job;a.o.userData.pemilik=k.id.nama;PBM.hidup.set(k.no,a);if(VEH&&!VEH.includes(a))VEH.push(a);return a};
+const hadir=k=>{const o=buat(k);if(!o)return;const m0=KINDS.c[0];let a;KINDS.c[0]=()=>o;try{a=spawnOne('c')}finally{KINDS.c[0]=m0}a.home=false;owFix(a);placeNow(a);pasang(a,k)};
+/* mobil yang baru keluar garasi masuk ke arus sesuai arah hadapnya */
+const gabung=(v,k)=>{const h=v.rotation.y,p=v.position,a=adoptAgent(v,'c'),e=a.e,n=nearestOnEdge(p.x,p.z),i=Math.min(n.i,e.pts.length-2),q=e.pts[i],w=e.pts[i+1],d=(w[0]-q[0])*Math.sin(h)+(w[1]-q[1])*Math.cos(h)>=0?1:-1;a.dir=d;a.s=d>0?e.cum[n.i]:e.len-e.cum[n.i];owFix(a);a.tp=[p.x,p.z];a.th=h;a.lk=a.lat;pasang(a,k)};
+const tarik=()=>{const L=agents.filter(a=>a.kind==='c'&&!a.dead&&!a.milikNpc&&!a.bajaj&&a!==selA&&/Pengusaha|Pedagang sayur/.test(a.o.userData.job)&&!/truk|angkot|polisi/.test(a.o.userData.vtype)&&!(a.q&&a.q.length)&&(a.st==='in'||jauh(a.o)));const a=L.find(a=>a.st==='in')||L[0];if(!a)return false;a.dead=1;world.remove(a.o);return true};
+const jual=()=>{const L=daftar();if(L.length<PBM.MAKS)return true;const k=L.find(k=>{const a=PBM.hidup.get(k.no);return !a||a!==selA&&jauh(a.o)});if(!k)return false;const a=PBM.hidup.get(k.no);if(a){a.dead=1;world.remove(a.o)}PBM.hidup.delete(k.no);L.splice(L.indexOf(k),1);kabar(k.id.nama+' menjual '+nmMobil(k)+' miliknya.');return true};
+const kabar=(s,c)=>{const m=SOS.mute;SOS.mute=1;try{log(s,c)}finally{SOS.mute=m}};
+/* ---------- beli ---------- */
+const calon=(x,z)=>{const L=agents.filter(a=>a.kind==='p'&&!a.dead&&a.st==='out'&&a.o.parent===world&&a.o.visible&&!a.hold&&!a.follow&&!a.vis&&!a.pit&&!a.ned&&!(a.q&&a.q.length)&&!(a.qw>0)&&a!==selA&&a.id&&!a.id.fol&&!/Wartawan|Ajudan|Polisi|Wiranata|koran|Timses|Mahasisw|Pengangguran/.test(a.id.job)),d=a=>Math.hypot(a.o.position.x-x,a.o.position.z-z);return L.filter(a=>d(a)<60).sort((a,b)=>d(a)-d(b))[0]};
+PBM.mulai=()=>{const sh=gedung();if(!sh||!sh.svcBays||PBM.proses||typeof isClosed==='function'&&isClosed(sh)||!jual())return false;const xs=(sh.sale||[]).map(q=>q[0]),x0=-sh.w/2+.5,x1=-sh.w/2+sh.gl-.3;let lx=x0,bd=-1;for(let i=0;i<=8;i++){const x=x0+(x1-x0)*i/8,d=Math.min(9,...xs.map(q=>Math.abs(q-x)));if(d>bd+.01){bd=d;lx=x}}
+ const fz=-sh.d/2+sh.bd,G=LW(sh,lx,sh.d/2+.5),D=LW(sh,lx,fz+.45),a=calon(G[0],G[1]);if(!a)return false;PBM.proses=1;const o=a.o,id=a.id;a.dead=1;a.keepBody=1;o.visible=true;bubble(o,pk(['Akhirnya kebeli juga!','Mau lihat mobil baru ah','Tabungan udah cukup nih']),2.4,'',1.7);
+ walkP(o,[o.position.x,o.position.z],G,1.5,()=>mover(o,[G,D],1.2,0,()=>{o.visible=false;world.remove(o);wait(7,()=>keluar(id,0))}));return true};
+const keluar=(id,n)=>{const sh=gedung();if(!sh||n>40){PBM.proses=0;return}const BY=sh.svcBays.filter(q=>!q.lock&&!GRS[q.x.toFixed(3)]),q=BY.find(q=>!q.busy&&!q.v);if(!q){const p=BY.find(q=>!q.busy&&q.v);if(p&&sh.svcLeave)sh.svcLeave(p);wait(4,()=>keluar(id,n+1));return}
+ const L=daftar(),k={no:(S.mobilNpcNo=(S.mobilNpcNo||0)+1),id,hari:S.cal||S.day||1,...pilihan()},v=buat(k);if(!v){PBM.proses=0;return}q.lock=1;
+ const fz=-sh.d/2+sh.bd,bz=-sh.d/2+sh.bd/2,A=LW(sh,q.x,bz+.1),D=LW(sh,q.x,fz+1.1),M=LW(sh,q.x+(q.x<0?1.2:-1.2),fz+1.8),G=LW(sh,q.x,sh.d/2+.6),e=nearestOnEdge(G[0],G[1]),r=e.e.pts[e.i];let P=[];
+ for(const t of['S1','S2','C4','N1'].sort(()=>Math.random()-.5)){if(!Array.isArray(ND[t])||Math.hypot(ND[t][0]-r[0],ND[t][1]-r[1])<10)continue;const Q=routeV(r[0],r[1],ND[t][0],ND[t][1]);if(Q&&Q.length>2){let s=0;P=[Q[0]];for(let i=1;i<Q.length&&s<8;i++){s+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);P.push(Q[i])}break}}if(!P.length)P=[r];
+ v.position.set(A[0],.04,A[1]);v.rotation.y=sh.ry||0;world.add(v);id.duit=Math.max(0,(id.duit||0)*.3);bubble(v,pk(['Brrm… mobil baru!','Wangi mobil baru nih','Bismillah, lunas!']),2,'ok',1.7);
+ kabar(id.nama+' ('+id.job.toLowerCase()+') membeli '+nmMobil(k)+' di Showroom Jaya seharga '+jt(jns(k.t).hr)+'.','ok');
+ mover(v,[A,D,M,G,...P],4.5,.6,()=>{q.lock=0;PBM.proses=0;if(v.parent!==world)return;L.push(k);gabung(v,k);PBM.utang=(PBM.utang||0)+1;if(PBM.tenar[k.t]){k.heboh=1;heboh(k,id.nama,id)}});wait(9,()=>{q.lock=0})};
+/* ---------- omongan kota ---------- */
+const PERAN={preman:'Bang Preman',mafia:'Bos Mafia',aparat:'Pak Komandan',pemerintah:'Pak Bupati'},dep=n=>n.split(' ')[0]==='Pak'||n.split(' ')[0]==='Bos'||n.split(' ')[0]==='Bang'?n:n.split(' ')[0];
+const heboh=(k,nama,id)=>{const J=jns(k.t),m=nmMobil(k),d=dep(nama),tg=PBM.tenar[k.t],tp=tg+d.replace(/[^A-Za-z0-9]/g,''),hr=jt(J.hr),nn=(MBL.L.find(q=>q[1]===k.n)||['',''])[0].toLowerCase(),gos=SACC.find(a=>a.k==='gosip'),inf=SACC.find(a=>a.k==='influencer'),o=(s,h,b,x)=>({topic:'mobil',sent:s,heat:h,boost:b,tags:[tg,tp],...x});let utama=null;
+ wait(2.5,()=>{utama=spost(gos,'👀 SIAPA yang baru keluar dari Showroom Jaya bawa '+m+'?? Yes, itu punya '+nama+'! Harganya '+hr+' bestie 🔥 #'+tp,o(.5,2,4))});
+ wait(6,()=>spost(sacc(a=>a.k==='media'),'[INFO] '+m+' kini mengaspal di Tanjung Sari. Pemiliknya '+nama+(id?', '+id.job.toLowerCase():'')+'. Warga berhenti di pinggir jalan untuk memotret. #'+tg,o(0,1.6,1.5)));
+ if(id)wait(9,()=>spost({n:nama,h:nama.toLowerCase().replace(/[^a-z]+/g,'_'),v:0,f:2600,k:'anak muda',st:.4,c:'#8a5cc2'},'Alhamdulillah, hasil nabung bertahun-tahun. Kenalin, '+J.nm+' gue 🥹🚗 #'+tg,o(.8,1.6,2)));
+ if(inf)wait(13,()=>spost(inf,'Fix '+m+' punya '+d+' itu mobil paling cakep se-Tanjung Sari'+(k.n?', neon '+nn+'-nya nyala banget pas malam':'')+' 😍 #'+tp,o(.7,1.5,2)));
+ const W=['Kalau lihat '+m+' lewat, itu '+nama+' ya. Cuma dia yang punya warna gitu 😎','Tadi anakku teriak "Bu itu mobilnya '+d+'!" 😂 sekota udah hafal','Minta foto bareng '+J.nm+'-nya '+d+', eh dikasih 🙏','Ban sama velgnya aja kayaknya lebih mahal dari motorku 😭','Suaranya kedengeran sampai pasar, pasti '+d+' lagi lewat',id?'Kerjaannya '+id.job.toLowerCase()+' tapi mobilnya '+hr+'... tips nabungnya dong 🤔':'Duit '+hr+' dari mana ya '+d+'? nanya doang 🤔','Daripada beli '+J.nm+' mending benerin jalan depan rumahku, '+d+' 😌'].sort(()=>Math.random()-.5);
+ W.slice(0,5).forEach((t,i)=>wait(12+i*7+Math.random()*6,()=>spost(warga(),t+(i%2?' #'+tg:''),{topic:'mobil',sent:/dari mana|mending|tips/.test(t)?-.4:.5,heat:1.3,tags:i%2?[tg]:[],reply:i>2&&utama?utama.id:null})))};
+PBM.heboh=heboh;
+const terkenal=()=>{const L=[];for(const k of S.mobilNpc||[]){const a=PBM.hidup.get(k.no);if(PBM.tenar[k.t]&&a&&!a.dead&&a.o.visible&&a.st==='out')L.push([k,k.id.nama,a.o])}const k=(S.mobilku||[]).find(k=>k.id===S.mobilAktif);if(k&&PBM.tenar[k.t]&&me.car&&me.car.beli===k.id&&me.car.o.parent===world)L.push([k,PERAN[S.role]||'Kamu',me.car.o]);return L};
+PBM.terkenal=terkenal;
+let tL=T,tk=0,tJ=1,tP=140;
+const detak=dt=>{const L=daftar();for(const k of L.slice()){const a=PBM.hidup.get(k.no);if(!a)hadir(k);else if(a.dead){PBM.hidup.delete(k.no);L.splice(L.indexOf(k),1)}}for(const[no,a]of PBM.hidup)if(!L.some(k=>k.no===no)){if(!a.dead){a.dead=1;world.remove(a.o)}PBM.hidup.delete(no)}
+ for(const k of S.mobilku||[])if(PBM.tenar[k.t]&&!k.heboh&&me.car&&me.car.beli===k.id&&me.car.o.parent===world&&(MBL.dalam||!me.busy)){k.heboh=1;heboh(k,PERAN[S.role]||'Bos',null)}
+ if(PBM.utang&&tarik())PBM.utang--;
+ PBM.t-=dt;if(PBM.t<=0){PBM.t=20;if(HOUR>=8&&HOUR<20&&!(RAIN.on&&RAIN.k>.5)&&PBM.mulai())PBM.t=240+Math.random()*180}
+ const F=terkenal();for(const[k,n,o]of F){if(Math.hypot(o.position.x-cam.t.x,o.position.z-cam.t.z)>26||cam.dist>60)continue;const a=agents.find(a=>a.kind==='p'&&!a.dead&&a.st==='out'&&a.o.visible&&a.o.parent===world&&Math.hypot(a.o.position.x-o.position.x,a.o.position.z-o.position.z)<4.5);if(a)say(a.o,['Itu '+jns(k.t).nm+'-nya '+dep(n)+'!','Eh, '+dep(n)+' lewat!','Foto, foto! Mobil '+dep(n)+'!','Yang viral itu, punya '+dep(n)],'mbl'+k.t+n,11,2.2)}
+ tP-=dt;if(tP<=0){tP=150+Math.random()*110;if(F.length){const[k,n,o]=pk(F),p=o.position;let b=null,bd=16;for(const q of B){if(q.gone||!q.name||/^\(/.test(q.name)||q.kind==='hapus')continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}spost(warga(),pk(['Barusan papasan sama '+nmMobil(k)+' punya '+n,'Spill: '+nmMobil(k)+'-nya '+n+' lagi','Mobilnya '+n+' lagi lewat! '+nmMobil(k)+' aslinya lebih keren, ini'])+(b?' di dekat '+b.name:' di jalan')+' 📸 #'+PBM.tenar[k.t],{topic:'mobil',sent:.5,heat:1.3,tags:[PBM.tenar[k.t]]})}}};
+tween(1e12,()=>{const dt=Math.min(.5,Math.max(0,T-tL));tL=T;if(!S.role||PBM.gagal>5)return;tJ-=dt;tk+=dt;if(tJ>0)return;tJ=1;const d=tk;tk=0;try{detak(d)}catch(e){PBM.gagal=(PBM.gagal||0)+1;console.error('[pembeli mobil]',e)}},()=>{});
+/* panel orang: pengemudi mobil showroom menampilkan mobilnya */
+{const r0=renderPerson;renderPerson=function(){const r=r0.apply(this,arguments);const k=selA&&selA.milikNpc&&daftar().find(k=>k.no===selA.milikNpc),K=k&&panel.querySelector('.kv');if(K)K.insertAdjacentHTML('beforeend','<span>Mobil</span><b>'+nmMobil(k)+(PBM.tenar[k.t]?' · terkenal sekota':'')+'</b>');return r}}}
