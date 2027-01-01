@@ -60,7 +60,6 @@ function yacht(){const K=kit(),{kulit,quad,tri,box,batang,bola}=K,PU='#f7f5ef',P
  for(const g of[1,-1])for(let i=0;i<4;i++)box(g*.82,.15+i*.15,-4.2+i*.13-.02,.34,.15,.16,i%2?PT:PU,{r:.015});
  box(0,.76,-3.72,1.05,.14,.34,KR,{r:.03});box(0,.88,-3.88,1.05,.2,.08,KR,{r:.03});batang([0,.74,-3.2],[0,.98,-3.2],.03,ST);box(0,.97,-3.2,.62,.035,.42,KY,{r:.03});for(const g of[1,-1])box(g*.52,.74,-3.2,.22,.2,.24,KR);
  for(const g of[1,-1]){box(g*.46,1.5,-2.45,.36,.08,.78,KR,{r:.03});box(g*.46,1.57,-2.16,.36,.08,.3,KR,{rx:.5,r:.03})}
- {const R=[[-.42,.1,.1],[-.3,.16,.16],[.1,.17,.17],[.36,.1,.2],[.46,.02,.2]].map(([z,w,h])=>[[w,.18,-4.52+z*0],[w,.18+h*.6,0],[w*.4,.18+h*1.2,0],[-w*.4,.18+h*1.2,0],[-w,.18+h*.6,0],[-w,.18,0]].map(p=>[p[0]+.1,p[1],-4.55+0]).map((p,i)=>[p[2]+4.65+z*1.0-.1,p[1],-4.52+(p[0]-.1)]));kulit(R,(i,k)=>k===2?HT:MR,{balik:0});box(-.05,.4,-4.52,.36,.07,.13,HT);batang([.2,.36,-4.52],[.12,.54,-4.52],.018,HT);batang([.12,.54,-4.66],[.12,.54,-4.38],.016,HT)}
  /* lampu */for(const g of[1,-1]){for(const z of[-2.85,-2.0,-1.1,-.2,.7])bola(g*.9,1.41,z,.03,'#ffe2a0',{j:'lampu',m:4,n:6});for(const z of[-1.9,-1.0,0])bola(g*.76,2.05,z,.025,'#ffe2a0',{j:'lampu',m:4,n:6})}
  bola(.95,1.34,1.05,.035,'#38d977',{j:'lampu'});bola(-.95,1.34,1.05,.035,'#ff4a3a',{j:'lampu'});
  K.bendera={x:0,y:.86,z:-4.12};batang([0,.8,-4.06],[0,1.6,-4.3],.013,ST,{n:5});
@@ -122,7 +121,7 @@ function rakit(n,y){bahan();const D=data(n),luar=new THREE.Group(),g=new THREE.G
 /* bendera merah putih: satu kain, dikibarkan pelan */
 function bendera(){const G=new THREE.PlaneGeometry(.55,.36,8,2).toNonIndexed(),p=G.attributes.position,C=new Float32Array(p.count*3);for(let i=0;i<p.count;i+=3){const y=p.getY(i)+p.getY(i+1)+p.getY(i+2)>0;for(let k=0;k<3;k++)C.set(y?[.85,.17,.15]:[.97,.96,.94],(i+k)*3)}G.setAttribute('color',new THREE.BufferAttribute(C,3));const m=new THREE.Mesh(G,SM.kain||(SM.kain=new THREE.MeshToonMaterial({vertexColors:true,side:THREE.DoubleSide,gradientMap:gm})));SM.kain.userData.shared=1;m.userData.keep=1;const b=p.array.slice();
  m.onBeforeRender=()=>{if(T-(m.userData.t||0)<.03)return;m.userData.t=T;for(let i=0;i<p.count;i++){const f=(b[i*3]+.275)/.55;p.setZ(i,Math.sin(f*6-T*6)*.05*f);p.setY(i,b[i*3+1]-f*f*.05)}p.needsUpdate=true};return m}
-yachtObj=function(){const{luar,g,K}=rakit('yacht',W0+.25);
+yachtObj=function(){const{luar,g,K}=rakit('yacht',W0+.25);/* jet ski di landasan renang: 04e */{const j=jetski(2);j.scale.setScalar(.84);j.position.set(0,.245,-4.5);j.rotation.y=Math.PI/2;g.add(j)}
  const r=new THREE.Mesh(GC.ypRadar||(GC.ypRadar=new THREE.BoxGeometry(.5,.05,.07)),M('#f7f5ef'));r.position.set(0,K.radar.y+.02,K.radar.z);r.userData.keep=1;r.onBeforeRender=()=>{r.rotation.y=T*1.6};g.add(r);
  const b=new THREE.Group(),k=bendera();b.position.set(0,1.38,-4.25);b.rotation.y=HP;k.position.x=.28;b.add(k);g.add(b);
  /* juru mudi di flybridge & awak di geladak belakang */for(const[x,y,z,ry,c]of[[-.2,2.14,-.02,0,'#f7f5ef'],[.62,.75,-3.35,2.6,'#1f3a5f']]){const p=person({shirt:c,pants:'#23262c'});p.position.set(x,y,z);p.rotation.y=ry;g.add(p)}

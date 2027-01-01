@@ -199,11 +199,11 @@ const SAMP=[],SAMPNM=['Pak Daeng','Pak Sanusi','Bang Ijal','Pak Amir','Mang Ujan
 const FISHS=['kembung','teri','selar','baronang','kakap kecil','cumi'];
 function sampObstacles(self){const o=[];boats.forEach(b=>{if(b!==self&&b.visible)o.push(b.position)});SAMP.forEach(s=>{if(s.b!==self&&s.tgt)o.push({x:s.tgt[0],z:s.tgt[1],tg:1})});
   SPEED.forEach(q=>o.push(q.o.position));if(FN)FN.P.forEach(p=>{if(p.bt&&p.bt.parent)o.push(p.bt.position)});return o}
-function sampPick(s){for(let k=0;k<60;k++){const z=-14+Math.random()*82,cz=Math.max(-8,Math.min(62,z)),x=coastX(cz)+13+Math.random()*30;
+function sampPick(s){/* wilayah sampan: laut kosong di kiri dermaga Pasar Ikan Tanjung, supaya sekitar dermaga tidak penuh */for(let k=0;k<60;k++){const z=-36+Math.random()*26,x=63+Math.random()*16;
     if(x<70&&Math.abs(z-24)<6)continue;if(sampObstacles(s.b).some(q=>Math.hypot(q.x-x,q.z-z)<(q.tg?5:7)))continue;return[x,z]}
   return[s.b.position.x+(Math.random()-.5)*8,s.b.position.z+(Math.random()-.5)*8]}
 function sampInit(){boats.forEach((b,i)=>{if(b.userData.btype!=='jukung')return;const man=b.children.find(c=>c.userData&&c.userData.limbs);if(!man)return;
-  b.userData.orb=null;b.userData.moor=0;const s={b,man,nm:SAMPNM[SAMP.length%SAMPNM.length],st:'row',t:0,dur:0,next:Math.random()<.5?'net':'fish',wk:{},ph:Math.random()*6};s.tgt=sampPick(s);SAMP.push(s)})}
+  b.userData.orb=null;b.userData.moor=0;const s={b,man,nm:SAMPNM[SAMP.length%SAMPNM.length],st:'row',t:0,dur:0,next:Math.random()<.5?'net':'fish',wk:{},ph:Math.random()*6};s.tgt=sampPick(s);b.position.x=s.tgt[0];b.position.z=s.tgt[1];s.tgt=sampPick(s);SAMP.push(s)})}
 /* dayung: tangan mendayung bergantian kiri-kanan, tiap kayuhan memercik & membuat riak di air */
 function sampPaddle(s){if(s.pad)return s.pad;const g=new THREE.Group();g.position.set(0,.62,.22);add(CYL(.018,.018,1.25,5),MP('#8a6a44'),g,0,-.35,0,{edge:false,cs:false});
   const bl=box(g,.13,.32,.03,'#6d4a2f',0,-1.12,0,{edge:false,cs:false});add(CYL(.03,.03,.1,5),MP('#6d4a2f'),g,0,.27,0,{rz:1.57,edge:false,cs:false});s.man.add(g);s.pad=g;return g}

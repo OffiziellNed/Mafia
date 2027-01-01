@@ -7,7 +7,7 @@ const POL={
  banJudi:{n:'Larang Judi',u:['Kepuasan +3','Tokoh agama dukung'],r:['Mafia jengkel','Setoran ke aparat naik'],t:['Judi pindah ke gudang tertutup'],
   go(){S.flags.judiBan=1;S.apprMod+=3;S.mafiaRel-=25;if(S.role==='pemerintah')S.dendam+=15;log('Judi resmi dilarang. Bisnisnya tidak hilang, cuma pindah ke gudang-gudang gelap.','hot')}},
  gusur:{n:'Gusur PKL Pasar',u:['Pasar rapi','Pengusaha ruko senang'],r:['PKL nganggur','Kepuasan −3','Preman dapat massa'],t:['Pengangguran +2.5'],
-  go(){const L=B.filter(b=>b.kind==='lapak'&&b.g.parent);gusurPolisi(L);gusurAnim(L,()=>L.forEach(b=>{world.remove(b.g);b.gone=1}));S.unempMod+=2.5;S.apprMod-=3;log('Satpol PP dan polisi menggusur lapak PKL di depan Pasar Sembako. Pedagangnya lari ke gang kampung.','hot')}},
+  go(){const L=B.filter(b=>b.kind==='lapak'&&!b.sendiri/* bangunan tetap (Usaha Ikan Asin, 155) tidak ikut digusur */&&b.g.parent);gusurPolisi(L);gusurAnim(L,()=>L.forEach(b=>{world.remove(b.g);b.gone=1}));S.unempMod+=2.5;S.apprMod-=3;log('Satpol PP dan polisi menggusur lapak PKL di depan Pasar Sembako. Pedagangnya lari ke gang kampung.','hot')}},
  bansos:{n:'Bansos 10 Hari',u:['Kepuasan naik cepat'],r:['Kas kota −15'],t:['Habis 10 hari, kepuasan turun lagi'],can:()=>S.kas>=15||'Kas kurang',
   go(){S.kas-=15;S.bansos=10;bansosTour()}},
  umk:{n:'Naikkan UMK',u:['Buruh senang','Kepuasan +2 s/d +7'],r:['Pengusaha marah','Risiko PHK 15–60%'],get t(){return['UMK sekarang '+jt(S.umk||2.45)+' · pilih naik 5%, 10%, atau 20%']},

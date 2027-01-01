@@ -60,7 +60,7 @@ function tour(sp,done){sp.busy=1;const[hx,hz]=sp.home,n=4+Math.floor(R()*4),wp=[
   sp.o.userData.wake.visible=true;mover(sp.o,pts,10,0,()=>{sp.o.userData.wake.visible=false;sp.o.rotation.y=sp.ry;sp.busy=0;done&&done()})}
 let npcBoatT=20;
 function stepBoats(dt){stepFoam(dt);stepWater(dt);for(const sp of SPEED){const o=sp.o,P=o.position,lp=sp.lp||[P.x,P.z],vx=(P.x-lp[0])/Math.max(dt,1e-3),vz=(P.z-lp[1])/Math.max(dt,1e-3),v=Math.hypot(vx,vz);sp.lp=[P.x,P.z];
-  o.position.y=-.27+TIDE+Math.sin(T*2+sp.home[1])*.04+(v>2?.05:0);o.rotation.x=v>2?-.08:0;
+  o.position.y=-.27+TIDE+Math.sin(T*2+sp.home[1])*.04+(v>2?.05:0);jetLuwes(sp,dt,v);
   if(v>2&&dt>0){sp.ft=(sp.ft||0)-dt;if(sp.ft<=0){sp.ft=.045;const fx=vx/v,fz=vz/v,sx=-fz,sz=fx;
     for(const sd of[-1,1])foam(P.x-fx*1.2+sx*sd*.45,P.z-fz*1.2+sz*sd*.45,sx*sd*1.6-fx*.6,sz*sd*1.6-fz*.6,.55,1.8);
     foam(P.x-fx*1.5,P.z-fz*1.5,-fx*.3,-fz*.3,.7,1.2);foam(P.x+fx*1.1+sx*(R()-.5)*.6,P.z+fz*1.1+sz*(R()-.5)*.6,sx*(R()<.5?1:-1)*1.2,sz*(R()<.5?1:-1)*1.2,.25,.5)}}}if(!S.role)return;npcBoatT-=dt*S.speed;
@@ -359,7 +359,7 @@ function scheduleInit(){const N=n=>B.filter(b=>b.name===n||b.kind===n);
   const mm=named['Minimarket 24 Jam'];if(mm)visLoop(mm,{spots:b=>[-1,0,1].map(i=>({x:i*.25,z:b.d/2+.32,ry:Math.PI})),every:[3,7],max:()=>inH(22,5)?2:5,stay:[8,16],inside:1,R:15,say:()=>['Kopi sachet sepuluh','Pulsa dua puluh ribu','Ada promo?','Rokoknya satu bungkus','Mi instan lima']})}
 // ---- pedagang kaki lima buka pagi, bubar saat hujan atau jam 9 malam ----
 let pklT=3;function stepPKL(dt){if(!S.role)return;pklT-=dt;if(pklT>0)return;pklT=2;const rain=RAIN.on&&RAIN.k>.4;
-  B.filter(b=>(b.kind==='pkl'||b.kind==='lapak')&&b.g&&b.g.parent&&!b.gone&&!(typeof KD!=='undefined'&&b===KD.pecel)).forEach((b,i)=>{if(b.ofs===undefined)b.ofs=Math.random()*.8;const open=!rain&&inH(6+b.ofs,21-b.ofs*.5);const st=b.pst||'on';
+  B.filter(b=>(b.kind==='pkl'||b.kind==='lapak')&&b.g&&b.g.parent&&!b.gone&&!b.sendiri&&/* bangunan tetap (155), bukan gerobak */!(typeof KD!=='undefined'&&b===KD.pecel)).forEach((b,i)=>{if(b.ofs===undefined)b.ofs=Math.random()*.8;const open=!rain&&inH(6+b.ofs,21-b.ofs*.5);const st=b.pst||'on';
     const n=nearestOnEdge(b.x,b.z),r=n.e.pts[n.i],dx=b.x-r[0],dz=b.z-r[1],l=Math.hypot(dx,dz)||1,S0=[r[0]+dx/l*1.7,r[1]+dz/l*1.7];
     if(!open&&st==='on'&&Math.random()<.5){b.pst='leave';b.g.visible=false;const c=cartObj(i),p=person({shirt:pick(['#f6efe1','#c2412f','#3f7fb5','#3f8a5e'])});c.position.set(b.x,.04,b.z);p.position.set(b.x+.6,.04,b.z);world.add(c);world.add(p);
       say(p,rain?['Hujan! Tutup dulu','Neduh, neduh!','Dagangan basah semua']:['Tutup dulu, besok lagi!','Pulang, udah malam','Laris hari ini, alhamdulillah'],'pkl',2.5);

@@ -22,7 +22,9 @@ cv.addEventListener('pointermove',e=>{
     if(lastPinch){cam.dist=clamp(cam.dist*lastPinch.d/d,22,150);cam.az-=(ang-lastPinch.a)}lastPinch={d,a:ang};return}
   if(p.btn===2||p.shift){cam.az-=dx*.006;cam.pol=clamp(cam.pol-dy*.004,.4,1.25);return}
   cam.follow=null;const k=cam.dist*.0017,ca=Math.cos(cam.az),sa=Math.sin(cam.az);
-  cam.t.x-=(ca*dx+sa*dy)*k;cam.t.z-=(-sa*dx+ca*dy)*k;cam.t.x=clamp(cam.t.x,-10,64);cam.t.z=clamp(cam.t.z,-10,64)});
+  cam.t.x-=(ca*dx+sa*dy)*k;cam.t.z-=(-sa*dx+ca*dy)*k;batasKam()});
+/* batas geser mengikuti bangunan paling ujung di tiap sisi (termasuk yang dibangun belakangan) */
+function batasKam(){let a=-10,b=64,c=-10,d=64;for(const q of B){if(!q||!isFinite(q.x)||!isFinite(q.z))continue;const r=Math.max(q.w||0,q.d||0)/2+6;a=Math.min(a,q.x-r);b=Math.max(b,q.x+r);c=Math.min(c,q.z-r);d=Math.max(d,q.z+r)}cam.t.x=clamp(cam.t.x,a,b);cam.t.z=clamp(cam.t.z,c,d);return[a,b,c,d]}
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)lastPinch=null;if(!ptrs.size){cv.classList.remove('drag');if(moved<6&&downPos)clickAt(e.clientX,e.clientY)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);lastPinch=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*Math.exp(e.deltaY*.0011),22,150)},{passive:false});

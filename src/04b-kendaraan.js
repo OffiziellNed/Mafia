@@ -278,17 +278,7 @@ boat=function(type){if(type!=='motor'&&type!=='jukung')return _boat0(type);const
 /* ganti kapal lama yang dibuat sebelum file ini dimuat */
 boats.forEach(b=>{const t=b.userData.btype;if(t!=='motor'&&t!=='jukung')return;while(b.children.length)b.remove(b.children[0]);const n=boat(t);while(n.children.length)b.add(n.children[0]);b.userData.y0=n.userData.y0;b.position.y=n.userData.y0});
 
-let _jsk=0;
-function speedboat(){const g=new THREE.Group(),c=(_jsk++%2)?'#d8342c':'#3b8fd6';g.scale.setScalar(1.25);
-  vb(g,'jsH',[[-.82,.24,.08,.02,4],[-.72,.32,.13,.02,4],[.4,.32,.13,.02,4],[.75,.22,.1,.04,4],[.92,.05,.04,.08,3]],'#3a3a40');
-  vb(g,'jsT',[[-.8,.26,.06,.2,4],[-.62,.31,.11,.21,4],[.2,.31,.11,.21,4],[.62,.22,.09,.22,4],[.88,.05,.03,.22,3]],'#f4f2ec');
-  vb(g,'jsS',[[-.79,.27,.035,.15,4],[-.62,.316,.04,.15,4],[.2,.316,.04,.15,4],[.62,.226,.035,.16,4],[.86,.06,.02,.17,3]],c);
-  vb(g,'jsSe',[[-.74,.07,.02,.36,6],[-.68,.13,.06,.37,6],[-.12,.13,.06,.37,6],[-.04,.08,.03,.36,6]],'#3a3a40','kilap');
-  vb(g,'jsC',[[-.02,.05,.03,.36,4],[.12,.16,.1,.36,4],[.42,.12,.07,.31,4],[.6,.04,.02,.27,4]],'#f4f2ec');
-  seg(g,[0,.4,.06],[0,.58,0],.03,.035,MP('#3a3a40'));seg(g,[-.22,.6,-.02],[.22,.6,-.02],.014,.014,MP('#cfcac2','kilap'));
-  for(const s of[-1,1])add(CYL(.026,.026,.08,8),MP(c,'kilap'),g,s*.24,.6,-.02,{rz:Math.PI/2,edge:false,cs:false});
-  vehStyle(g,3);g.userData.wake={visible:false};return g}
-
+/* jet ski: 04e-jetski.js */
 function amphibPlane(){const g=new THREE.Group(),Y='#f2c230',WH='#f4f2ec',BL='#36b8e6',CH='#d9d6cf';
   const F=[[-2.6,.05,.07,.28,4],[-2.2,.15,.18,.2,4],[-1.0,.32,.4,.06,5],[.6,.38,.48,0,5],[1.5,.36,.43,-.02,5],[2.0,.27,.3,-.05,5],[2.22,.1,.12,-.05,4]];
   vb(g,'apY',F,Y);vb(g,'apW',F.map(([z,hw,hh,cy,n])=>[z,hw*1.012,hh*.55,cy-hh*.48,n]),WH);vb(g,'apB',F.map(([z,hw,hh,cy,n])=>[z,hw*1.02,hh*.09,cy-hh*.05,n]),BL);
@@ -347,8 +337,3 @@ function ambulanceBody(g){const W='#f6f4ef',RD='#d8342c';
   for(const[x,z]of[[-.44,.65],[.44,.65],[-.44,-.62],[.44,-.62]])wheel(g,x,z,.17,.15,'#bdb8c8')}
 {const v0=vehicle;vehicle=function(type){if(type!=='ambulans')return v0(type);const g=new THREE.Group();g.userData.wheels=[];g.userData.len=2.1;ambulanceBody(g);g.userData.siren.forEach(m=>m.userData.keep=1);vehStyle(g,3);return g}}
 
-/* =================== DUDUK DI JET SKI =================== */
-/* pengemudi: duduk mengangkang, tangan di stang; penumpang: duduk di belakang, tangan ke pinggang pengemudi */
-function seatJet(p,driver){const L=p.userData.limbs;p.scale.setScalar(.9);p.position.set(0,-.05,driver?-.3:-.6);p.rotation.set(0,0,0);
-  L.lL.rotation.x=L.lR.rotation.x=-1.4;L.lL.rotation.z=-.32;L.lR.rotation.z=.32;
-  if(driver){L.aL.rotation.x=L.aR.rotation.x=-1.2;L.aL.rotation.z=-.22;L.aR.rotation.z=.22;L.body.rotation.x=.12}else{L.aL.rotation.x=L.aR.rotation.x=-.95;L.aL.rotation.z=.25;L.aR.rotation.z=-.25;L.body.rotation.x=.05}}
