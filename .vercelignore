@@ -1,7 +1,7 @@
 node_modules
 dist
-build
-scripts
+/build
+/web
 main.js
 preload.js
 *.bat
