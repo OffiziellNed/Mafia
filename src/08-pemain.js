@@ -56,6 +56,7 @@ function stepMovers(dt){const blink=Math.floor(T*4)%2;for(let j=movers.length-1;
   if(m.s>=m.len){movers.splice(j,1);if(U.wheels){MOVV.delete(m.o);U.cv=m.cv}if(U.limbs)rest(m.o);m.onDone&&m.onDone()}}}
 function tween(dur,fn,done){tweens.push({t:0,dur,fn,done})}
 const wait=(s,f)=>tween(s,null,f);
+/* pembersihan benda lama saat mulai: langsung di frame pertama (tidak terlihat lenyap), diulang sekali untuk yang datang belakangan */const sapuAwal=f=>{wait(.05,f);wait(4,f)};
 function stepTweens(dt){for(let j=tweens.length-1;j>=0;j--){const w=tweens[j];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn&&w.fn(k);if(k>=1){tweens.splice(j,1);w.done&&w.done()}}}
 const V3=new THREE.Vector3();
 function bubble(obj,text,sec=1.8,cls='',dy=1.7){const el=document.createElement('div');el.className='bub '+cls;el.textContent=text;fxBox.appendChild(el);bubs.push({el,obj,dy,t:0,sec,rise:cls.includes('float')})}
@@ -141,14 +142,14 @@ function myVeh(){const r=S.role||'preman';if(me.car&&me.car.role===r)return me.c
   const P=me.o.position,n=nearestOnEdge(P.x,P.z),q=n.e.pts[n.i],dx=P.x-q[0],dz=P.z-q[1],l=Math.hypot(dx,dz)||1;o.position.set(q[0]+dx/l*1.6,.04,q[1]+dz/l*1.6);o.rotation.y=Math.atan2(-dz,dx);world.add(o);
   me.car={o,role:r,sp:r==='preman'||r==='mafia'?9:8};return me.car}
 function walkTo(x,z,done,force){if(!me.o||(me.busy&&!force))return;const P=me.o.position;if(S.role&&Math.hypot(x-P.x,z-P.z)>12){driveTo(x,z,done);return}walkFoot(x,z,done,force)}
-function driveTo(x,z,done){const c=myVeh(),cp=c.o.position,side=[cp.x+Math.cos(c.o.rotation.y)*.9,cp.z-Math.sin(c.o.rotation.y)*.9];
+function driveTo(x,z,done){if(window.NYT)return NYT.antar(x,z,done);/* 145 */const c=myVeh(),cp=c.o.position,side=[cp.x+Math.cos(c.o.rotation.y)*.9,cp.z-Math.sin(c.o.rotation.y)*.9];
   const go=()=>{let pts=route(cp.x,cp.z,x,z);pts.pop();if(pts.length<2){walkFoot(x,z,done,true);return}me.busy=1;const bike=c.role==='preman'||c.role==='mafia';if(bike){c.o.add(me.o);me.o.position.set(0,.12,-.12);me.o.rotation.set(0,0,0);me.o.scale.setScalar(1);sitDown(me.o);const L=me.o.userData.limbs;L.lL.rotation.x=L.lR.rotation.x=-1.2;L.aL.rotation.x=L.aR.rotation.x=-1.1}else me.o.visible=false;cam.follow=c.o;
     mover(c.o,pts,c.sp,.6,()=>{const y=c.o.rotation.y;if(bike){world.add(me.o);me.o.scale.setScalar(1.2);rest(me.o)}me.o.rotation.y=y;me.o.position.set(c.o.position.x+Math.cos(y)*.9,.04,c.o.position.z-Math.sin(y)*.9);me.o.visible=true;me.busy=0;cam.follow=me.o;walkFoot(x,z,done,true)})};
   if(Math.hypot(P0(me).x-side[0],P0(me).z-side[1])>1.5)walkFoot(side[0],side[1],go,true);else go()}
 const P0=m=>m.o.position;
 const landMax=z=>{const cx=z<-8?COAST[0][0]:z>62?COAST[COAST.length-1][0]:coastX(z);return cx+((z>-2&&z<MZ-2)?7:1)},inSea=(x,z)=>x>landMax(z);
 function walkFoot(x,z,done,force){if(!me.o||(me.busy&&!force))return;if(inSea(x,z)){x=Math.min(x,landMax(z)-.3);if(!force)log('Nggak bisa jalan di laut. Mau ke laut? Sewa speed boat.')}const pts=route(me.o.position.x,me.o.position.z,x,z);cam.follow=me.o;
-  if(pts.length>=2){const a=pts[pts.length-2],b=pts[pts.length-1];let wet=false;for(let k=1;k<=12;k++){const t=k/12;if(inRiv(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)){wet=true;break}}
+  if(pts.length>=2){const a=pts[pts.length-2],b=pts[pts.length-1];let wet=false;for(let k=1;k<=12;k++){const t=k/12;if((window.JLK?JLK.basah:inRiv)(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)){wet=true;break}}if(pts.potong&&!force)log('Nggak bisa nyebur ke sungai. Mau ke air? Sewa speed boat di pantai.');
     if(wet){pts.pop();if(!force)log('Nggak bisa nyebur ke sungai. Mau ke air? Sewa speed boat di pantai.')}}
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];for(let k=1;k<=10;k++){const t=k/10,px=a[0]+(b[0]-a[0])*t,pz=a[1]+(b[1]-a[1])*t;if(inSea(px,pz)){pts.length=i;pts.push([a[0]+(b[0]-a[0])*(t-.1),a[1]+(b[1]-a[1])*(t-.1)]);break}}}
   if(pts.length<2){done&&done();return}mover(me.o,pts,5,1.25,done)}

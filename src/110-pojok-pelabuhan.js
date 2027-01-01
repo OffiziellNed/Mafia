@@ -21,7 +21,7 @@ glbMuat('halaman-pelabuhan.glb',sc=>{const X=38.7,Z=56.2,m=PJP.m=KPR.halaman(sc,
   for(const[x,z,w,d,r]of[[35.45,56.2,2.1,.8,0],[38.72,56.25,.5,1.1,0],[40.35,57.15,1.1,.5,0],[40.05,58.55,1.1,.5,0],[41.35,58.05,1.15,.25,.75],[40.2,53.75,2,1.2,-.15],[39.45,59.35,.2,.2,0],[41.65,57.55,.2,.2,0],[39.3,56.65,.2,.2,0]])RECTS.push(mkRect(x,z,w,d,r));
   kmbTebang((x,z)=>x>36&&x<44.5&&z>52.6&&z<60.2||x>38.7&&x<41.6&&z>52);bersih([mkRect(38.7,56.4,10,7.8,0)]);
   for(const x of[-.25,.25])org(39.85+x,53.75-x*-.15,.025,PI-.15,()=>inH(7,22))});
-wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;const p=o.position;if(p.x>33.7&&p.x<43.7&&p.z>52.5&&p.z<60.3){PARKV.delete(o);world.remove(o)}}});
+sapuAwal(()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;const p=o.position;if(p.x>33.7&&p.x<43.7&&p.z>52.5&&p.z<60.3){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{PJP.t-=dt;if(PJP.t>0)return;PJP.t=1;const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.position.z;
   for(const o of PJP.org)TAMPAK(o.p,!hujan&&o.jam());
   /* cahaya lampu dalam lewat bukaan pintu & meja saji */if(CHJ.m)for(const n in C){const A=KDP.A[n],c=C[n];if(!A||!A.m||A.m.userData.pendar)continue;A.m.userData.pendar=1;for(const[y,z,w,h,r]of[[.16,0,c.w,c.d,-H],[.95,-c.d/2+.2,c.w,1.6,0]]){const k=new THREE.Mesh(POOLG,CHJ.m);k.position.set(0,y,z);k.rotation.x=r;k.scale.set(w,h,1);k.renderOrder=3;k.raycast=()=>{};k.userData.keep=1;A.m.add(k)}}

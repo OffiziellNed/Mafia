@@ -82,7 +82,9 @@ const pergi=(p,dari)=>{if(!p.parent||p.userData.pulang)return;p.userData.pulang=
 const naik=(x,z)=>g=>[...tepi(g,(g[1][0]<-1?-1:1)*3.1,-1.3),[0,-1.3],[0,-1.45],[0,-1.56,.17],[0,-1.74,.3],[0,-1.9,.42],[0,-2.12,PT+.005],[x,z,PT+.005]];
 
 /* ---------- acara ---------- */
-const sibuk=()=>ACARA?'Masih ada acara di alun-alun':typeof DEMO!=='undefined'&&DEMO?'Alun-alun dipakai demo':pmActive()?'Alun-alun dipakai pasar malam':'';
+/* jadwal alun-alun: hujan = tidak ada acara apa pun; malam (18.00–05.00) = hanya konser; konser = hanya Sabtu malam, sekali seminggu */
+const basah=()=>RAIN.on&&RAIN.k>.2,mlm=()=>!inH(5,18),sabtu=()=>calOf(S.cal).wd==='Sabtu'&&inH(18,22.5),jadwal=id=>basah()?'Lagi hujan, tidak ada acara di alun-alun':id==='konser'?(!sabtu()?'Konser cuma Sabtu malam, jam 18.00–22.30':S.flags.konserMgg===calOf(S.cal).yr*100+calOf(S.cal).wk?'Konser minggu ini sudah digelar':''):mlm()?'Malam hari alun-alun hanya untuk konser':'';
+const sibuk=id=>ACARA?'Masih ada acara di alun-alun':typeof DEMO!=='undefined'&&DEMO?'Alun-alun dipakai demo':jadwal(id);
 /* titik penonton memenuhi lapangan: baris demi baris dari depan panggung sampai belakang, tiap baris dari tengah ke tepi; terakhir bangku melengkung (q[2]=1) */
 const penuh=(sx,sz,lorong=0,goyang=0)=>{const L=[];L.z=[];for(let z=-.95;z<2.85;z+=sz){const w=Math.sqrt((z>1?2.92:3.1)**2-z*z),R0=[];L.z.push([z,w]);const n=lorong?Math.floor((w-lorong)/sx)+1:Math.floor(w*2/sx)+1;for(let i=0;i<n;i++)if(lorong)R0.push([lorong+i*sx,z],[-lorong-i*sx,z]);else R0.push([(i-(n-1)/2)*sx+(Math.random()-.5)*goyang,z+(Math.random()-.5)*goyang]);R0.sort((a,b)=>Math.abs(a[0])-Math.abs(b[0]));L.push(...R0)}
   for(const a of[45,135,55,125,35,145,65,115])L.push([Math.cos(a*der)*3.72,Math.sin(a*der)*3.72,1]);return L};
@@ -131,7 +133,7 @@ const JN={
 const tepuk=(A,on)=>A.pen.forEach((p,i)=>{if(!p.userData.siap)return;const L=p.userData.limbs,s=Math.sin(T*11+i);L.aL.rotation.x=L.aR.rotation.x=on?-1.2:(p.userData.duduk?-.5:0);L.aL.rotation.z=on?.35+s*.25:0;L.aR.rotation.z=on?-.35-s*.25:0});
 function duduk(p,j){p.userData.duduk=1;sitDown(p);p.position.y=(j==='bangku'?.3:j==='kursi'?.35:LT+.05)-pinggul(p);const L=p.userData.limbs;if(j==='lantai')bersila(p);else if(j==='bangku')L.lL.rotation.x=L.lR.rotation.x=-1.63}
 
-function mulai(id,gratis){const J=JN[id],w=sibuk();if(!J)return false;if(w){log(w+'. Acara ditunda.');return false}
+function mulai(id,gratis){const J=JN[id],w=sibuk(id);if(!J)return false;if(w){log(w+'. Acara ditunda.');return false}if(id==='konser'){const c=calOf(S.cal);S.flags.konserMgg=c.yr*100+c.wk}
   const g=new THREE.Group();g.position.set(X0,0,Z0);g.rotation.y=RO;world.add(g);const A=ACARA={id,g,ppl:[],cast:[],pen:[],warga:J.warga(),t:0,usai:false,ok:0};if(!gratis){S.kas-=J.kas;S.apprMod+=J.puas}
   layar(...J.l);J.mulai&&J.mulai(A);{const L=[];g.children.forEach(o=>o.userData.keep||L.push(o));const m=new THREE.Group();g.add(m);L.forEach(o=>m.add(o));if(L.length)mergeGroup(m)}
   J.cast.forEach(([x,z,sp],i)=>{const p=person(sp);A.ppl.push(p);A.cast.push(p);wait(i*.5,()=>datang(A,p,naik(x,z),()=>{p.rotation.y=RO;p.userData.siap=1;if(id==='konser'&&i===3){sitDown(p);p.position.y=PT+.3-pinggul(p)}J.siapCast&&J.siapCast(p,i)}))});
@@ -147,21 +149,22 @@ function mulai(id,gratis){const J=JN[id],w=sibuk();if(!J)return false;if(w){log(
   log(J.n+' digelar di Panggung Rakyat, alun-alun. '+J.ket+'.','ok');toast(J.e,J.n,J.ket+' di Panggung Rakyat.','Lihat',()=>{cam.follow=null;cam.t.set(X0,0,Z0);cam.dist=Math.min(cam.dist,24)});return true}
 function selesai(A,bubar){if(A.usai)return;A.usai=true;PGR.bendera=1;world.remove(A.g);diam();const L=A.pen.slice().reverse().concat(A.cast,A.ppl.filter(p=>!A.pen.includes(p)&&!A.cast.includes(p)));
   L.forEach((p,i)=>wait(i*(bubar?.03:.16),()=>{if(p.userData.tiba){p.position.y=p.userData.tiba[p.userData.tiba.length-1][2]||LT-.01;pergi(p)}/* yang masih di jalan berbalik sendiri saat tiba (datang) */}));
-  wait(bubar?3:L.length*.16+5,()=>{if(ACARA===A)ACARA=null});if(A.rom){const cek=()=>A.rom.hidup>0&&cek.n++<60?wait(2,cek):A.rom.lepas();cek.n=0;wait(6,cek)}log(bubar?JN[A.id].n+' dibubarkan karena ada aksi massa.':JN[A.id].n+' selesai dengan tertib.',bubar?'hot':undefined)}
+  wait(bubar?3:L.length*.16+5,()=>{if(ACARA===A)ACARA=null});if(A.rom){const cek=()=>A.rom.hidup>0&&cek.n++<60?wait(2,cek):A.rom.lepas();cek.n=0;wait(6,cek)}log(bubar?JN[A.id].n+(bubar===2?' dihentikan karena hujan. Warga pulang.':' dibubarkan karena ada aksi massa.'):JN[A.id].n+' selesai dengan tertib.',bubar?'hot':undefined)}
 Object.assign(PGR,{mulai,selesai,JN,sibuk});
 acara=function(j){return mulai(j)};
 /* demo menang: acara dibubarkan dulu */
 {const a0=aksiMassa;aksiMassa=function(){const r=a0.apply(this,arguments);if(r!==false&&ACARA)selesai(ACARA,1);return r}}
-/* pasar malam: enam lapak melingkar di depan panggung */
-{const p0=pasarMalam;pasarMalam=function(){const r=p0.apply(this,arguments);PM.stalls.slice(0,6).forEach((g,i)=>{const a=(-20+i*44)*der;const q=dunia([Math.cos(a)*2.95,Math.sin(a)*2.95]);g.position.set(q[0],0,q[1]);g.rotation.y=-a+PI/2+RO});return r}}
+/* pasar malam tidak lagi memakai alun-alun (malam hanya untuk konser): enam lapak di sana dicabut, sisanya di Kantor Bupati, DPRD & masjid */
+{const p0=pasarMalam;pasarMalam=function(){const r=p0.apply(this,arguments);PM.stalls.splice(0,6).forEach(g=>world.remove(g));return r}}
 
 /* ---------- menu ---------- */
-const kebijakan=(k,id,u,r,hari)=>{POL[k]={n:JN[id].n+' di Panggung Rakyat',u,r:['Kas kota −Rp '+String(JN[id].kas).replace('.',',')+' miliar',...r],t:[JN[id].ket+' ±1 menit'],can:()=>sibuk()||(S.kas>=JN[id].kas||'Kas kurang'),go(){mulai(id);again(k,hari)}}};
+const kebijakan=(k,id,u,r,hari)=>{POL[k]={n:JN[id].n+' di Panggung Rakyat',u,r:['Kas kota −Rp '+String(JN[id].kas).replace('.',',')+' miliar',...r],t:[JN[id].ket+' ±1 menit'],can:()=>sibuk(id)||(S.kas>=JN[id].kas||'Kas kurang'),go(){mulai(id);again(k,hari)}}};
 kebijakan('upacara','upacara',['Kepuasan +2'],[],6);kebijakan('pelantikan','pelantikan',['Kepuasan +1'],[],8);kebijakan('pidato','pidato',['Kepuasan +1,5'],[],4);kebijakan('konser','konser',['Kepuasan +3'],[],8);
-for(const k of['acaraIslam','acaraKristen','pasarMalam']){const p=POL[k];if(!p)continue;const c0=p.can;p.can=()=>sibuk()||(c0?c0():true)}
-{const a=(BA.park||[]).find(a=>/acara rakyat/.test(a.l));if(a){const c0=a.can;a.can=()=>sibuk()||(c0?c0():true);a.note='Konser di Panggung Rakyat';a.ok='Konser rakyat digelar di alun-alun. Warga senang.';a.fn=()=>mulai('konser',1)}}
+for(const k of['acaraIslam','acaraKristen']){const p=POL[k];if(!p)continue;const c0=p.can;p.can=()=>sibuk()||(c0?c0():true)}
+{const a=(BA.park||[]).find(a=>/acara rakyat/.test(a.l));if(a){const c0=a.can;a.can=()=>sibuk('konser')||(c0?c0():true);a.note='Konser di Panggung Rakyat, khusus Sabtu malam';a.ok='Konser rakyat digelar di alun-alun. Warga senang.';a.fn=()=>mulai('konser',1)}}
 /* 17 bulan 3 ditetapkan sebagai hari kemerdekaan kota (setahun hanya 4 bulan): upacara otomatis jam 7–10 */
-let t0=T,err=0;tween(1e12,()=>{const dt=Math.min(.2,Math.max(0,T-t0));t0=T;try{const A=ACARA;if(A&&A.g&&!A.usai){if(A.main)A.t+=dt;const J=JN[A.id];if(J&&J.tik)J.tik(A)}
+let t0=T,err=0;tween(1e12,()=>{const dt=Math.min(.2,Math.max(0,T-t0));t0=T;try{const A=ACARA;if(A&&A.g&&!A.usai&&basah())selesai(A,2);if(A&&A.g&&!A.usai){if(A.main)A.t+=dt;const J=JN[A.id];if(J&&J.tik)J.tik(A)}
   {const o=POOLM.opacity;PGR.cahaya.visible=o>.02;PGR.cahaya.material.opacity=o*1.05}const k=PGR.kain,malam=!(inH(6,18)),h=malam&&!(A&&A.id==='upacara')?.06:PGR.bendera;PGR.hb=PGR.hb===undefined?h:PGR.hb+Math.sign(h-PGR.hb)*Math.min(Math.abs(h-PGR.hb),dt*.12);k.position.y=.75+(TT-.55)*(A&&A.id==='upacara'&&!A.usai?(PGR.hb=h):PGR.hb);k.visible=!(malam&&PGR.hb<.08);
   if(T-PKM.tkain>.024||PKM.tkain===undefined){if(Math.hypot(X0-camera.position.x,Z0-camera.position.z)<60){PKM.tkain=T;PKM.kain.gerak(T)}}
+  /* konser rutin Sabtu malam */if(S.role&&S.cal&&inH(19,22)&&!sibuk('konser'))mulai('konser',1);
   if(S.role&&S.cal){const c=calOf(S.cal);if(c.mon===3&&c.dm===17&&S.flags.hutKota!==c.yr&&inH(7,10)&&!sibuk()){S.flags.hutKota=c.yr;log('Hari ini hari jadi kemerdekaan. Upacara digelar di alun-alun.','ok');mulai('upacara',1);S.apprMod+=1}}}catch(e){if(!err){err=1;console.warn('[panggung]',e)}}});}

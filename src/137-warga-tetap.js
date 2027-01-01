@@ -4,7 +4,7 @@
      kalau sudah penuh, jalan kaki ke rumah terdekat dan baru hilang setelah masuk pintu.
    - Yang masuk gedung / naik kendaraan / keluar batas kota tetap hilang seperti biasa. */
 const WTP={ISI:{elit:3,men:4,kum:3,dinas:3,mess:8,kost:8},MAKS:110,jadi:0,pulang:0,wajar:0};
-{const rumah=()=>B.filter(b=>HOMEK.has(b.kind)&&!b.gone),isi=b=>WTP.ISI[b.kind]||3;
+{const rumah=()=>B.filter(b=>HOMEK.has(b.kind)&&!b.gone&&!b.sendiri/* kampung dengan penghuni sendiri (155) */),isi=b=>WTP.ISI[b.kind]||3;
 WTP.kapasitas=()=>Math.min(WTP.MAKS,rumah().reduce((n,b)=>n+isi(b),0));
 WTP.hidup=()=>{let n=0;for(const a of agents)if(a.kind==='p'&&!a.dead)n++;return n};
 const huni=b=>{let n=0;for(const a of agents)if(a.kind==='p'&&!a.dead&&a.rmh===b)n++;return n/isi(b)};

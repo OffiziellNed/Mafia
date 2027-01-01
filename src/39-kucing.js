@@ -28,11 +28,11 @@
       return(n>.45?hx('#e39a48'):n<-.55?hx('#2e2824'):PUTIH).map(v=>v*(.88+.16*q.sh))}}};
   const VN=Object.keys(VAR),VW=VN.map(k=>VAR[k].w);
   const pilih=()=>{let r=Math.random()*VW.reduce((a,b)=>a+b,0);for(let i=0;i<VN.length;i++){r-=VW[i];if(r<=0)return VN[i]}return VN[0]};
-  function warna(nm){const f=VAR[nm].f,out=new Float32Array(NC*3);
+  function warna(nm,merem){const f=VAR[nm].f,out=new Float32Array(NC*3);
     for(let k=0;k<NC;k++){const r=C[k*3]/255,g=C[k*3+1]/255,b=C[k*3+2]/255,l=.3*r+.59*g+.11*b,p=partOf[k],x=P[k*3]/8000,y=P[k*3+1]/8000,z=P[k*3+2]/8000;
       const eye=p===1&&b>r+.1&&b>.43,q={src:[r,g,b],x,y,z,p,eye,pupil:eye&&l<.18,m:cl((.5-l)/.3),sh:cl((l-.12)/.6),
         kaki:p>=2&&p<=5&&y<.045,dada:p===0&&z>.09&&y<.2,moncong:p===1&&z>.215&&y<.255,belang:p===1?0:Math.sin(z*75+y*25)>.3?1:0};
-      const c=f(q);out[k*3]=c[0];out[k*3+1]=c[1];out[k*3+2]=c[2]}return out}
+      let c;if(merem&&eye){/* mata terpejam: warna bulu wajah yang digelapkan */if(nm==='siam')c=hx('#4a382c');else{q.eye=q.pupil=false;q.sh=.6;q.m=.5;c=f(q).map(v=>v*.62)}}else c=f(q);out[k*3]=c[0];out[k*3+1]=c[1];out[k*3+2]=c[2]}return out}
   /* ekor: arah alami dibuat menghadap +y supaya sudut lama tl.rotation.x berlaku (-0.6 = istirahat, -1.25 duduk, …) */
   let ekorRot=0;{const p6=D.piv[6];let sy=0,sz=0;for(let t=start[6];t<start[6]+D.n[6];t++)for(let c=0;c<3;c++){const k=t*3+c;sy+=P[k*3+1]/8000-p6[1];sz+=P[k*3+2]/8000-p6[2]}ekorRot=-Math.atan2(sz,sy)}
   const GEO={};function geos(nm){if(GEO[nm])return GEO[nm];const col=warna(nm),out=[],m4=new THREE.Matrix4().makeRotationX(ekorRot);
@@ -40,6 +40,8 @@
       for(let j=0;j<n;j++){const k=start[p]*3+j;pos[j*3]=P[k*3]/8000-pv[0];pos[j*3+1]=P[k*3+1]/8000-pv[1];pos[j*3+2]=P[k*3+2]/8000-pv[2];cc[j*3]=col[k*3];cc[j*3+1]=col[k*3+1];cc[j*3+2]=col[k*3+2]}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cc,3));if(p===6)g.applyMatrix4(m4);g.computeVertexNormals();out.push(g)}
     return GEO[nm]=out}
+  /* geometri kepala dengan mata terpejam (untuk tidur), dipakai bergantian dengan kepala biasa: tanpa tambahan draw call */
+  const PJ={};window.KUCING_MEREM=nm=>{if(PJ[nm])return PJ[nm];const g=geos(nm)[1].clone(),c=warna(nm,true),n=D.n[1]*3;g.setAttribute('color',new THREE.BufferAttribute(c.slice(start[1]*9,start[1]*9+n*3),3));return PJ[nm]=g};
   const MAT=vmat('kucingVC',M('#ffffff'));
   /* cat(varian?) — varian: siam | oren | hitam | putih | abu | belang (kosong = acak) */
   cat=function(v){const nm=VAR[v]?v:pilih(),G=geos(nm),g=new THREE.Group();g.userData.varian=nm;

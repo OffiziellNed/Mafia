@@ -55,9 +55,10 @@ glbMuat('halaman-polres.glb',sc=>{const O={x:41.2,z:17,ry:-H},m=halaman(sc,O.x,O
   if(!PKM.kain){PKM.kain=kainBendera();PKM.mk=new THREE.MeshToonMaterial({vertexColors:true,side:THREE.DoubleSide,gradientMap:gm});PKM.mk.userData.shared=1}
   const k=new THREE.Mesh(PKM.kain.geo,PKM.mk);k.scale.setScalar(1.35);k.position.set(-2.69,3.3,1.72);k.castShadow=true;k.userData.keep=1;const tp=new THREE.LineLoop(PKM.kain.tepi,new THREE.LineBasicMaterial({color:'#221a16'}));tp.raycast=()=>{};k.add(tp);m.add(k);KPR.kain=k;
   clearArea(mkRect(41.3,17,6,14.2,0))});
-glbMuat('halaman-rsud.glb',sc=>{const O={x:40,z:66.7,ry:PI},m=halaman(sc,O.x,O.z,O.ry,id('RSUD Tanjung Sari')),W=(x,z)=>LW(O,x,z);
-  for(const[x,z]of[[5.6,3],[.75,2.95],[-3.9,-4.55],[.1,-5.7]])kolamCahaya(m,x,.11,z,2.8,2.8);
-  for(const[x,z,w,d]of[[-1.9,-5.1,1.9,1.9],[.12,2.35,.7,.5]]){const q=W(x,z);RECTS.push(mkRect(q[0],q[1],w,d,0))}
+glbMuat('halaman-rsud.glb',sc=>{const O={x:40,z:66.7,ry:PI};/* Taman Pemulihan di belakang garasi dilepas: tempatnya dipakai Kampung Nelayan (155) */{const v=new THREE.Vector3(),w=new THREE.Vector3();sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;const g=o.geometry=o.geometry.clone(),P=g.attributes.position,I=g.index,n=I?I.count:P.count,K=[];for(let i=0;i<n;i+=3){v.set(0,0,0);for(let k=0;k<3;k++)v.add(w.fromBufferAttribute(P,I?I.getX(i+k):i+k).applyMatrix4(o.matrixWorld));if(!(v.z/3<-2.4&&v.x/3<3.1))for(let k=0;k<3;k++)K.push(I?I.getX(i+k):i+k)}g.setIndex(K)})}
+  const m=halaman(sc,O.x,O.z,O.ry,id('RSUD Tanjung Sari')),W=(x,z)=>LW(O,x,z);
+  for(const[x,z]of[[5.6,3],[.75,2.95]])kolamCahaya(m,x,.11,z,2.8,2.8);
+  for(const[x,z,w,d]of[[.12,2.35,.7,.5]]){const q=W(x,z);RECTS.push(mkRect(q[0],q[1],w,d,0))}
   clearArea(mkRect(42,71.8,8.8,5.8,0));clearArea(mkRect(40,66,14.2,6.6,0))});
 glbMuat('gang-kampung.glb',sc=>{const m=halaman(sc,KPR.gx,52,0,id('Rumah Warga 12'));
   for(const z of[-5,-1.7,1.6,5])kolamCahaya(m,0,.08,z,3,3.4);kolamCahaya(m,3.2,.45,6.8,2,1.8);

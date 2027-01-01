@@ -6,7 +6,7 @@
    4. Kendaraan yang baru berangkat menunggu celah kosong di jalan.
    5. Pengganti mode tembus: saling kunci -> yang satu mundur sebentar; macet sangat lama & jauh dari kamera -> dilompatkan ke tempat kosong di rutenya. */
 const LLA={J:{},org:[],kv:[],stat:{tunggu:0,mundur:0,lompat:0,mulai:0}};
-{const cam2=o=>Math.hypot(o.position.x-cam.t.x,o.position.z-cam.t.z),jauh=o=>cam2(o)>cam.dist*.6+8,hlOf=o=>(o.userData.len||2)/2,darurat=m=>m&&(m.dar||['ambulans','damkar'].includes(m.o.userData.vtype)||m.o.userData.noTraffic);
+{const cam2=o=>Math.hypot(o.position.x-cam.t.x,o.position.z-cam.t.z),jauh=o=>!diLayar(o)/* hanya yang tak tampak di layar boleh dipindah/disembunyikan (152) */,hlOf=o=>(o.userData.len||2)/2,darurat=m=>m&&(m.dar||['ambulans','damkar'].includes(m.o.userData.vtype)||m.o.userData.noTraffic);
 const GV=new WeakMap(),HO=new WeakMap(),laju=o=>{const g=GV.get(o);return g?g.v:0};
 const mvOf=new Map();
 /* ---------- gerak halus: badan mengikuti as roda depan & belakang di jalur yang melengkung ---------- */
@@ -43,7 +43,7 @@ let t0=-1;const data=()=>{const dt=T-t0;if(dt<.02&&dt>=0)return;t0=T;LLA.org.len
   for(const a of agents){if(a.dead||!a.o.visible||a.o.parent!==world)continue;if(a.kind==='p'){if(a.st!=='in')org(a.o,a.hold)}else if(a.st==='out')gerak(a.o,a,null)}
   const ada=new Set(LLA.org.map(q=>q.o));for(const m of movers){const U=m.o.userData;if(m.o.parent!==world||!m.o.visible)continue;if(U.wheels){mvOf.set(m.o,m);gerak(m.o,null,m)}else if(U.limbs&&!ada.has(m.o)&&!U.prh){ada.add(m.o);org(m.o)}}
   for(const o of MOVV)if(!mvOf.has(o)&&o.parent===world)gerak(o,null,null);
-  if(me&&me.o&&me.o.parent===world&&me.o.userData.limbs&&!ada.has(me.o))org(me.o)};
+  if(me&&me.o&&!me.naik&&me.o.parent===world&&me.o.userData.limbs&&!ada.has(me.o))org(me.o)};
 /* ---------- 1. rem untuk orang ---------- */
 const TB=new WeakMap(),DILIHAT=new WeakMap();
 const remOrang=(o,pose,v,dt)=>{const p=o.position,D=1.5+v*.7,hl=hlOf(o),hw=vHW(o)+.1,R=D+hl+1.2,C=[];for(const q of LLA.org){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz<R*R&&q.o.parent===world&&Math.abs(q.o.position.y-p.y)<1)C.push(q)}
@@ -54,7 +54,7 @@ const remOrang=(o,pose,v,dt)=>{const p=o.position,D=1.5+v*.7,hl=hlOf(o),hw=vHW(o
   for(let L=.1;L<=D+.01;L+=.35){const P=pose(L);if(!P)break;const sx=Math.sin(P.h),cz=Math.cos(P.h);for(const q of C){for(const t of q.j?[0,.35,Math.min(1.7,L/Math.max(v,1.2)+.15)]:[0]){const dx=q.x+q.vx*t-P.x,dz=q.z+q.vz*t-P.z,mj=dx*sx+dz*cz;if(mj>-hl*.3&&mj<hl+.22&&Math.abs(dx*cz-dz*sx)<hw){
       let b=TB.get(o);if(!b)TB.set(o,b={t:0});b.t+=dt;b.x=T;if(v<.4)DILIHAT.set(q.o,T);/* kendaraan sudah berhenti untuk orang ini: silakan jalan */
       /* orang yang berdiri diam di tengah jalan: setelah 3,5 dtk minggir ke samping; kendaraan merayap pelan */
-      if(b.t>1.5&&q.dm/* hanya yang memang sedang berhenti (diajak bicara); yang berjalan dibiarkan lewat */&&!(me&&q.o===me.o)&&Math.hypot(q.vx,q.vz)<.3){let sd=(q.x-P.x)*cz-(q.z-P.z)*sx>=0?1:-1;/* ke tepi jalan terdekat, tidak pernah ke tengah */for(let u=.2;u<3;u+=.2){const A=diJalan(q.x+cz*u,q.z-sx*u),B_=diJalan(q.x-cz*u,q.z+sx*u);if(A!==B_){sd=A?-1:1;break}}const g=dt*1.3;/* juga yang berdiri di tepi, asal masih kena jalur kendaraan */q.o.position.x+=cz*sd*g;q.o.position.z-=sx*sd*g;q.x=q.o.position.x;q.z=q.o.position.z}
+      if((b.t>1.5&&q.dm||b.t>10)/* siapa pun yang diam > 10 dtk di jalur: minggir. Di bawah itu: hanya yang memang sedang berhenti (diajak bicara); yang berjalan dibiarkan lewat */&&!(me&&q.o===me.o)&&Math.hypot(q.vx,q.vz)<.3){let sd=(q.x-P.x)*cz-(q.z-P.z)*sx>=0?1:-1;/* ke tepi jalan terdekat, tidak pernah ke tengah */for(let u=.2;u<3;u+=.2){const A=diJalan(q.x+cz*u,q.z-sx*u),B_=diJalan(q.x-cz*u,q.z+sx*u);if(A!==B_){sd=A?-1:1;break}}const g=dt*1.3;/* juga yang berdiri di tepi, asal masih kena jalur kendaraan */q.o.position.x+=cz*sd*g;q.o.position.z-=sx*sd*g;q.x=q.o.position.x;q.z=q.o.position.z}
       if(b.t>14&&me&&q.o===me.o&&!LLA.klakson){LLA.klakson=1;wait(6,()=>LLA.klakson=0);bubble(o,'Tiiin! Minggir!',1.6,'bad',1.6)}
       if(LLA.lacak&&L<1.2)LLA.lacak(o,'orang',q.o);return Math.max(0,L-.7)*2.2}}}}
   const b=TB.get(o);if(b&&T-b.x>.6)TB.delete(o);return 1e9};

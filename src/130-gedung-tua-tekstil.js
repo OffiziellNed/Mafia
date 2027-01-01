@@ -51,11 +51,11 @@ glbMuat('halaman-tekstil.glb',sc=>{const m=TKS.m=new THREE.Group();m.userData.ke
 /* ---------- kendaraan ---------- */
 const MT=TRM.motor,PK=TRM.parkir;let trk=null;
 const setir=(v,L,arah,kec,done,macet=0)=>{const k=new THREE.CatmullRomCurve3(L.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal'),b=v.userData.mtr?{g:v,l:.6,sd:.55,y:.045}:{g:v,l:v===trk?1.25:1,y:.045};MOVV.add(v);PK.gerak.push(b);b.jl={k,len:k.getLength(),s:0,arah,v:kec,macet,kec:0,done:()=>{const i=PK.gerak.indexOf(b);if(i>=0)PK.gerak.splice(i,1);MOVV.delete(v);done()}}};
-const jauh=(cx,cz)=>{for(let k=0;k<20;k++){const e=pick(EDGES);if(e.out||e.wide)continue;const p=e.pts[e.pts.length>>1],d=Math.hypot(p[0]-cx,p[1]-cz);if(d>24&&d<90&&Math.hypot(p[0]-cam.t.x,p[1]-cam.t.z)>cam.dist*.35&&clearAt(p[0],p[1],null))return p}return null};
+const jauh=(cx,cz)=>masukKota()/* selalu lewat jalan luar kota (152) */;
 /* jalan raya → berhenti di T (tepat sebelum pintu); cek = arah tiba yang benar */
 function dekat(v,T_,sisa,cek,tiba){let r=null,X=null;for(let k=0;k<6&&!r;k++){X=jauh(T_[0],T_[1]);if(!X)return false;const q=MT.rute(X[0],X[1],T_[0],T_[1]);if(q.length<3)continue;const p=MT.potong(q.map(a=>[a[0],a[1]]),sisa);if(p.length>1&&cek(p[p.length-2],p[p.length-1]))r=p}if(!r)return false;const U=v.userData;U.gdt=1;U.sisiKanan=1;v.position.set(X[0],.04,X[1]);world.add(v);if(U.mtr)MT.naik(v);mover(v,r,6,.6,()=>{MOVV.add(v);U.sisiKanan=0;LLA.dulu=1;try{tiba()}finally{LLA.dulu=0}});return true}
 /* sudah di lajur, menghadap barat */
-function keluar(v,done){const p=v.position,X=jauh(p.x,p.z)||ND.K2,R=MT.rute(p.x-.6,-8,X[0],X[1]).slice();while(R.length>2&&R[0][0]>p.x-.8&&Math.abs(R[0][1]+8)<.8)R.shift();R.unshift([p.x,p.z]);mover(v,R,6,.6,()=>done())}
+function keluar(v,done){const p=v.position,X=jauh(p.x,p.z)||XO(),R=MT.rute(p.x-.6,-8,X[0],X[1]).slice();while(R.length>2&&R[0][0]>p.x-.8&&Math.abs(R[0][1]+8)<.8)R.shift();R.unshift([p.x,p.z]);mover(v,R,6,.6,()=>done())}
 const lega=(L,v)=>LLA.lega(L,v),tungguLega=(L,v,f,n=0)=>{if(n<60&&!lega(L,v)){wait(.4,()=>tungguLega(L,v,f,n+1));return}f()};
 const orangDi=(n,p,at)=>{p.position.set(at[0],.04,at[1]);world.add(p);const A=KDP.A[n];(A.lain=A.lain||[]).push(p);return p},siap=n=>{const A=KDP.A[n],b=cari(n);return A&&A.m&&b&&b.g&&b.g.parent};
 /* ---------- mobil garasi Gedung Tua ---------- */

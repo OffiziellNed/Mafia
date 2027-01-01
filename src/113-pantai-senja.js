@@ -38,7 +38,7 @@ glbMuat('halaman-senja.glb',sc=>{const X=53,Z=38,m=PSJ.m=KPR.halaman(sc,X,Z,0,(c
 /* tiang lampu tepat di muka gapura digeser ke selatan bersama kabelnya (kecuali sudah diatur di Editor Peta) */
 {const i=TIANG.findIndex(q=>Math.hypot(q[0]-49.28,q[1]-36.89)<.3),pg=TIANGP[i];if(pg&&!(typeof EDL!=='undefined'&&EDL.tiang&&EDL.tiang['Lampu Jalan '+(i+1)])){pg.position.set(48.95,0,38.2);tiangTaruh(pg)}}
 /* motor pinggir jalan yang terparkir di muka kawasan */
-wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]),L=Object.keys(C).map(cari).filter(Boolean);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;if(L.some(b=>dRect(b.R,o.position.x,o.position.z)<.7)){PARKV.delete(o);world.remove(o)}}});
+sapuAwal(()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]),L=Object.keys(C).map(cari).filter(Boolean);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;if(L.some(b=>dRect(b.R,o.position.x,o.position.z)<.7)){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.position.z;
   for(const q of PSJ.jln){const p=q.p;if(p.visible){const y=p.position.x>49.95&&p.position.x<56.3?.11:.04;p.position.y+=(y-p.position.y)*Math.min(1,dt*12)}
     if(q.sibuk)continue;q.jeda-=dt;if(q.jeda>0||hujan||!inH(6,23))continue;q.sibuk=1;const z=Math.random()<.5?33.5:39,P=[[z<35?49.75:48.6,z],[49.6,36.85],[53,37.3],[54.8,37.53],q.s];p.position.set(P[0][0],.04,z);p.visible=true;

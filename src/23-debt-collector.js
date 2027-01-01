@@ -35,7 +35,7 @@ function dcTarik(kind,from,t){let h=t&&B.find(b=>b.id===t.hid);if(!h)h=dcHome();
       beg(d,kind,7,()=>{const r=R();
         if(R()<.22)dcPolice(h.x,h.z);
         if(r<.15){/* kabur bawa kendaraannya */begPose(d,false);bubble(d,'Nggak! Ini punya saya!',1.8,'bad',1.5);walkP(d,[d.position.x,d.position.z],V,3.2,()=>{world.remove(d);PARKV.delete(v);
-            const n=nearestOnEdge(V[0],V[1]),far=EDGES[Math.floor(R()*EDGES.length)].pts[0],q=route(n.e.pts[n.i][0],n.e.pts[n.i][1],far[0],far[1]);bubble(v,'BRRMM!',1.4,'bad',1.4);
+            const n=nearestOnEdge(V[0],V[1]),far=(R(),XO()),q=route(n.e.pts[n.i][0],n.e.pts[n.i][1],far[0],far[1]);bubble(v,'BRRMM!',1.4,'bad',1.4);
             mover(v,[[V[0],V[1]],...(q.length>1?q:[far])],kind==='motor'?9:8,.6,()=>world.remove(v))});
           bubble(me.o,'Woi! Berhenti!',1.8,'bad',1.9);wait(3,()=>dcEnd(nm+' kabur membawa '+kind+'nya. Surat tarik dikembalikan ke '+from.name+'.','hot'));return}
         if(r<.32){/* melawan */begPose(d,false);bubble(d,'Langkahi dulu mayat saya!',2,'bad',1.5);face(me.o,d.position.x,d.position.z);scuffle(me.o,d,4,()=>{

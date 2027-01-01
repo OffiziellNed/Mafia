@@ -7,7 +7,7 @@
      warga2  cowok kaos hijau zaitun, celana pendek gelap
    MENAMBAH VARIASI: rig model baru dengan alur yang sama → model/warga-<nama>.glb, lalu tambahkan ke WARGA.pria / WARGA.wanita di bawah.
    WARGA.wanita masih kosong → NPC perempuan tetap model lama sampai model cewek ditambahkan. */
-const WARGA={pria:['warga1','warga2'],wanita:[]};
+const WARGA={pria:['warga1','warga2'],wanita:['ibu']};/* belum ada model cewek lain: memakai ibu hijab warna acak */
 Object.assign(KG.T,{
   warga1:{f:'model/warga-cowok1.glb',tinggi:1.03,lenganTurun:.3,lari:0,amp:1},
   warga2:{f:'model/warga-cowok2.glb',tinggi:1.03,lenganTurun:.3,lari:0,amp:1}
@@ -21,4 +21,4 @@ function wargaPilih(o){if(!o||!o.userData||!o.userData.limbs)return;const U=o.us
 {const p0=person;person=function(){const g=p0.apply(this,arguments);try{Promise.resolve().then(()=>{try{wargaPilih(g)}catch(e){}})}catch(e){}return g}}
 /* orang yang sudah ada sebelum file ini dimuat */
 world.traverse(o=>{try{wargaPilih(o)}catch(e){}});
-for(const k in WARGA)for(const n of WARGA[k])kgMuat(n);
+for(const k in WARGA)for(const n of WARGA[k])if(n!=='ibu')kgMuat(n);/* ibu sudah dimuat 55 */

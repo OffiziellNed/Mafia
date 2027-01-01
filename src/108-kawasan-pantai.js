@@ -32,7 +32,7 @@ glbMuat('halaman-pantai.glb',sc=>{const m=PTI.m=KPR.halaman(sc,52.6,9.5,0,(cari(
   org(53.55,13.6,.93,H,1,()=>inH(7,18),person(baju('#d23b36','#f3f1e6')));for(const z of[4.13,5.57])org(55.95,z,.17,z<5?.5:2.6,1,()=>inH(8,23));
   for(let i=0;i<3;i++){const p=person();p.visible=false;p.position.set(50.5,.04,4.85);world.add(p);PTI.jl.add(p);PTI.jln.push({p,s:[[56.7,4.85],[56.6,4.45],[56.6,5.3]][i],sibuk:0,jeda:3+i*9})}});
 /* motor pinggir jalan yang diparkir di muka kawasan */
-wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;const p=o.position;if(p.x>50.2&&p.x<54&&p.z>-2.2&&p.z<21.2){PARKV.delete(o);world.remove(o)}}});
+sapuAwal(()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.polisi||jalan.has(o))continue;const p=o.position;if(p.x>50.2&&p.x<54&&p.z>-2.2&&p.z<21.2){PARKV.delete(o);world.remove(o)}}});
 const tik=dt=>{const hujan=RAIN.on&&RAIN.k>.3,cx=camera.position.x,cz=camera.position.z;
   /* tinggi pijakan di jalan papan & anjungan, lantai pasar untuk nelayan */
   for(const p of PTI.jl){if(!p.parent){if(!p.userData.nelayan)PTI.jl.delete(p);continue}if(p.parent!==world||Math.abs(p.rotation.x)>.1)continue;const q=p.position,y=q.x>51&&q.x<57.1&&Math.abs(q.z-4.85)<.95||p.userData.nelayan&&q.x<53.8&&q.x>51&&q.z>5.6&&q.z<10.7?.15:q.y>.1?.04:-1;if(y>0)q.y+=(y-q.y)*Math.min(1,dt*12)}

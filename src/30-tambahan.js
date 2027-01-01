@@ -248,12 +248,12 @@ B.filter(b=>b.kind==='sekolah'&&b.park&&b.g).forEach(b=>{b.park.car.forEach(([x,
 /* showroom hidup: mobil NPC keluar-masuk bay servis kiri & kanan (bay tengah tetap mobil di lift) */
 try{const sh=B.find(b=>b.kind==='show'&&b.lot&&b.g);if(sh&&sh.bays3){const bz=-sh.d/2+sh.bd/2,fz=-sh.d/2+sh.bd,BAYS=[{x:sh.bays3[0],v:null,busy:0},{x:sh.bays3[2],v:null,busy:0}];let t=5,mv=0;
   const gate=lx=>LW(sh,lx,sh.d/2+.6),front=lx=>LW(sh,lx,fz+1.1),inside=lx=>LW(sh,lx,bz+.1),COL=['#c2412f','#f6f4ef','#2b2420','#3f7fb5','#e3b23c','#7a8c96','#3f8a5e'];
-  const roadPt=()=>{for(let k=0;k<25;k++){const e=pick(EDGES);if(e.out||e.wide)continue;const p=e.pts[Math.floor(e.pts.length/2)];if(Math.hypot(p[0]-sh.x,p[1]-sh.z)>18&&Math.hypot(p[0]-cam.t.x,p[1]-cam.t.z)>cam.dist*.35)return p}return null};
+  const roadPt=()=>masukKota()/* selalu lewat jalan luar kota (152) */;
   const mkCar=()=>{VCOL=pick(COL);const v=vehicle(carMix(.25));VCOL=null;return v};
   const arrive=bay=>{const X=roadPt();if(!X)return;const G=gate(bay.x),n=nearestOnEdge(G[0],G[1]),r=n.e.pts[n.i];let pts=route(X[0],X[1],r[0],r[1]);if(pts.length<2)pts=[X,r];
     const v=mkCar();v.position.set(X[0],.04,X[1]);world.add(v);bay.busy=1;mv++;
     mover(v,[...pts,G,front(bay.x),inside(bay.x)],7,.6,()=>{bay.v=v;bay.busy=0;mv--;PARKV.add(v);if(Math.random()<.5)bubble(v,pick(['Servis rutin ya, Bang','Ganti oli sekalian','Remnya bunyi, Mas','Cek AC-nya dong']),2.5,'',1.4)})};
-  const leave=bay=>{const v=bay.v;if(!v)return;bay.busy=1;mv++;PARKV.delete(v);const G=gate(bay.x),n=nearestOnEdge(G[0],G[1]),r=n.e.pts[n.i],X=roadPt()||r;let pts=route(r[0],r[1],X[0],X[1]);if(pts.length<2)pts=[r,X];
+  const leave=bay=>{const v=bay.v;if(!v)return;bay.busy=1;mv++;PARKV.delete(v);const G=gate(bay.x),n=nearestOnEdge(G[0],G[1]),r=n.e.pts[n.i],X=roadPt()||XO();let pts=route(r[0],r[1],X[0],X[1]);if(pts.length<2)pts=[r,X];
     const mid=LW(sh,bay.x+(bay.x<0?1.2:-1.2),fz+1.8);mover(v,[[v.position.x,v.position.z],front(bay.x),mid,G,...pts],7,.6,()=>{world.remove(v);bay.v=null;bay.busy=0;mv--})};
   /* dipakai curi mobil (33-curi.js): bay dikunci (lock) & mobil servis bisa disuruh keluar */
   sh.svcBays=BAYS;sh.svcLeave=leave;

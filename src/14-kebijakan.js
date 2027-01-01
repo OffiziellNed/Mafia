@@ -50,9 +50,9 @@ function pasarMalam(){const kb=named['Kantor Bupati'],dp=named['Gedung DPRD'],ms
   const roam=p=>{if(!pmActive()||!p.parent)return;const t=PM.stalls[Math.floor(Math.random()*PM.stalls.length)],f=t.rotation.y,T=[t.position.x+Math.sin(f)*1.3+(Math.random()-.5)*.6,t.position.z+Math.cos(f)*1.3+(Math.random()-.5)*.6];
     walkP(p,[p.position.x,p.position.z],T,1.4,()=>{face(p,t.position.x,t.position.z);if(Math.random()<.3)bubble(p,pick(['Sate satu porsi!','Wah ramai!','Naik komidi yuk','Harumanis dua']),2,'',1.4);wait(3+Math.random()*6,()=>roam(p))})};
   PM.ppl.forEach((p,i)=>wait(i*.4,()=>roam(p)));
-  log('Pasar malam dibuka 2 malam di sekitar alun-alun, depan Kantor Bupati, DPRD, dan samping masjid. Pedagang kecil dapat tempat usaha.','ok');
-  toast('🎡','Pasar malam dibuka','Pedagang berjualan di sekitar alun-alun selama 2 malam.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1]);cam.dist=Math.min(cam.dist,30)})}
-function pasarMalamLoop(){if(PM.stalls.length){if(S.cal>PM.until){PM.stalls.forEach(g=>world.remove(g));PM.ppl.forEach(p=>world.remove(p));PM.stalls=[];PM.ppl=[];log('Pasar malam selesai. Alun-alun kembali sepi.')}
+  log('Pasar malam dibuka 2 malam di depan Kantor Bupati, DPRD, dan samping masjid. Pedagang kecil dapat tempat usaha.','ok');
+  toast('🎡','Pasar malam dibuka','Pedagang berjualan di depan Kantor Bupati, DPRD, dan samping masjid selama 2 malam.','Lihat',()=>{cam.follow=null;cam.t.set(RC[0],0,RC[1]);cam.dist=Math.min(cam.dist,30)})}
+function pasarMalamLoop(){if(PM.stalls.length){if(S.cal>PM.until){PM.stalls.forEach(g=>world.remove(g));PM.ppl.forEach(p=>world.remove(p));PM.stalls=[];PM.ppl=[];log('Pasar malam selesai. Pedagang pulang.')}
   }wait(4,pasarMalamLoop)}
 
 /* ---------- 4. SUBSIDI PASAR MURAH ---------- */
@@ -146,7 +146,7 @@ function taxDay(){if(!S.tax)return;for(const id in S.tax){const m=S.tax[id],w=TA
 Object.assign(POL,{
   parkir:{n:'Tertibkan Parkir Liar',u:['Retribusi parkir naik (bocor 40% → bonus 40%)','Kepuasan +2'],r:['Jukir liar & preman jengkel'],t:['Dishub + polisi turun ke 4 titik parkir liar'],go(){tertibParkir()}},
   jamMalam:{n:'Jam Malam Hiburan',u:['Kota lebih aman','Kepuasan +2'],r:['Pajak hiburan −40%','Mafia jengkel'],t:['Club, karaoke, pijat tutup 00.00–04.00, polisi patroli tiap malam'],go(){jamMalam()}},
-  pasarMalam:{n:'Pasar Malam di Alun-alun',u:['Kepuasan +4','Pedagang kecil dapat tempat','Retribusi +Rp 0,25 miliar/hari'],r:['Kas kota −Rp 2 miliar'],t:['2 malam: sekitar alun-alun, Kantor Bupati, DPRD, samping masjid'],can:()=>S.kas>=2||'Kas kurang',go(){pasarMalam();again('pasarMalam',10)}},
+  pasarMalam:{n:'Pasar Malam Rakyat',u:['Kepuasan +4','Pedagang kecil dapat tempat','Retribusi +Rp 0,25 miliar/hari'],r:['Kas kota −Rp 2 miliar'],t:['2 malam: Kantor Bupati, DPRD, samping masjid'],can:()=>S.kas>=2||'Kas kurang',go(){pasarMalam();again('pasarMalam',10)}},
   pasarMurah:{n:'Subsidi Pasar Murah',u:['Kepuasan +3','Harga sembako terjangkau'],r:['Kas kota −Rp 5 miliar'],t:['Truk sembako di depan Kantor Bupati, warga antre'],can:()=>S.kas>=5||'Kas kurang',go(){pasarMurah()}},
   bakti:{n:'Kerja Bakti Sosial',u:['Sampah & coretan dibersihkan','Kepuasan +3'],r:['Kas kota −Rp 1 miliar'],get t(){return[MESS.length+' titik sampah/coretan di kota saat ini']},go(){kerjaBakti()}},
   cctv:{n:'Pasang CCTV',u:['Kecurigaan polisi ke penjahat naik lebih cepat'],r:['Rp 0,4 miliar per titik','Bisa dirusak preman suruhan mafia'],get t(){return[(S.cctv?S.cctv.length:0)+' CCTV terpasang · pilih titik lampu merah']},go(){cctvModal()}}

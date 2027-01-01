@@ -10,7 +10,7 @@ const carLive=v=>v&&v.parent&&v.visible&&!v.userData.stolen&&(v.parent!==world||
 function carHit(x,y){if(!curiOK())return null;const L=PCARS.filter(carLive);if(!L.length)return null;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
   const h=ray.intersectObjects(L,true)[0];if(!h)return null;let o=h.object;while(o&&!L.includes(o))o=o.parent;return o||null}
 {const c0=clickAt;clickAt=function(x,y){const v=carHit(x,y);if(v){carPanel(v);return}return c0.apply(this,arguments)}}
-{const h0=hover;let cT=0,cV=null;hover=function(e){const now=performance.now();if(now-cT>=70){cT=now;cV=carHit(e.clientX,e.clientY)}const v=cV;if(v){tip.textContent='🚗 Mobil parkir · klik untuk curi';tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+10)+'px';cv.style.cursor='pointer';return}return h0.apply(this,arguments)}}
+{const h0=hover;let cT=0,cV=null;hover=function(e){const now=performance.now();if(now-cT>=70){cT=now;cV=carHit(e.clientX,e.clientY)}const v=cV;if(v){tip.textContent=NYT.tip(v);tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+10)+'px';cv.style.cursor='pointer';return}return h0.apply(this,arguments)}}
 const curiWait=()=>S.curiNext&&clk<S.curiNext;
 function carPanel(v){const t=v.userData.vtype||'sedan',r=CURI_HRG[t]||CURI_HRG.sedan,cd=curiWait(),busy=me.busy||S.jailed;
   showModal(`<h2>🚗 ${CNAME[t]||'Mobil'} parkir</h2><p>Mobil warga, terparkir tanpa penjaga. Pasaran di penadah (Showroom & Bengkel Jaya): <b>${jt(r[0])} – ${jt(r[1])}</b>.<br>Risiko: sebagian mobil pakai alarm. Kalau bunyi, warga datang dan polisi olah TKP.</p><div class="opts">
@@ -63,8 +63,8 @@ function pemainMotorKe(P,done){const c=myVeh(),cp=c.o.position,side=[cp.x+Math.c
   if(Math.hypot(me.o.position.x-side[0],me.o.position.z-side[1])>1.5)walkFoot(side[0],side[1],go,true);else go()}
 function naikMotor(m,p,blk){m.add(p);p.position.set(0,blk?.17:.12,blk?-.44:-.12);p.rotation.set(0,0,0);p.scale.setScalar(1);sitDown(p);const L=p.userData.limbs;if(L){L.lL.rotation.x=L.lR.rotation.x=-1.2;L.aL.rotation.x=L.aR.rotation.x=blk?-.6:-1.1}}
 function turunMotor(m,p,at){world.add(p);p.position.set(at[0],.04,at[1]);p.rotation.y=m.rotation.y;rest(p)}
-function curiMobil(v){if(!carLive(v)||curiWait()||!me.o)return;if(garasiPenuh()){log('Dua garasi Bengkel Jaya masih terisi mobil curian. Tunggu salah satunya dibawa keluar kota dulu.','hot');toast('🔧','Garasi penuh','Bengkel Jaya belum bisa menampung mobil curian lagi.');return}S.curiNext=clkAfter(2);const W=new THREE.Vector3();v.getWorldPosition(W);const ry=v.getWorldQuaternion(new THREE.Quaternion()),yaw=new THREE.Euler().setFromQuaternion(ry,'YXZ').y;
-  const sx=Math.cos(yaw),sz=-Math.sin(yaw),door=[W.x+sx*.75,W.z+sz*.75],from=[W.x+sx*4+Math.sin(yaw)*2,W.z+sz*4+Math.cos(yaw)*2],alarm=Math.random()<.35,maf=S.role==='mafia';v.userData.stolen=1;
+function curiMobil(v){if(!carLive(v)||curiWait()||!me.o)return;if(!v.userData.ambil&&garasiPenuh()){log('Dua garasi Bengkel Jaya masih terisi mobil curian. Tunggu salah satunya dibawa keluar kota dulu.','hot');toast('🔧','Garasi penuh','Bengkel Jaya belum bisa menampung mobil curian lagi.');return}S.curiNext=clkAfter(2);const W=new THREE.Vector3();v.getWorldPosition(W);const ry=v.getWorldQuaternion(new THREE.Quaternion()),yaw=new THREE.Euler().setFromQuaternion(ry,'YXZ').y;
+  const sx=Math.cos(yaw),sz=-Math.sin(yaw),door=[W.x+sx*.75,W.z+sz*.75],from=[W.x+sx*4+Math.sin(yaw)*2,W.z+sz*4+Math.cos(yaw)*2],alarm=Math.random()<.35,maf=S.role==='mafia'&&!v.userData.ambil;v.userData.stolen=1;
   /* mobil di kawasan Sport Center: anak buah datang & pelaku kabur lewat jalan masuk (lihat 36-sport-akses.js) */
   /* mobil di garasi Rumah Elit (41-garasi-elit.js): pelaku ke depan pintu garasi, bukan ke pintu mobil */
   const GE=v.userData.elit;if(GE){const q=LW(GE.b,GE.b.garasi.x,GE.b.d/2+.55);door[0]=q[0];door[1]=q[1]}
@@ -116,7 +116,7 @@ function bawaKeluar(k){const g=GRS[k],v=g&&g.v;if(!v||g.out)return;if(!v.parent)
 (function garasiTick(){for(const k in GRS){const g=GRS[k];if(g.exp!=null&&!g.out&&clk>=g.exp)bawaKeluar(k)}wait(2,garasiTick)})();
 function driveOff(v,W,maf,actor){const t=v.userData.vtype||'sedan',r=CURI_HRG[t]||CURI_HRG.sedan;let val=r[0]+Math.random()*(r[1]-r[0]);if(maf)val*=1.1;val=Math.round(val*10)/10;
   (S.stolenSpots=S.stolenSpots||[]).push(spotKey(v));S.heat=Math.min(100,(S.heat||0)+3);
-  if(v.userData.spc){const st=v.userData.spc;if(st.car===v)st.car=null}PARKV.delete(v);world.attach(v);
+  if(v.userData.spc){const st=v.userData.spc;if(st.car===v)st.car=null}PARKV.delete(v);world.attach(v);if(v.userData.ambil&&!maf){NYT.ambil(v,t,val);return}/* 145: pemain sendiri yang bawa */
   /* tujuan: garasi bengkel untuk mobil curian (kanan dulu, kalau terisi mobil curian lain → kiri). Bay dikunci dari mobil servis
      NPC (30-tambahan.js); kalau ada mobil servis di dalamnya, mobil itu disuruh keluar dulu. */
   const bay=garasiCuri(),sh=bay?bay.sh:named['Showroom & Bengkel Jaya']||B.find(b=>b.kind==='show'),svc=bay&&bay.svc;

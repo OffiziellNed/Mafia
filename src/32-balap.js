@@ -35,7 +35,7 @@ function ruteSVG(key,w){const xs=[-14,52],zs=[-12,66],sx=v=>((v-xs[0])/(xs[1]-xs
   const r=ruteSeg(RUTE[key].p),hl=r.S.map(g=>'<polyline points="'+g.e.pts.map(p=>sx(p[0])+','+sz(p[1])).join(' ')+'" stroke="#d2382c" stroke-width="3.2" fill="none" stroke-linecap="round"/>').join('');
   const st=ND[RUTE[key].p[0]];return '<svg viewBox="0 0 100 118" width="'+(w||130)+'" style="background:#efe8d8;border-radius:8px">'+ln+hl+'<circle cx="'+sx(st[0])+'" cy="'+sz(st[1])+'" r="3" fill="#222"/><text x="'+(+sx(st[0])+4)+'" y="'+(+sz(st[1])-3)+'" font-size="7" fill="#222">START</text></svg>'}
 const RCOL=['#c8382c','#2f6fd0','#e3b23c','#2b2420','#3aa35a','#a040c0'];
-function racerMesh(i,car){if(car)return vehicle('sedan');const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;const c=RCOL[i%6];premanBike(g,i%2,c);rider(g,{jk:['#1d1b1a','#2b2420','#3a3532','#4a3b30'][i%4],hm:c,sy:.52,sz:-.14,hy:.66,hz:.3,lean:.22});vehStyle(g,3);return g}
+function racerMesh(i,car){if(car)return vehicle('sedan');const g=new THREE.Group();g.userData.wheels=[];g.userData.len=1.15;g.userData.hw=.24;const c=RCOL[i%6];premanBike(g,i%2,c);riderPisah(g,'preman',{jk:['#1d1b1a','#2b2420','#3a3532','#4a3b30'][i%4],hm:c,sy:.52,sz:-.14,hy:.66,hz:.3,lean:.22});vehStyle(g,3);return g}
 
 /* ---------- papan klasemen live ---------- */
 let LB=null;

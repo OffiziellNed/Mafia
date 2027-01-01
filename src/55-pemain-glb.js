@@ -121,7 +121,7 @@ world.traverse(o=>{if(o.userData&&o.userData.limbs){if(o.userData.nelayan)kgNpc(
 if(typeof ray!=='undefined'&&ray.layers)ray.layers.enable(31);/* klik tetap kena tubuh lama yang disembunyikan */
 /* setelah lutut diatur (KNEES di scene.onBeforeRender), salin pose ke tulang GLB; LOD NPC tiap 15 frame */
 {let f=0;const ob0=scene.onBeforeRender;scene.onBeforeRender=function(){if(ob0)ob0.apply(this,arguments);
-  try{if(++f%15===0)kgLod();const P=KG.T.pemain.inst;if(P&&P.o&&P.o.parent&&P.o.visible)kgSinkron(P);for(const I of KG.aktif)if(I.o&&I.o.visible)kgSinkron(I)}catch(e){}}}
+  try{if(KG.tiapFrame||++f%15===0)kgLod();const P=KG.T.pemain.inst;if(P&&P.o&&P.o.parent&&P.o.visible)kgSinkron(P);for(const I of KG.aktif)if(I.o&&I.o.visible&&!I.lewat)kgSinkron(I)}catch(e){}}}
 kgMuat('pemain');kgMuat('ibu');kgMuat('nelayan');
 
 /* ---- jalan ke titik yang di-tap: dari posisi sekarang, lurus kalau tidak terhalang bangunan/air, berakhir tepat di titik tap ----

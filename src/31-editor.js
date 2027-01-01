@@ -58,15 +58,18 @@
   const quad=(cells,mat,y,us=4,vs=4)=>{const P=new Float32Array(cells.length*12),U=new Float32Array(cells.length*8),I=[];cells.forEach(([i,j],n)=>{const x0=i*.5-.27,z0=j*.5-.27,x1=x0+.54,z1=z0+.54;P.set([x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1],n*12);U.set([x0/us,z0/vs,x1/us,z0/vs,x1/us,z1/vs,x0/us,z1/vs],n*8);const b=n*4;I.push(b,b+2,b+1,b,b+3,b+2)});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.position.y=y;m.receiveShadow=true;m.raycast=()=>{};world.add(m);return m};
   const inst=(geo,mat,list,fn)=>{if(!list.length||!geo)return null;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{fn(p,i);O3.updateMatrix();im.setMatrixAt(i,O3.matrix);im.setColorAt(i,CO)});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.raycast=()=>{};im.frustumCulled=false;im.receiveShadow=true;world.add(im);return im};
+  /* hamparan tanah kawasan (115 TPU, 119 pecinan) menutupi cat tanah lama di dalamnya; sel di tepinya memakai bahan hamparan supaya tidak belang */
+  const hmp=(x,z)=>[window.KBW,window.PCN].some(q=>q&&q.dalam&&q.tanah&&q.dalam(x,z)),dkHmp=(x,z)=>{for(let k=0;k<8;k++)if(hmp(x+Math.cos(k*.785)*1.3,z+Math.sin(k*.785)*1.3))return true;return false};
   function pchunk(key){const C=PCH[key];if(C)for(const m of Object.values(C)){world.remove(m);if(m.isInstancedMesh){if(m.dispose)m.dispose()}else m.geometry.dispose()}
-    const N=PCH[key]={},[ci,cj]=key.split(',').map(Number),Dc=[],Gc=[],Pc=[];
-    for(let i=ci*CH;i<ci*CH+CH;i++)for(let j=cj*CH;j<cj*CH+CH;j++){const v=L.paint[i+','+j];if(v==='d')Dc.push([i,j]);else if(v==='g')Gc.push([i,j]);else if(v==='p')Pc.push([i,j])}
+    const N=PCH[key]={},[ci,cj]=key.split(',').map(Number),Dc=[],Gc=[],Pc=[],Tc=[];
+    for(let i=ci*CH;i<ci*CH+CH;i++)for(let j=cj*CH;j<cj*CH+CH;j++){const v=L.paint[i+','+j];if(v==='d'){if(hmp(i*.5,j*.5))continue;(dkHmp(i*.5,j*.5)?Tc:Dc).push([i,j])}else if(v==='g')Gc.push([i,j]);else if(v==='p')Pc.push([i,j])}
     if(Pc.length&&window.PLZM)N.pq=quad(Pc,window.PLZM,-.0317,7,-7);
+    if(Tc.length)N.tq=quad(Tc,KBW.tanah.material,-.0376);
     if(Dc.length){N.dq=quad(Dc,dirtM,-.0316);const T=[];for(const[i,j]of Dc){const x=i*.5,z=j*.5,n=Math.sin(x*.85+Math.cos(z*.6)*1.6)+Math.cos(z*.75-x*.35);if(n<-.15||gd(RG,x,z,4)<2.1||gd(VG,x,z,4)<2.75||inBld(x,z,.01))continue;const k=n>.6?5:3;for(let q=0;q<k;q++)T.push([x+(hs(i,j,q)-.5)*.5,z+(hs(i,j,q+9)-.5)*.5,.7+hs(i,j,q+19)*.7,hs(i,j,q+29)*.5,hs(i,j,q+39)])}
       const t=inst(dryGeo,dryM,T,([x,z,sc,tl,h],n)=>{O3.position.set(x,0,z);O3.rotation.set(tl*(h<.5?-1:1),h*6.3,tl*.6);O3.scale.set(1,sc,1);CO.set(PK[n%PK.length])});if(t)N.dc=t
       /* tepi memudar: noda tanah bulat transparan di sel tepi, mengarah keluar (seperti tepi ladang bawaan) */
       const E=[],isD=k=>eff(k)==='d';for(const[i,j]of Dc){let ox=0,oz=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!isD((i+a)+','+(j+b))){ox+=a;oz+=b}if(!ox&&!oz)continue;const l=Math.hypot(ox,oz)||1;
-        for(let q=0;q<2;q++){const d=.1+hs(i,j,q+80)*.45,px=i*.5+ox/l*d+(hs(i,j,q+90)-.5)*.4,pz=j*.5+oz/l*d+(hs(i,j,q+95)-.5)*.4;if(!canPaint(px,pz)||eff(Math.round(px/.5)+','+Math.round(pz/.5))==='p')continue;E.push([px,pz,.2+hs(i,j,q+99)*.22,hs(i,j,q+101)])}}
+        for(let q=0;q<2;q++){const d=.1+hs(i,j,q+80)*.45,px=i*.5+ox/l*d+(hs(i,j,q+90)-.5)*.4,pz=j*.5+oz/l*d+(hs(i,j,q+95)-.5)*.4;if(!canPaint(px,pz)||hmp(px,pz)||dkHmp(px,pz)||eff(Math.round(px/.5)+','+Math.round(pz/.5))==='p')continue;E.push([px,pz,.2+hs(i,j,q+99)*.22,hs(i,j,q+101)])}}
       const eb=inst(EG,EM,E,([x,z,r,h])=>{O3.position.set(x,-.0318,z);O3.rotation.set(0,h*6.3,0);O3.scale.set(r*(1+h*.6),1,r);CO.set('#ffffff')});if(eb){eb.receiveShadow=false;eb.renderOrder=1;N.eb=eb}}
     if(Gc.length){N.gq=quad(Gc,GROUNDM,-.0315);const T=[];for(const[i,j]of Gc){const x=i*.5,z=j*.5;if(gd(RG,x,z,4)<2.75||gd(VG,x,z,4)<2.8||inBld(x,z,.15))continue;for(let q=0;q<2;q++)T.push([x+(hs(i,j,q+50)-.5)*.48,z+(hs(i,j,q+60)-.5)*.48,hs(i,j,q+70)])}
       const t=inst(TG,TM,T,([x,z,h])=>{O3.position.set(x,-.05,z);O3.rotation.set(0,h*6.3,0);const s=.75+h*.55;O3.scale.set(s,s*(.85+h*.4),s);const v=.93+h*.09;CO.setRGB(v,v+.015,v-.01)});if(t)N.gt=t;
@@ -81,7 +84,7 @@
     if(typeof GRASS!=='undefined')['tufts','ferns','flowers'].forEach(k=>reg(GRASS[k],'dp'));(window.FARMDRY||[]).forEach(im=>reg(im,'gp'));return OIX};
   const hideCell=k=>{const v=L.paint[k]?eff(k):'-';for(const e of oix()){const q=e.m.get(k);if(!q)continue;const a=e.im.instanceMatrix.array;for(const i of q){if(e.hideOn.includes(v))a.fill(0,i*16,i*16+16);else a.set(e.o.subarray(i*16,i*16+16),i*16)}e.im.instanceMatrix.needsUpdate=true}};
   const setCell=(k,v)=>{if(v)L.paint[k]=v;else delete L.paint[k];const e=eff(k);if(e==='d')DIRT.add(k);else DIRT.delete(k);if(e==='p')PLZ.add(k);else PLZ.delete(k);hideCell(k);mark(k)};
-  for(const k of Object.keys(L.paint)){hideCell(k);mark(k)}cancelAnimationFrame(raf);flush();
+  for(const k of Object.keys(L.paint)){hideCell(k);mark(k)}cancelAnimationFrame(raf);flush();window.CATULANG=()=>{for(const k of Object.keys(L.paint))if(L.paint[k]==='d'){const[i,j]=k.split(',').map(Number);if(hmp(i*.5,j*.5)||dkHmp(i*.5,j*.5))dirty.add(Math.floor(i/CH)+','+Math.floor(j/CH))}flush()};
 
   /* ===== status editor & UI ===== */
   let osel=null,odrag=null,ohelp=null;

@@ -22,7 +22,7 @@ const naik=on=>{const R=M_.o.userData.kgRider;if(!on&&R.I)kgTurunMotor(M_.o);R.r
 /* pengendara GLB polisi (pose naik dari rangka yang sama) saat dekat kamera; jauh = pengendara sederhana */
 const lod=()=>{const R=M_.o.userData.kgRider;if(!M_.naik)return;const T_=KG.T.polisi,S_=KG.T.preman;if(!T_||!T_.siap)return;
   if(!(T_.pose&&T_.pose.naik)){if(!(S_&&S_.pose&&S_.pose.naik))return;T_.pose=Object.assign({},T_.pose,{naik:S_.pose.naik})}
-  const d=Math.hypot(M_.o.position.x-cam.t.x,M_.o.position.z-cam.t.z),dekat=d<KG.jarak+KG.jarakZoom*cam.dist;
+  const dekat=1;/* zoom berapa pun: selalu model baru (151) */
   if(dekat&&!R.I){const I=kgInstansNaik('polisi','naik');kgWarnaO(I,M_.o);I.root.position.y=.07;M_.o.add(I.root);I.root.visible=true;R.r.visible=false;R.I=I}else if(!dekat&&R.I)kgTurunMotor(M_.o)};
 const pintu=()=>{const b=named[NM];return[LW(b,-1.4,.6),LW(b,-1.4,2.3)]};
 const orang=at=>{const p=person({shirt:'#7a6a45',pants:'#2f2a26',type:.45});p.position.set(at[0],.1,at[1]);world.add(p);return p};

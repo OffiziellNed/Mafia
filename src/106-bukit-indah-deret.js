@@ -55,7 +55,7 @@ for(const n in C){Object.assign(C[n],{jauh:3,halus});if(!C[n].dalam)C[n].dalam=0
 /* ---------- halaman ---------- */
 const sapu=[],bersih=L=>{const f=()=>{L.forEach(clearArea);const Z=new THREE.Matrix4().makeScale(0,0,0),m=new THREE.Matrix4(),v=new THREE.Vector3();world.traverse(im=>{if(!im.isInstancedMesh||im.geometry.type!=='ConeGeometry')return;im.updateWorldMatrix(true,false);let ch=0;for(let i=0;i<im.count;i++){im.getMatrixAt(i,m);v.setFromMatrixPosition(m).applyMatrix4(im.matrixWorld);if(v.y<1.2&&L.some(r=>dRect(r,v.x,v.z)<.05)){im.setMatrixAt(i,Z);ch=1}}if(ch)im.instanceMatrix.needsUpdate=true})};f();wait(3,f)};
 /* motor pinggir jalan yang diparkir di halaman baru */
-wait(4,()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.bki||u.polisi||jalan.has(o))continue;if(sapu.some(r=>dRect(r,o.position.x,o.position.z)<.05)){PARKV.delete(o);world.remove(o)}}});
+sapuAwal(()=>{const jalan=new Set([...movers.map(m=>m.o),...agents.map(a=>a.o)]);for(const o of world.children.slice()){const u=o.userData;if(!u||!u.wheels||!(u.len<1.3)||u.bki||u.polisi||jalan.has(o))continue;if(sapu.some(r=>dRect(r,o.position.x,o.position.z)<.05)){PARKV.delete(o);world.remove(o)}}});
 const orang=(x,z,y,ry,dd,p,jam)=>{p.position.set(x,y,z);p.rotation.y=ry;world.add(p);if(dd){sitDown(p);wait(.1,()=>{sitDown(p);p.position.y=y})}BKI.org.push({p,jam});return p};
 glbMuat('halaman-elit.glb',sc=>{const X=9.5,m=BKI.m.elit=KPR.halaman(sc,X,0,0,(cari('Rumah Elit 6')||{}).id,.062);
   kibar(m,11.92,2.58,-5.15,PI);kibar(m,12.3,2.48,-.81,H);

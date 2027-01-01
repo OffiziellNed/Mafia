@@ -46,7 +46,7 @@ const pulang=(w,buru)=>{if(w.plg)return;w.plg=1;const keluar=()=>{netral(w.p);co
 const datang=()=>{const L=ATP.W,bebas=[...KJ,...RN].filter(s=>!L.some(w=>w.s===s));if(!bebas.length)return;const nr=L.filter(w=>w.s.k==='renang').length,pil=nr<3?bebas.filter(s=>s.k==='renang'):bebas.filter(s=>s.k!=='renang'||Math.random()<.3),s=rpk(pil.length?pil:bebas),p=person(baju()),w={p,s,x:PX,z:-1.5,ph:0,lama:35+Math.random()*50};
   ATP.W.push(w);p.userData.keep=1;taruh(w,YD);world.add(p);
   cepat(w,[[PX,-.9],[PX,-.3],[2.3,.1],...(s.at[0]<1.3?[[1.4,.1]]:[]),s.at],1.05,()=>{if(s.k==='renang'){w.st='lompat';w.k=0;w.a=[w.x,w.z]}else{w.st='kesitu';w.k=0;w.a=[w.x,w.z]}})};
-const step=(w,dt)=>{const p=w.p,L=p.userData.limbs;w.u=(w.u||0)+dt;
+const step=(w,dt)=>{if(w.fn&&w.st!=='air')return w.fn(dt);/* pemain berenang (153) */const p=w.p,L=p.userData.limbs;w.u=(w.u||0)+dt;
   if(w.st==='jalan'){let s=w.v*dt;while(w.i<w.P.length&&s>0){const q=w.P[w.i],dx=q[0]-w.x,dz=q[1]-w.z,d=Math.hypot(dx,dz);if(d>1e-3)w.h=Math.atan2(dx,dz);if(d<=s){w.x=q[0];w.z=q[1];w.i++;s-=d}else{w.x+=dx/d*s;w.z+=dz/d*s;s=0}}
     arah(p,w.h||0,dt);w.ph=walkAnim(p,w.ph,w.v,dt);taruh(w,YD-(Math.abs(w.x-PX)<.4&&w.z<-1?(-1-w.z)*.5:0));
     if(Math.abs(w.x-PX)<.45&&Math.abs(w.z+.66)<.75)ATP.dekat=1;if(w.i>=w.P.length){rest(p);const c=w.cb;w.cb=null;c&&c()}return}

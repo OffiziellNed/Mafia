@@ -50,7 +50,7 @@ const FOAMG=new THREE.CircleGeometry(.5,14),FOAM=[];
 function foam(x,z,vx,vz,sz,life){let f=FOAM.find(q=>!q.on);if(!f){if(FOAM.length>260)return;const m=new THREE.Mesh(FOAMG,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.raycast=()=>{};m.renderOrder=2;world.add(m);f={m};FOAM.push(f)}
   Object.assign(f,{on:1,x,z,vx,vz,sz,t:0,life});f.m.visible=true}
 function stepFoam(dt){for(const f of FOAM){if(!f.on)continue;f.t+=dt;const k=f.t/f.life;if(k>=1){f.on=0;f.m.visible=false;continue}f.x+=f.vx*dt;f.z+=f.vz*dt;f.vx*=.97;f.vz*=.97;
-  f.m.position.set(f.x,-.24+TIDE+.02+badaiY(f.x,f.z),f.z);f.m.scale.setScalar(f.sz*(.4+k*1.6));f.m.material.opacity=.75*(1-k)*(k<.08?k/.08:1)}}
+  f.m.position.set(f.x,f.x<43?-.28+TIDE:-.24+TIDE+.02+badaiY(f.x,f.z),f.z);f.m.scale.setScalar(f.sz*(.4+k*1.6));f.m.material.opacity=.75*(1-k)*(k<.08?k/.08:1)}}
 {const sb=named['Sewa Speed Boat Ombak'];if(sb){const f=sb.ry,J=[sb.x+Math.sin(f)*-(sb.d/2+5.6),sb.z+Math.cos(f)*-(sb.d/2+5.6)];
   for(const lx of[-1.3,1.3]){const o=speedboat(),x=J[0]+lx*Math.cos(f),z=J[1]-lx*Math.sin(f);o.position.set(x,-.25,z);o.rotation.y=f+Math.PI;world.add(o);SPEED.push({o,home:[x,z],ry:f+Math.PI,busy:0})}}}
 const BUOYS=[[94,25,9],[74,60,6],[86,0,8]];
@@ -88,19 +88,17 @@ function stepWeather(dt){if(S.role){RAIN.t-=dt;if(RAIN.t<=0){RAIN.on=!RAIN.on;RA
     BOLT.geometry.dispose();BOLT.geometry=new THREE.BufferGeometry();BOLT.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));BOLT.visible=true;for(let i=0;i<8;i++)wait(i*.03,()=>{})}}
   FLASH=Math.max(0,FLASH-dt*3.5);BOLT.visible=FLASH>.45;if(FLASH>0){const f=FLASH*(.6+.4*Math.sin(T*60));scene.background.lerp(new THREE.Color(0xf2f5ff),f*.7);hemi.intensity+=f*1.3}
   const um=(o,th)=>{let u=o.userData.umb;const want=k>th;if(!u){if(!want)return;u=umbrella(o);if(!u)return;u.scale.setScalar(.01)}const s=u.scale.x+((want?1:0)-u.scale.x)*Math.min(1,dt*2.5);u.scale.set(s,want?Math.min(1,s*1.3):s,s);u.visible=s>.05};
-  for(const a of agents)if(a.kind==='p'&&!a.dead){if(a.umk===undefined)a.umk=.12+R()*.75;if(a.st==='in'){if(a.o.userData.umb)a.o.userData.umb.visible=false;continue}if(a.o.parent!==world){const u=a.o.userData.umb;if(u){u.visible=false;u.scale.setScalar(.01)}continue}/* duduk di bajaj/kendaraan: payung ditutup, dibuka lagi setelah turun */um(a.o,a.umk)}/* pemain tidak berpayung saat naik/dibonceng motor (me.o menempel ke motor/perahu, bukan ke world) */if(me.o){if(me.o.parent===world)um(me.o,.3);else{const u=me.o.userData.umb;if(u){u.visible=false;u.scale.setScalar(.01)}}}}
+  for(const a of agents)if(a.kind==='p'&&!a.dead){if(a.umk===undefined)a.umk=.12+R()*.75;if(a.st==='in'){if(a.o.userData.umb)a.o.userData.umb.visible=false;continue}if(a.o.parent!==world){const u=a.o.userData.umb;if(u){u.visible=false;u.scale.setScalar(.01)}continue}/* duduk di bajaj/kendaraan: payung ditutup, dibuka lagi setelah turun */um(a.o,a.umk)}/* pemain tidak berpayung saat naik/dibonceng motor (me.o menempel ke motor/perahu, bukan ke world) */if(me.o){if(me.o.parent===world&&!me.naik)um(me.o,.3);else{const u=me.o.userData.umb;if(u){u.visible=false;u.scale.setScalar(.01)}}}}
 // ---- sungai mengalir & perenang ----
 const FLOW=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=256;const c=cv.getContext('2d');c.clearRect(0,0,64,256);
   for(let i=0;i<46;i++){const x=R()*64,y=R()*256,l=12+R()*34;c.strokeStyle='rgba(255,255,255,'+(.25+R()*.45)+')';c.lineWidth=1+R()*1.6;c.beginPath();c.moveTo(x,y);c.lineTo(x+(R()-.5)*3,y+l);c.stroke()}
   const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;const P=RIV.filter(p=>p[0]<coastX(p[1])+.6),[L,Rr]=sides(P,4.1),pos=[],uv=[],idx=[];let v=0;
-  P.forEach((p,i)=>{if(i)v+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);pos.push(L[i][0],-.46,L[i][1],Rr[i][0],-.46,Rr[i][1]);uv.push(0,v/5,1,v/5);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+  P.forEach((p,i)=>{if(i)v+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);pos.push(L[i][0],-.32,L[i][1],Rr[i][0],-.32,Rr[i][1]);uv.push(0,v/5,1,v/5);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.55,depthWrite:false}));m.renderOrder=1;m.raycast=()=>{};world.add(m);return tx})();
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.55,depthWrite:false}));m.renderOrder=1;m.raycast=()=>{};world.add(m);RIVAIR.push(m);return tx})();
 let swimT=25;
-function swimmer(){const P=RIV.filter(p=>p[0]>-26&&p[0]<44);if(P.length<40)return;const i=Math.floor(R()*(P.length-36)),seg=P.slice(i,i+30+Math.floor(R()*6));if(R()<.5)seg.reverse();
-  const off=(R()-.5)*2,[L]=sides(seg,2*off),pts=L.map(p=>[p[0],p[1]]),sk=pick(SKIN),fem=R()<.4,sw=pick(['#e8456b','#2b9fa3','#7b5ea7','#e3b23c','#2f5d7a']),o=fem?person({skin:sk,shirt:sw,pants:sk,type:.65}):person({skin:sk,shirt:sk,pants:pick(['#2f5d7a','#c2412f','#2b2420','#3f8a5e']),type:.75}),U=o.userData.limbs;U.body.rotation.x=1.35;o.position.set(pts[0][0],-.66,pts[0][1]);world.add(o);
-  mover(o,pts,1.1,0,()=>world.remove(o));tween(pts.length*.5/1.1+1,()=>{o.position.y=-.66+Math.sin(T*3)*.03;U.aL.rotation.x=T*5;U.aR.rotation.x=T*5+Math.PI;U.lL.rotation.x=Math.sin(T*9)*.4;U.lR.rotation.x=-Math.sin(T*9)*.4;
-    if(R()<.08)foam(o.position.x+(R()-.5)*.6,o.position.z+(R()-.5)*.6,(R()-.5)*.4,(R()-.5)*.4,.25,1)});if(R()<.4)bubble(o,pick(['Segerr!','Byur!','Airnya dingin!']),1.4)}
+/* perenang yang muncul/hilang di tengah sungai dihapus: di bawah jembatan bisa tertahan & terangkat ke jalan. Anak-anak yang berjalan ke tepi lalu nyebur: 18-sungai */
+function swimmer(){}
 // ---- buih perahu yang bergerak ----
 function wakeFor(o,st,dt,fs){const P=o.position,lp=st.lp||[P.x,P.z],vx=(P.x-lp[0])/Math.max(dt,1e-3),vz=(P.z-lp[1])/Math.max(dt,1e-3),v=Math.hypot(vx,vz);st.lp=[P.x,P.z];if(v<.25||dt<=0)return;
   st.ft=(st.ft||0)-dt;if(st.ft>0)return;st.ft=.09/Math.min(2,v);const fx=vx/v,fz=vz/v,sx=-fz,sz=fx;for(const sd of[-1,1])foam(P.x-fx*1.1+sx*sd*.35,P.z-fz*1.1+sz*sd*.35,sx*sd*.7,sz*sd*.7,fs,1.6);foam(P.x+fx*1.2,P.z+fz*1.2,0,0,fs*.5,.5)}
@@ -128,7 +126,7 @@ function catWalk(q){const P=q.o.position;let e,i;if(q.on){const n=nearestOnEdge(
   const fw=R()<.5,j=fw?Math.min(e.pts.length-1,i+8+Math.floor(R()*12)):Math.max(0,i-8-Math.floor(R()*12));let seg=fw?e.pts.slice(i,j+1):e.pts.slice(j,i+1).reverse();if(seg.length<3){q.rest=2;return}const SS=sides(seg,3.25).map(a=>a.map(p=>[p[0],p[1]])).filter(sd=>sd.every(p=>!inRiv(p[0],p[1])&&!inSea(p[0],p[1])));if(!SS.length){q.rest=2;q.on=0;return}
   let side=SS[0];if(q.on){if(SS[1]&&Math.hypot(SS[1][0][0]-P.x,SS[1][0][1]-P.z)<Math.hypot(SS[0][0][0]-P.x,SS[0][0][1]-P.z))side=SS[1];if(Math.hypot(side[0][0]-P.x,side[0][1]-P.z)>2.5||inRiv(P.x,P.z)){q.o.position.set(side[0][0],.03,side[0][1])}else side=[[P.x,P.z],...side]}else{side=SS[Math.floor(R()*SS.length)];q.o.position.set(side[0][0],.03,side[0][1]);q.on=1}q.mv=1;mover(q.o,side,.8+R()*.5,0,()=>{q.mv=0;q.rest=3+R()*8})}
 for(let i=0;i<8;i++){const o=cat();world.add(o);const q={o,mv:0,rest:R()*3};CATS.push(q)}
-function stepCats(dt){for(const q of CATS){const C=q.o.userData.cat;if(!q.mv){q.rest-=dt;C.tl.rotation.z=Math.sin(T*2+q.rest)*.4;C.L.forEach(p=>p.rotation.x=0);C.h.rotation.y=Math.sin(T*.8+q.rest)*.5;if(q.rest<=0&&!(RAIN.on&&RAIN.k>.5&&R()<.7))catWalk(q)}
+function stepCats(dt){for(const q of CATS){if(q.kw)continue;/* sedang dipakai 147 (kawin / petugas) */const C=q.o.userData.cat;if(!q.mv){q.rest-=dt;C.tl.rotation.z=Math.sin(T*2+q.rest)*.4;C.L.forEach(p=>p.rotation.x=0);C.h.rotation.y=Math.sin(T*.8+q.rest)*.5;if(q.rest<=0&&!(RAIN.on&&RAIN.k>.5&&R()<.7))catWalk(q)}
   else{C.L.forEach((p,i)=>p.rotation.x=Math.sin(T*10+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.6);C.tl.rotation.z=Math.sin(T*4)*.25;C.h.rotation.y=0}}}
 // ---- kapal penjaring ikan ----
 const NET=(()=>{const fb=boat('motor');fb.position.set(76,fb.userData.y0,38);fb.rotation.y=.5;world.add(fb);boats.push(fb);
@@ -162,7 +160,7 @@ function busV0(){const g=new THREE.Group();g.userData.wheels=[];const big=Math.r
   box(g,W,H,L,c,0,.25,0);box(g,W+.02,H*.36,L-.5,'#3c4a52',0,.25+H*.5,-.1,{edge:false});box(g,W+.02,.1,L+.02,'#f6f4ef',0,.25+H*.38,0,{edge:false});box(g,W-.05,H*.4,.06,'#3c4a52',0,.25+H*.5,L/2,{edge:false});
   if(big){box(g,W*.8,.12,1.4,'#5d5a55',0,.25+H,-.6,{edge:false});box(g,.5,.3,.06,'#e3b23c',0,.25+H*.85,L/2+.01,{edge:false,cs:false})}lights(g,W,.45,L/2+.01,-L/2-.01);
   const wz=big?[1.8,-1.6,-.9]:[1,-1];for(const z of wz)for(const x of[-W/2+.05,W/2-.05])wheel(g,x,z,big?.26:.2,.16);g.userData.len=L;texify(g,3);return g}
-const XO=()=>{const e=EDGES.find(q=>q.out);return e.pts[e.pts.length-3]};
+const XO=()=>{const e=EDGES.find(q=>q.out);return e.pts[e.pts.length-3]},masukKota=()=>{const p=XO();return clearAt(p[0],p[1],null)?p:null};
 let busT=12,truckT=20;
 function frontOf(b,lx,dz){const f=b.ry||0,lz=b.d/2+dz;return[b.x+Math.cos(f)*lx+Math.sin(f)*lz,b.z-Math.sin(f)*lx+Math.cos(f)*lz]}
 function stepTransit(dt){if(!S.role)return;busT-=dt;truckT-=dt;const tb=named['Terminal Bus'];
@@ -311,15 +309,7 @@ function visLeave(V,q,fast){if(q.st!=='stay')return;q.st='out';const p=q.p;p.vis
   if(q.bike&&V.c.bike){V.c.bike.leave(V,q,fast);return}
   const path=q.path.slice().reverse();path[0]=[p.position.x,p.position.z];
   mover(p,path,fast?2.4:1.2,0,()=>{if(V.c.seats)q.sp.v=0;visRm(V,q);if(!V.c.spawn&&ADOPTN<30){p.position.y=.04;adoptAgent(p,'p')}else world.remove(p)})}
-// mancing di sungai: warga yang sedang jalan mampir mancing, lalu lanjut aktivitas
-let RB=null,rfT=12,rfN=0;
-function stepRiverFish(dt){if(!S.role)return;rfT-=dt;if(rfT>0)return;rfT=15+Math.random()*20;if(rfN>=3||(RAIN.on&&RAIN.k>.5))return;
-  if(!RB){RB=[];const RV=RIV.filter(p=>p[0]>-28&&p[0]<coastX(p[1])-6);for(let i=3;i<RV.length-3;i+=5){const a=RV[i-1],b=RV[i+1],tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1,nx=tz/l,nz=-tx/l;for(const sd of[-1,1]){const x=RV[i][0]+nx*sd*3.25,z=RV[i][1]+nz*sd*3.25;if(gd(RG,x,z,3.5)<3.4||RECTS.some(q=>dRect(q,x,z)<1))continue;RB.push({x,z,nx:nx*sd,nz:nz*sd,b:0})}}}
-  const fr=RB.filter(q=>!q.b);if(!fr.length)return;const sp=pick(fr),a=agents.filter(a=>a.kind==='p'&&!a.dead&&a.st==='out'&&!a.follow&&!a.hold&&!(a.q&&a.q.length)&&!a.vis&&a.o.visible&&Math.hypot(a.o.position.x-sp.x,a.o.position.z-sp.z)<16&&((a.o.position.x-sp.x)*sp.nx+(a.o.position.z-sp.z)*sp.nz)>0)[0];if(!a)return;
-  sp.b=1;rfN++;a.vis=1;const P=[a.o.position.x,a.o.position.z],o=a.o,L=o.userData.limbs;let rod=null,ln=null,t=0,nx=8+Math.random()*10;
-  a.q=[[sp.x,sp.z,0,0,()=>{a.qw=50+Math.random()*70;wait(.05,()=>{sitDown(o);o.position.y=-.12;o.rotation.y=Math.atan2(-sp.nx,-sp.nz);L.aL.rotation.x=L.aR.rotation.x=-1.1;rod=add(CYL(.012,.018,1.9,4),'#3a3532',L.body,0,.75,.75,{rx:1.05,edge:false,cs:false});ln=add(BX(.006,.9,.006),'#f6f4ef',o,0,.15,1.55,{edge:false,cs:false})});
-    const tk=()=>{if(!rod)return;t+=.5;if(t>nx){nx=t+12+Math.random()*14;say(o,['Strike!','Dapet lele!','Sepi, ikannya pada tidur…','Umpannya dimakan!','Lumayan buat lauk'],'rf',4)}if(a.qw>0)wait(.5,tk)};wait(1,tk);
-    a.qend=()=>{if(rod)L.body.remove(rod);if(ln)o.remove(ln);rod=null;rest(o);o.position.y=.04}}],[P[0],P[1],0,0,()=>{a.vis=0;sp.b=0;rfN--}]]}
+/* mancing di sungai dihapus (permintaan pemilik) */
 // pegadaian: warga menggadaikan rumah/usaha, segel kalau gagal tebus (20% ke kas pemerintah)
 const GADAI=[];
 function sealMark(b,txt){if(!b.g)return;if(b.seal)b.g.remove(b.seal);const m=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.34),new THREE.MeshBasicMaterial({map:signTex(txt,txt==='DISEGEL'?'#c2412f':'#e8692c')}));m.position.set(0,1.25,b.d/2+.12);m.userData.keep=1;b.g.add(m);b.seal=m}
